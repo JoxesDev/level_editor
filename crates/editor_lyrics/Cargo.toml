@@ -1,0 +1,13 @@
+[package]
+name = "editor_lyrics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+editor_core = { path = "../editor_core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+regex = { workspace = true }
+thiserror = { workspace = true }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }

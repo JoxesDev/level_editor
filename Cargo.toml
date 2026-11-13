@@ -1,0 +1,32 @@
+[workspace]
+members = [
+    "crates/editor_core",
+    "crates/editor_timing",
+    "crates/editor_formats",
+    "crates/editor_lyrics",
+    "crates/editor_audio",
+    "crates/editor_preview",
+    "crates/editor_app",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["MusicGame2Ds Team"]
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+uuid = { version = "1.10", features = ["v4", "serde"] }
+regex = "1.10"
+chrono = "0.4"
+rfd = "0.15"
+eframe = { version = "0.29", default-features = false, features = ["default_fonts", "glow"] }
+egui = "0.29"
+rodio = { version = "0.20", default-features = false, features = ["symphonia-all"] }
+symphonia = { version = "0.5", features = ["all"] }
+log = "0.4"
+env_logger = "0.11"
+thiserror = "1.0"

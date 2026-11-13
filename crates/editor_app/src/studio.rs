@@ -1,0 +1,835 @@
+//! Desktop equivalents of the web editor's file, audio and session tools.
+use crate::{app_state::AppState, theme::*};
+use editor_core::{commands::Command, document::*};
+use editor_formats::{
+    chart_format::{export_chart_file, load_chart_file},
+    exporter::{convert_document_to_beat_file, export_beat_file},
+    package::{export_package_zip, PackageMedia},
+    project_format::{load_project_file, save_project_file},
+};
+use egui::{Context, Ui};
+use std::{
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
+
+pub struct StudioState {
+    pub project_path: Option<PathBuf>,
+    last_saved: Option<(uuid::Uuid, u64)>,
+    last_autosaved: Option<(uuid::Uuid, u64)>,
+    last_autosave: Instant,
+    pub recovery_available: bool,
+    pub mixer_open: bool,
+    help_open: bool,
+    metadata_draft: Option<ProjectDocument>,
+}
+impl StudioState {
+    pub fn new() -> Self {
+        Self {
+            project_path: None,
+            last_saved: None,
+            last_autosaved: None,
+            last_autosave: Instant::now(),
+            recovery_available: false,
+            mixer_open: false,
+            help_open: false,
+            metadata_draft: None,
+        }
+    }
+}
+
+fn recovery_path() -> PathBuf {
+    if let Some(path) = std::env::var_os("MUSICGAME_EDITOR_RECOVERY_PATH") {
+        return path.into();
+    }
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    base.join("MusicGame2Ds")
+        .join("LevelEditor")
+        .join("recovery.beatproj")
+}
+
+pub fn discover_recovery(state: &mut AppState) {
+    if !cfg!(test) && std::env::var_os("MUSICGAME_EDITOR_SCREENSHOT").is_none() {
+        state.studio.recovery_available = recovery_path().is_file();
+    }
+}
+
+fn save_recovery(state: &mut AppState) -> Result<(), String> {
+    state.capture_audio_settings();
+    let path = recovery_path();
+    write_recovery(&state.document, &path)?;
+    state.studio.last_autosaved = Some((state.document.id, state.document.revision));
+    state.studio.last_autosave = Instant::now();
+    Ok(())
+}
+
+fn write_recovery(document: &ProjectDocument, path: &Path) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let temporary = path.with_extension("beatproj.tmp");
+    save_project_file(document, &temporary).map_err(|e| e.to_string())?;
+    // A complete temporary JSON is always written before replacing recovery.
+    std::fs::rename(&temporary, &path).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+pub fn autosave(state: &mut AppState) {
+    if cfg!(test)
+        || std::env::var_os("MUSICGAME_EDITOR_SCREENSHOT").is_some()
+        || state.studio.recovery_available
+    {
+        return;
+    }
+    if state.document.revision == 0
+        || state.studio.last_autosaved == Some((state.document.id, state.document.revision))
+        || state.studio.last_autosave.elapsed() < Duration::from_secs(3)
+    {
+        return;
+    }
+    if let Err(error) = save_recovery(state) {
+        state.set_status(
+            format!("No se pudo guardar la recuperación: {error}"),
+            COLOR_WARNING,
+        );
+        state.studio.last_autosave = Instant::now();
+    }
+}
+
+pub fn save_on_exit(state: &mut AppState) {
+    crate::tabs::tab_ui::finish_pending_edit(state);
+    if !cfg!(test)
+        && std::env::var_os("MUSICGAME_EDITOR_SCREENSHOT").is_none()
+        && !state.studio.recovery_available
+        && state.document.revision > 0
+    {
+        if let Err(error) = save_recovery(state) {
+            log::error!("No se pudo guardar recuperación al salir: {error}");
+        }
+    }
+}
+
+pub fn save_project(state: &mut AppState, choose_path: bool) {
+    crate::tabs::tab_ui::finish_pending_edit(state);
+    let path = if !choose_path {
+        state.studio.project_path.clone()
+    } else {
+        None
+    }
+    .or_else(|| {
+        rfd::FileDialog::new()
+            .set_title("Guardar proyecto")
+            .add_filter("Proyecto Beat", &["beatproj"])
+            .set_file_name("level.beatproj")
+            .save_file()
+    });
+    let Some(path) = path else {
+        return;
+    };
+    state.capture_audio_settings();
+    match save_project_file(&state.document, &path) {
+        Ok(()) => {
+            state.studio.project_path = Some(path);
+            state.studio.last_saved = Some((state.document.id, state.document.revision));
+            state.set_status("Proyecto guardado.", COLOR_SUCCESS);
+        }
+        Err(error) => state.set_status(format!("Error al guardar: {error}"), COLOR_ERROR),
+    }
+}
+
+pub fn open_path(state: &mut AppState, path: &Path) {
+    let result = if path.is_dir() {
+        editor_formats::importer::load_song_folder(path)
+    } else if path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("beatproj"))
+    {
+        load_project_file(path)
+    } else {
+        load_chart_file(path)
+    };
+    match result {
+        Ok(document) => {
+            if state.document.revision > 0 && !cfg!(test) {
+                if let Err(error) = save_recovery(state) {
+                    state.set_status(error, COLOR_ERROR);
+                    return;
+                }
+            }
+            state.load_document(document);
+            state.studio.project_path = if path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("beatproj"))
+            {
+                Some(path.into())
+            } else {
+                None
+            };
+            state.studio.last_saved = Some((state.document.id, state.document.revision));
+            load_folder_stems(state);
+        }
+        Err(error) => state.set_status(format!("No se pudo abrir: {error}"), COLOR_ERROR),
+    }
+}
+
+fn load_folder_stems(state: &mut AppState) {
+    let Some(folder) = state.document.source_folder.clone() else {
+        return;
+    };
+    let Some(entries) = std::fs::read_dir(folder).ok() else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !is_audio(&path) {
+            continue;
+        }
+        let id = editor_audio::player::stem_id_from_path(&path);
+        if id != "song"
+            && !state
+                .audio
+                .stems
+                .iter()
+                .any(|s| s.id == id && s.path.is_some())
+        {
+            let _ = state.audio.load_stem(id, &path, 0.0);
+        }
+    }
+    state.refresh_waveform();
+}
+
+fn is_audio(path: &Path) -> bool {
+    path.extension().is_some_and(|e| {
+        matches!(
+            e.to_string_lossy().to_ascii_lowercase().as_str(),
+            "mp3" | "ogg" | "wav" | "flac" | "m4a" | "aac" | "opus"
+        )
+    })
+}
+
+fn load_audio(state: &mut AppState, path: &Path, id: &str) {
+    if id == "song" {
+        state.load_audio_file(path);
+        if state.loaded_audio_path.as_deref() == Some(path) {
+            state.document.audio_file = path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            state.document.increment_revision();
+        }
+    } else {
+        match state.load_audio_stem(id, path) {
+            Ok(()) => state.set_status(format!("Audio de {id} cargado."), COLOR_SUCCESS),
+            Err(error) => state.set_status(error, COLOR_ERROR),
+        }
+    }
+    state.capture_audio_settings();
+}
+
+pub fn render_menu(ui: &mut Ui, state: &mut AppState) {
+    ui.menu_button("Archivo", |ui| {
+        if ui.button("Nuevo nivel").clicked() {
+            if state.document.revision > 0 {
+                if let Err(error) = save_recovery(state) {
+                    state.set_status(error, COLOR_ERROR);
+                    return;
+                }
+            }
+            state.load_document(ProjectDocument::default());
+            state.studio.project_path = None;
+            ui.close_menu();
+        }
+        if ui.button("Abrir .chart / .beat / .beatproj...").clicked() {
+            if let Some(path) = rfd::FileDialog::new()
+                .add_filter("Niveles", &["chart", "beat", "beatproj"])
+                .pick_file()
+            {
+                open_path(state, &path);
+            }
+            ui.close_menu();
+        }
+        if ui.button("Cargar audio principal...").clicked() {
+            if let Some(path) = rfd::FileDialog::new()
+                .add_filter("Audio", &["mp3", "ogg", "wav", "flac", "m4a"])
+                .pick_file()
+            {
+                load_audio(state, &path, "song");
+            }
+            ui.close_menu();
+        }
+        if ui.button("Guardar (Ctrl+S)").clicked() {
+            save_project(state, false);
+            ui.close_menu();
+        }
+        if ui.button("Guardar como...").clicked() {
+            save_project(state, true);
+            ui.close_menu();
+        }
+        ui.separator();
+        if ui.button("Exportar .chart...").clicked() {
+            export_single(state, false);
+            ui.close_menu();
+        }
+        if ui.button("Exportar .beat...").clicked() {
+            export_single(state, true);
+            ui.close_menu();
+        }
+        if ui.button("Copiar JSON .beat").clicked() {
+            match serde_json::to_string_pretty(&convert_document_to_beat_file(&state.document)) {
+                Ok(json) => {
+                    ui.output_mut(|out| out.copied_text = json);
+                    state.set_status("JSON .beat copiado.", COLOR_SUCCESS);
+                }
+                Err(error) => state.set_status(error.to_string(), COLOR_ERROR),
+            }
+            ui.close_menu();
+        }
+        if ui.button("Exportar paquete ZIP...").clicked() {
+            export_zip(state);
+            ui.close_menu();
+        }
+        ui.separator();
+        if ui.button("Demo: ejemplo sincronizado").clicked() {
+            load_demo(state, false);
+            ui.close_menu();
+        }
+        if ui
+            .button("Demo: showcase de instrumentos y efectos")
+            .clicked()
+        {
+            load_demo(state, true);
+            ui.close_menu();
+        }
+        if ui.button("Recuperar guardado automático...").clicked() {
+            state.studio.recovery_available = true;
+            ui.close_menu();
+        }
+    });
+    if ui.button("Multipista").clicked() {
+        state.studio.mixer_open = true;
+    }
+    if ui.button("Sincronización").clicked() {
+        ui.ctx()
+            .data_mut(|data| data.insert_temp(egui::Id::new("show_sync_tools"), true));
+    }
+    if ui.button("Atajos").clicked() {
+        state.studio.help_open = true;
+    }
+    if ui.button("Pantalla completa").clicked() {
+        let full = ui.input(|i| i.viewport().fullscreen.unwrap_or(false));
+        ui.ctx()
+            .send_viewport_cmd(egui::ViewportCommand::Fullscreen(!full));
+    }
+}
+
+fn export_single(state: &mut AppState, beat: bool) {
+    let extension = if beat { "beat" } else { "chart" };
+    if let Some(path) = rfd::FileDialog::new()
+        .add_filter("Nivel", &[extension])
+        .set_file_name(format!("notes.{extension}"))
+        .save_file()
+    {
+        let result = if beat {
+            export_beat_file(&state.document, &path).map_err(|error| error.to_string())
+        } else {
+            export_chart_file(&state.document, &path).map_err(|error| error.to_string())
+        };
+        match result {
+            Ok(()) => state.set_status("Nivel exportado.", COLOR_SUCCESS),
+            Err(error) => state.set_status(error, COLOR_ERROR),
+        }
+    }
+}
+fn export_zip(state: &mut AppState) {
+    let Some(path) = rfd::FileDialog::new()
+        .add_filter("Paquete Unity", &["zip"])
+        .set_file_name("song.zip")
+        .save_file()
+    else {
+        return;
+    };
+    let mut media: Vec<PackageMedia> = state
+        .audio
+        .stems
+        .iter()
+        .filter_map(|stem| {
+            stem.path.as_ref().map(|p| PackageMedia {
+                source_path: p.clone(),
+                archive_name: if stem.id == "song" {
+                    state.document.audio_file.clone()
+                } else {
+                    p.file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned()
+                },
+            })
+        })
+        .collect();
+    if let (Some(folder), Some(cover)) = (&state.document.source_folder, &state.document.cover_file)
+    {
+        let source = folder.join(cover);
+        if source.is_file() {
+            media.push(PackageMedia {
+                source_path: source,
+                archive_name: cover.clone(),
+            });
+        }
+    }
+    match export_package_zip(&state.document, &media, &path) {
+        Ok(()) => state.set_status(
+            "Paquete ZIP exportado con niveles, configuración, audio e imagen de fondo.",
+            COLOR_SUCCESS,
+        ),
+        Err(error) => state.set_status(error.to_string(), COLOR_ERROR),
+    }
+}
+
+pub fn load_demo(state: &mut AppState, showcase: bool) {
+    if state.document.revision > 0 {
+        if let Err(error) = save_recovery(state) {
+            state.set_status(error, COLOR_ERROR);
+            return;
+        }
+    }
+    let mut doc = ProjectDocument::default();
+    doc.title = if showcase {
+        "Showcase nativo"
+    } else {
+        "Ejemplo sincronizado"
+    }
+    .into();
+    doc.artist = "MusicGame2Ds".into();
+    doc.tracks.clear();
+    for instrument in if showcase {
+        vec!["Single", "Bass", "Drums", "Keyboard"]
+    } else {
+        vec!["Keyboard"]
+    } {
+        let mut track = Track::new(format!("Expert{instrument}"));
+        for beat in 0..32 {
+            let tick = beat * 192;
+            track.notes.push(Note::new_tap(tick, (beat % 5) as u32));
+            if showcase && beat % 4 == 0 {
+                track
+                    .notes
+                    .push(Note::new_hold(tick, ((beat + 2) % 5) as u32, 288));
+            }
+        }
+        track.star_power_phrases.push(StarPowerPhrase {
+            id: uuid::Uuid::new_v4(),
+            tick: 1536,
+            length: 1536,
+        });
+        doc.tracks.push(track);
+    }
+    if showcase {
+        doc.events.extend([
+            ChartEvent::new(768, "bg.rain.start"),
+            ChartEvent::new(1536, "bg.color=#7849e8"),
+            ChartEvent::new(3072, "bg.particles.start"),
+            ChartEvent::new(4608, "bg.rain.stop"),
+            ChartEvent::new(6144, "bg.particles.stop"),
+        ]);
+        doc.lyrics.main.push(LyricsLine { anim: None,
+            time: 2.0,
+            text: "Vista nativa del juego".into(),
+            words: vec![
+                LyricsWord { anim: None,
+                    time: 2.0,
+                    duration: 0.5,
+                    text: "Vista".into(),
+                },
+                LyricsWord { anim: None,
+                    time: 2.5,
+                    duration: 0.5,
+                    text: "nativa".into(),
+                },
+                LyricsWord { anim: None,
+                    time: 3.0,
+                    duration: 0.5,
+                    text: "del juego".into(),
+                },
+            ],
+        });
+    }
+    state.load_document(doc);
+    state.studio.project_path = None;
+}
+
+pub fn render_transport(ui: &mut Ui, state: &mut AppState) {
+    ui.menu_button("Transporte", |ui| {
+        ui.horizontal(|ui| {
+            ui.label("Velocidad del audio:");
+            let mut speed = state.audio.playback_speed;
+            if ui
+                .add(egui::Slider::new(&mut speed, 0.25..=2.0).suffix("x"))
+                .changed()
+            {
+                state.audio.set_speed(speed);
+            }
+        });
+        ui.horizontal(|ui| {
+            for rate in [0.5, 0.75, 1.0, 1.25] {
+                if ui
+                    .selectable_label(
+                        (state.audio.playback_speed - rate).abs() < 0.001,
+                        format!("{rate}x"),
+                    )
+                    .clicked()
+                {
+                    state.audio.set_speed(rate);
+                }
+            }
+        });
+        ui.checkbox(&mut state.audio.metronome_enabled, "Metrónomo (M)");
+        ui.add(
+            egui::Slider::new(&mut state.audio.metronome_volume, 0.0..=1.0)
+                .text("Volumen metrónomo"),
+        );
+        let tick = state.timing.seconds_to_tick(state.audio.playhead_seconds);
+        let step = state.snap.ticks_per_step(state.document.resolution);
+        ui.horizontal(|ui| {
+            if ui.button("Pulso anterior").clicked() {
+                state
+                    .audio
+                    .seek(state.timing.tick_to_seconds((tick - step).max(0)));
+            }
+            if ui.button("Siguiente pulso").clicked() {
+                state.audio.seek(state.timing.tick_to_seconds(tick + step));
+            }
+        });
+        ui.separator();
+        let loop_id = egui::Id::new("transport_loop_draft");
+        let mut range = state.audio.loop_range.unwrap_or_else(|| {
+            ui.ctx()
+                .data(|data| data.get_temp::<(f32, f32)>(loop_id).unwrap_or((0.0, 4.0)))
+        });
+        let mut enabled = state.audio.loop_range.is_some();
+        ui.checkbox(&mut enabled, "Bucle A/B");
+        ui.horizontal(|ui| {
+            ui.label("A (s)");
+            ui.add(
+                egui::DragValue::new(&mut range.0)
+                    .range(0.0..=86400.0)
+                    .speed(0.05),
+            );
+            if ui.button("A = cursor").clicked() {
+                range.0 = state.audio.playhead_seconds;
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.label("B (s)");
+            ui.add(
+                egui::DragValue::new(&mut range.1)
+                    .range(0.0..=86400.0)
+                    .speed(0.05),
+            );
+            if ui.button("B = cursor").clicked() {
+                range.1 = state.audio.playhead_seconds;
+            }
+        });
+        state
+            .audio
+            .set_loop(if enabled { Some(range) } else { None });
+        ui.ctx().data_mut(|data| data.insert_temp(loop_id, range));
+    });
+}
+
+pub fn shortcuts(ctx: &Context, state: &mut AppState) {
+    if ctx.wants_keyboard_input() {
+        return;
+    }
+    if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::S)) {
+        save_project(state, false);
+    }
+    if ctx.input(|i| !i.modifiers.any() && i.key_pressed(egui::Key::M)) {
+        state.audio.metronome_enabled = !state.audio.metronome_enabled;
+    }
+    if ctx.input(|i| !i.modifiers.any() && i.key_pressed(egui::Key::W)) {
+        state.audio.stop();
+    }
+    if ctx.input(|i| i.key_pressed(egui::Key::F11)) {
+        let full = ctx.input(|i| i.viewport().fullscreen.unwrap_or(false));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(!full));
+    }
+    let dropped = ctx.input(|i| {
+        i.raw
+            .dropped_files
+            .iter()
+            .filter_map(|f| f.path.clone())
+            .collect::<Vec<_>>()
+    });
+    for path in dropped.iter().filter(|p| !is_audio(p)) {
+        open_path(state, path);
+    }
+    for path in dropped.iter().filter(|p| is_audio(p)) {
+        load_audio(state, path, editor_audio::player::stem_id_from_path(path));
+    }
+}
+
+pub fn render_windows(ctx: &Context, state: &mut AppState) {
+    if state.studio.mixer_open {
+        render_mixer(ctx, state);
+    }
+    if state.studio.help_open {
+        egui::Window::new("Atajos de Chart Studio nativo")
+            .open(&mut state.studio.help_open)
+            .resizable(true)
+            .default_width(560.0)
+            .show(ctx, |ui| {
+                egui::ScrollArea::vertical()
+                    .max_height(450.0)
+                    .show(ui, |ui| {
+                        for (keys, description) in [
+                            ("Espacio / W", "Reproducir, pausar / detener"),
+                            ("Ctrl+S", "Guardar proyecto"),
+                            ("Ctrl+Z / Ctrl+Y", "Deshacer / rehacer"),
+                            ("Ctrl+A / Esc", "Seleccionar todo / quitar selección"),
+                            (
+                                "Ctrl+C / X / V / D",
+                                "Copiar / cortar / pegar / duplicar notas",
+                            ),
+                            ("1..5 / A,S,D,F,G", "Colocar notas en los cinco carriles"),
+                            ("Flechas izquierda/derecha", "Mover notas de carril"),
+                            ("Shift+izquierda/derecha", "Mover notas en el tiempo"),
+                            ("Alt+izquierda/derecha", "Mover toda la pista de carril"),
+                            ("Arriba / abajo", "Mover cursor según cuadrícula"),
+                            ("Shift+arrastrar", "Seleccionar por recuadro"),
+                            ("Rueda / Ctrl+rueda", "Mover cursor / zoom"),
+                            ("Supr / Retroceso", "Borrar selección"),
+                            ("M / F11", "Metrónomo / pantalla completa"),
+                        ] {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.strong(keys);
+                                ui.label(description);
+                            });
+                        }
+                    });
+            });
+    }
+    if state.studio.recovery_available {
+        let mut restore = false;
+        let mut dismiss = false;
+        egui::Window::new("Recuperación del editor").collapsible(false).resizable(false).show(ctx,|ui|{
+            ui.label("Hay una copia local de recuperación. Puedes abrirla o continuar con el nivel actual.");
+            ui.horizontal(|ui|{restore=ui.button("Recuperar proyecto").clicked();dismiss=ui.button("Continuar con el actual").clicked();});
+        });
+        if restore {
+            let path = recovery_path();
+            match load_project_file(&path) {
+                Ok(doc) => {
+                    state.load_document(doc);
+                    state.studio.project_path = None;
+                    state.studio.recovery_available = false;
+                }
+                Err(error) => {
+                    state.set_status(error.to_string(), COLOR_ERROR);
+                    state.studio.recovery_available = false;
+                }
+            }
+        }
+        if dismiss {
+            state.studio.recovery_available = false;
+        }
+    }
+}
+
+fn render_mixer(ctx: &Context, state: &mut AppState) {
+    let mut open = true;
+    let mut changed = false;
+    let mut load = None;
+    let mut remove = None;
+    let mut wave = None;
+    let mut batch = false;
+    egui::Window::new("Mezclador multipista")
+        .open(&mut open)
+        .default_size([670.0, 460.0])
+        .resizable(true)
+        .show(ctx, |ui| {
+            ui.label("Los ocho audios comparten posición, reproducción y velocidad.");
+            batch = ui.button("Cargar varios audios...").clicked();
+            egui::ScrollArea::vertical()
+                .max_height((ctx.screen_rect().height() * 0.6).max(180.0))
+                .show(ui, |ui| {
+                    for stem in &mut state.audio.stems {
+                        ui.push_id(&stem.id, |ui| {
+                            ui.separator();
+                            ui.strong(&stem.name);
+                            ui.label(
+                                stem.path
+                                    .as_ref()
+                                    .map(|p| {
+                                        p.file_name()
+                                            .unwrap_or_default()
+                                            .to_string_lossy()
+                                            .into_owned()
+                                    })
+                                    .unwrap_or_else(|| "Sin audio".into()),
+                            );
+                            ui.horizontal_wrapped(|ui| {
+                                if ui.button("Cargar").clicked() {
+                                    load = Some(stem.id.clone());
+                                }
+                                changed |= ui.checkbox(&mut stem.muted, "Mute").changed();
+                                changed |= ui.checkbox(&mut stem.solo, "Solo").changed();
+                                changed |= ui
+                                    .add(
+                                        egui::Slider::new(&mut stem.volume, 0.0..=1.0)
+                                            .text("Volumen"),
+                                    )
+                                    .changed();
+                                if ui
+                                    .add_enabled(stem.path.is_some(), egui::Button::new("Onda"))
+                                    .clicked()
+                                {
+                                    wave = Some(stem.id.clone());
+                                }
+                                if ui
+                                    .add_enabled(stem.path.is_some(), egui::Button::new("Quitar"))
+                                    .clicked()
+                                {
+                                    remove = Some(stem.id.clone());
+                                }
+                            });
+                        });
+                    }
+                });
+            if let Some(error) = &state.audio.last_error {
+                ui.colored_label(COLOR_ERROR, error);
+            }
+        });
+    state.studio.mixer_open = open;
+    if let Some(id) = load {
+        if let Some(path) = rfd::FileDialog::new()
+            .add_filter("Audio", &["mp3", "ogg", "wav", "flac", "m4a"])
+            .pick_file()
+        {
+            load_audio(state, &path, &id);
+        }
+    }
+    if batch {
+        if let Some(paths) = rfd::FileDialog::new()
+            .add_filter("Audio", &["mp3", "ogg", "wav", "flac", "m4a"])
+            .pick_files()
+        {
+            for path in paths {
+                let id = editor_audio::player::stem_id_from_path(&path);
+                load_audio(state, &path, id);
+            }
+        }
+    }
+    if let Some(id) = remove {
+        state.remove_audio_stem(&id);
+        changed = true;
+    }
+    if let Some(id) = wave {
+        match state.select_waveform_stem(&id) {
+            Ok(()) => ctx.data_mut(|data| {
+                data.insert_temp(egui::Id::new(crate::tabs::tab_notes::WAVEFORM_VISIBILITY_ID), true);
+            }),
+            Err(error) => state.set_status(error.to_string(), COLOR_ERROR),
+        }
+    }
+    if changed {
+        state.audio.refresh_mix();
+        state.capture_audio_settings();
+    }
+}
+
+pub fn render_metadata(ctx: &Context, state: &mut AppState) {
+    if !state.show_metadata_modal {
+        state.studio.metadata_draft = None;
+        return;
+    }
+    let mut draft = state
+        .studio
+        .metadata_draft
+        .take()
+        .filter(|d| d.id == state.document.id)
+        .unwrap_or_else(|| state.document.clone());
+    let mut open = true;
+    let mut apply = false;
+    let mut cancel = false;
+    egui::Window::new("Ajustes y Metadatos de la Canción").open(&mut open).default_width(530.0).resizable(true).show(ctx,|ui|{
+        // Keep actions outside the scrolling body when a font sample or image
+        // makes the metadata taller than the window.
+        ui.horizontal(|ui|{apply=ui.button("Guardar cambios").clicked();cancel=ui.button("Cancelar").clicked();});
+        ui.separator();
+        egui::ScrollArea::vertical().max_height((ctx.screen_rect().height()*0.65).max(240.0)).show(ui,|ui|{
+            ui.strong("Fuente para letras y HUD");
+            if let Some(path) = crate::font_settings::render_picker(ui, &draft) {
+                draft.font_file = path;
+            }
+            ui.separator();
+            egui::Grid::new("song_metadata_fields").num_columns(2).spacing([16.0,8.0]).show(ui,|ui|{
+                for (label,value) in [("Título",&mut draft.title),("Artista",&mut draft.artist),("Álbum",&mut draft.song_metadata.album),("Género",&mut draft.song_metadata.genre),("Año",&mut draft.song_metadata.year),("Autor del nivel",&mut draft.song_metadata.charter),("Audio principal",&mut draft.audio_file),("Color del fondo (#hex)",&mut draft.theme_color),("Color de elementos (#hex)",&mut draft.elements_color)]{ui.label(label);ui.text_edit_singleline(value);ui.end_row();}
+                ui.label("Dificultad");ui.add(egui::DragValue::new(&mut draft.song_metadata.difficulty).range(0..=10));ui.end_row();
+                ui.label("Preview inicio (s)");ui.add(egui::DragValue::new(&mut draft.song_metadata.preview_start).range(0.0..=86400.0).speed(0.1));ui.end_row();
+                ui.label("Preview fin (s)");ui.add(egui::DragValue::new(&mut draft.song_metadata.preview_end).range(0.0..=86400.0).speed(0.1));ui.end_row();
+                ui.label("Resolución (ticks por negra)");ui.add(egui::DragValue::new(&mut draft.resolution).range(48..=768));ui.end_row();
+                ui.label("Offset (s)");ui.add(egui::DragValue::new(&mut draft.offset).speed(0.01));ui.end_row();
+            });
+            ui.label("Cambiar resolución reinterpreta los ticks existentes. Usa Sincronización para editar BPM y compases.");
+            ui.separator();
+            ui.strong("Imagen de fondo del nivel");
+            if let Some(path) = crate::background::render_picker(ui, &draft) {
+                draft.background_file = path;
+            }
+        });
+    });
+    if apply {
+        let old = state.document.clone();
+        // Keep edits made in another panel while this metadata draft was open.
+        let mut new = old.clone();
+        new.title = draft.title;
+        new.artist = draft.artist;
+        new.audio_file = draft.audio_file;
+        new.background_file = draft.background_file;
+        new.font_file = draft.font_file;
+        new.theme_color = draft.theme_color;
+        new.elements_color = draft.elements_color;
+        new.resolution = draft.resolution;
+        new.offset = draft.offset;
+        new.song_metadata = draft.song_metadata;
+        if old != new {
+            state.history.execute(
+                Command::ReplaceDocument {
+                    old: Box::new(old),
+                    new: Box::new(new),
+                },
+                &mut state.document,
+            );
+            state.refresh_timing();
+        }
+        state.show_metadata_modal = false;
+    } else if !open || cancel {
+        state.show_metadata_modal = false;
+    } else {
+        state.studio.metadata_draft = Some(draft);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn recovery_replaces_complete_json_without_touching_user_session() {
+        let dir = std::env::temp_dir().join(format!("beat-recovery-{}", uuid::Uuid::new_v4()));
+        let path = dir.join("recovery.beatproj");
+        let mut document = ProjectDocument::default();
+        document.title = "Primera versión".into();
+        write_recovery(&document, &path).unwrap();
+        document.title = "Segunda versión".into();
+        document.increment_revision();
+        write_recovery(&document, &path).unwrap();
+        let restored = load_project_file(&path).unwrap();
+        assert_eq!(restored.title, "Segunda versión");
+        assert_eq!(restored.revision, document.revision);
+        assert!(!path.with_extension("beatproj.tmp").exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

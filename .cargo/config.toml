@@ -1,0 +1,6 @@
+[target.x86_64-pc-windows-gnu]
+# Use Rust's bundled CRT and linker. Mixing the current WinLibs linker with
+# Rust-generated Windows import libraries produces executables that crash
+# before main, even though linking succeeds.
+linker = "tools/rust-lld-linker.cmd"
+rustflags = ["-C", "linker-flavor=ld.lld", "-C", "link-self-contained=yes"]

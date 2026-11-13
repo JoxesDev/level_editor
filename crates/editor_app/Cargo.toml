@@ -1,0 +1,31 @@
+[package]
+name = "editor_app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "level_editor"
+path = "src/main.rs"
+
+[dependencies]
+editor_core = { path = "../editor_core" }
+editor_timing = { path = "../editor_timing" }
+editor_formats = { path = "../editor_formats" }
+editor_lyrics = { path = "../editor_lyrics" }
+editor_audio = { path = "../editor_audio" }
+editor_preview = { path = "../editor_preview" }
+eframe = { workspace = true }
+egui = { workspace = true }
+rfd = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+log = { workspace = true }
+env_logger = { workspace = true }
+chrono = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+ab_glyph = "0.2.32"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Memory", "Win32_System_Threading"] }

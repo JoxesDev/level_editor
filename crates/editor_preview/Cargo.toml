@@ -1,0 +1,12 @@
+[package]
+name = "editor_preview"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+editor_core = { path = "../editor_core" }
+editor_timing = { path = "../editor_timing" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

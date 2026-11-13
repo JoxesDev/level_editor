@@ -1,0 +1,8 @@
+/target
+/target-qa/
+/.sync
+/unity-preview
+/unity-preview-*/
+/dist/
+/scratch/
+*.log
