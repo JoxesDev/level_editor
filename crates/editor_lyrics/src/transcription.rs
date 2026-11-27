@@ -132,11 +132,11 @@ pub fn parse_response(value: &serde_json::Value) -> Result<Vec<LyricsLine>, Stri
         if let Some(previous) = line.words.last_mut() {
             previous.text.push(' ');
         }
-        line.words.push(LyricsWord { anim: None,
-            time: word.start.max(0.0),
-            duration: (word.end - word.start).max(0.01),
+        line.words.push(LyricsWord::new(
+            word.start.max(0.0),
+            (word.end - word.start).max(0.01),
             text,
-        });
+        ));
         if sentence_end {
             lines.push(line);
             line = LyricsLine::new(0.0, "");

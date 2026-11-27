@@ -163,6 +163,8 @@ pub fn convert_beat_file_to_document(
                     duration: w.duration,
                     text: w.text,
                     anim: w.anim,
+                    position: w.position,
+                    scale: w.scale,
                 })
                 .collect(),
             anim: l.anim,

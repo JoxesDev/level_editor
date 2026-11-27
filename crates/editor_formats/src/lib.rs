@@ -11,3 +11,4 @@ pub use project_format::*;
 pub use song_config::*;
 pub mod chart_format;
 pub mod package;
+pub mod musicxml;

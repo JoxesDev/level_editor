@@ -200,7 +200,7 @@ fn folder_exports_copy_supported_images_using_portable_names_without_mutating_do
     let dir = Fixture::new();
     let source_dir = dir.0.join("source");
     fs::create_dir(&source_dir).unwrap();
-    for extension in ["PNG", "jpg", "JPEG"] {
+    for extension in ["PNG", "jpg", "JPEG", "GIF"] {
         let image = source_dir.join(format!("paisaje con espacios.{extension}"));
         fs::write(&image, b"image fixture").unwrap();
         for relative in [false, true] {
@@ -356,7 +356,8 @@ fn missing_or_unsupported_background_fails_before_replacing_exports() {
     let dir = Fixture::new();
     let mut doc = ProjectDocument::default();
     doc.source_folder = Some(dir.0.clone());
-    for filename in ["missing.png", "unsupported.gif"] {
+    fs::write(dir.0.join("unsupported.bmp"), b"image fixture").unwrap();
+    for filename in ["missing.png", "unsupported.bmp"] {
         doc.background_file = filename.into();
         let folder = dir.0.join("folder");
         assert!(export_song_folder(&doc, &folder, true)

@@ -1,5 +1,6 @@
 use editor_core::document::*;
 use editor_formats::{
+    chart_format::{parse_chart, serialize_chart},
     exporter::convert_document_to_beat_file,
     importer::convert_beat_file_to_document,
     project_format::{load_project_file, save_project_file},
@@ -37,20 +38,14 @@ fn beat_round_trip_retains_editor_data_and_unknown_game_fields() {
         time: 1.0,
         text: "hola mundo".into(),
         words: vec![
-            LyricsWord { anim: None,
-                time: 1.0,
-                duration: 0.2,
-                text: "hola".into(),
-            },
-            LyricsWord { anim: None,
-                time: 1.3,
-                duration: 0.5,
-                text: "mundo".into(),
-            },
+            LyricsWord::new(1.0, 0.2, "hola"),
+            LyricsWord::new(1.3, 0.5, "mundo"),
         ],
     });
     doc.lyrics.translation = Some(vec![LyricsLine::new(1.0, "hello world")]);
     doc.lyrics.romanization = Some(vec![LyricsLine::new(1.0, "hola mundo")]);
+    doc.lyrics.main[0].words[1].position = Some(LyricPosition { x: 1520.0, y: 340.0 });
+    doc.lyrics.main[0].words[1].scale = Some(1.75);
     doc.unknown_fields
         .insert("futureGameFeature".into(), serde_json::json!({"value":42}));
     let beat = convert_document_to_beat_file(&doc);
@@ -64,6 +59,13 @@ fn beat_round_trip_retains_editor_data_and_unknown_game_fields() {
         doc.tracks[0].star_power_phrases
     );
     assert_eq!(loaded.lyrics, doc.lyrics);
+    let chart = parse_chart(&serialize_chart(&doc)).unwrap();
+    assert_eq!(chart.lyrics.main, doc.lyrics.main);
+
+    let path = std::env::temp_dir().join(format!("lyric-position-{}.beatproj", uuid::Uuid::new_v4()));
+    save_project_file(&doc, &path).unwrap();
+    assert_eq!(load_project_file(&path).unwrap().lyrics, doc.lyrics);
+    std::fs::remove_file(path).unwrap();
     assert_eq!(
         loaded.unknown_fields["futureGameFeature"],
         doc.unknown_fields["futureGameFeature"]

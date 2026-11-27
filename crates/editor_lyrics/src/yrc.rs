@@ -45,11 +45,11 @@ pub fn parse_yrc(content: &str) -> Result<Vec<LyricsLine>, YrcError> {
 
                 line_text.push_str(w_text);
 
-                words.push(LyricsWord { anim: None,
-                    time: ((w_start_ms as f32) / 1000.0 + offset).max(0.0),
-                    duration: ((w_dur_ms as f32) / 1000.0).max(0.01),
-                    text: w_text.to_string(),
-                });
+                words.push(LyricsWord::new(
+                    ((w_start_ms as f32) / 1000.0 + offset).max(0.0),
+                    ((w_dur_ms as f32) / 1000.0).max(0.01),
+                    w_text,
+                ));
             }
 
             lines.push(LyricsLine { anim: None,

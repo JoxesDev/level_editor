@@ -20,6 +20,8 @@ pub struct StudioState {
     last_autosave: Instant,
     pub recovery_available: bool,
     pub mixer_open: bool,
+    pub score_import: crate::score_import::ScoreImportUi,
+    pub gemini_review: crate::gemini_review::ReviewUi,
     help_open: bool,
     metadata_draft: Option<ProjectDocument>,
 }
@@ -32,6 +34,8 @@ impl StudioState {
             last_autosave: Instant::now(),
             recovery_available: false,
             mixer_open: false,
+            score_import: crate::score_import::ScoreImportUi::default(),
+            gemini_review: crate::gemini_review::ReviewUi::default(),
             help_open: false,
             metadata_draft: None,
         }
@@ -251,6 +255,18 @@ pub fn render_menu(ui: &mut Ui, state: &mut AppState) {
             }
             ui.close_menu();
         }
+        if ui.button("Importar partitura con audio…").clicked() {
+            crate::score_import::open(state);
+            ui.close_menu();
+        }
+        if ui.button("Revisar chart con Gemini…").clicked() {
+            crate::gemini_review::open(state);
+            ui.close_menu();
+        }
+        if ui.button("Revisar con agente (MCP)…").clicked() {
+            crate::gemini_review::open_agent(state);
+            ui.close_menu();
+        }
         if ui.button("Cargar audio principal...").clicked() {
             if let Some(path) = rfd::FileDialog::new()
                 .add_filter("Audio", &["mp3", "ogg", "wav", "flac", "m4a"])
@@ -318,6 +334,16 @@ pub fn render_menu(ui: &mut Ui, state: &mut AppState) {
     if ui.button("Atajos").clicked() {
         state.studio.help_open = true;
     }
+    ui.menu_button("Vista", |ui| {
+        ui.label("Escala de la interfaz");
+        let current = (ui.ctx().zoom_factor() * 100.0).round() as u32;
+        for percent in [90, 100, 110, 125, 150] {
+            if ui.selectable_label(current == percent, format!("{percent} %")).clicked() {
+                ui.ctx().set_zoom_factor(percent as f32 / 100.0);
+                ui.close_menu();
+            }
+        }
+    });
     if ui.button("Pantalla completa").clicked() {
         let full = ui.input(|i| i.viewport().fullscreen.unwrap_or(false));
         ui.ctx()
@@ -438,21 +464,9 @@ pub fn load_demo(state: &mut AppState, showcase: bool) {
             time: 2.0,
             text: "Vista nativa del juego".into(),
             words: vec![
-                LyricsWord { anim: None,
-                    time: 2.0,
-                    duration: 0.5,
-                    text: "Vista".into(),
-                },
-                LyricsWord { anim: None,
-                    time: 2.5,
-                    duration: 0.5,
-                    text: "nativa".into(),
-                },
-                LyricsWord { anim: None,
-                    time: 3.0,
-                    duration: 0.5,
-                    text: "del juego".into(),
-                },
+                LyricsWord::new(2.0, 0.5, "Vista"),
+                LyricsWord::new(2.5, 0.5, "nativa"),
+                LyricsWord::new(3.0, 0.5, "del juego"),
             ],
         });
     }
@@ -572,6 +586,8 @@ pub fn shortcuts(ctx: &Context, state: &mut AppState) {
 }
 
 pub fn render_windows(ctx: &Context, state: &mut AppState) {
+    crate::score_import::render(ctx, state);
+    crate::gemini_review::render(ctx, state);
     if state.studio.mixer_open {
         render_mixer(ctx, state);
     }

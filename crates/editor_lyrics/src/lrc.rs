@@ -59,11 +59,11 @@ pub fn parse_lrc(content: &str) -> Result<Vec<LyricsLine>, LrcError> {
                     .unwrap_or(text.len());
                 let word_text = &text[text_start..text_end];
                 if !word_text.trim().is_empty() {
-                    words.push(LyricsWord { anim: None,
-                        time: (time + offset).max(0.0),
-                        duration: next.map(|c| seconds(c) - time).unwrap_or(0.4).max(0.01),
-                        text: word_text.to_owned(),
-                    });
+                    words.push(LyricsWord::new(
+                        (time + offset).max(0.0),
+                        next.map(|c| seconds(c) - time).unwrap_or(0.4).max(0.01),
+                        word_text,
+                    ));
                 }
             }
             let clean = enhanced.replace_all(&text, "").trim().to_owned();

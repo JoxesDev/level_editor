@@ -21,6 +21,7 @@ struct PaintedText {
 #[derive(Default)]
 struct Scene {
     texts: Vec<PaintedText>,
+    copied_text: String,
     fills: Vec<(Rect, Color32, Rect)>,
     images: Vec<(Rect, egui::TextureId, Rect)>,
     lines: Vec<([Pos2; 2], Color32)>,
@@ -92,6 +93,43 @@ struct Workspace {
     size: Vec2,
     dpi: f32,
     time: f64,
+}
+
+#[test]
+fn gemini_review_menu_copies_the_request_and_applies_only_marked_changes() {
+    let mut app = Workspace::new();
+    let original = editor_core::document::Note::new_tap(192, 3);
+    app.state.document.tracks[0].notes.push(original.clone());
+
+    let scene = app.settle();
+    app.click(scene.visible_text("Archivo").center());
+    let scene = app.settle();
+    app.click(scene.visible_text("Revisar chart con Gemini…").center());
+    let scene = app.settle();
+    let copy = scene.visible_text("Copiar instrucción para Gemini").center();
+    app.frame(vec![Event::PointerMoved(copy), pointer_button(copy, PointerButton::Primary, true)]);
+    let copied = app.frame(vec![pointer_button(copy, PointerButton::Primary, false)]);
+    let context: serde_json::Value =
+        serde_json::from_str(copied.copied_text.lines().last().unwrap()).unwrap();
+    assert_eq!(context["notas"], serde_json::json!([[192, 3, 0]]));
+
+    let response = serde_json::json!({
+        "solicitud": context["solicitud"],
+        "cambios": [{"accion":"cambiar_carril","tick":192,"carril":3,"destino":1,"motivo":"Caja"}]
+    });
+    let scene = app.settle();
+    app.click(scene.visible_text("Pega aquí el JSON que respondió Gemini").center());
+    app.frame(vec![Event::Paste(response.to_string())]);
+    let scene = app.settle();
+    app.click(scene.visible_text("Revisar respuesta").center());
+    let scene = app.settle();
+    assert_eq!(app.state.document.tracks[0].notes, [original.clone()]);
+    app.click(scene.visible_text("Carril 3 → 1").center());
+    let scene = app.settle();
+    app.click(scene.visible_text("Aplicar cambios marcados (1)").center());
+    assert_eq!(app.state.document.tracks[0].notes[0].lane, 1);
+    assert!(app.state.undo());
+    assert_eq!(app.state.document.tracks[0].notes, [original]);
 }
 
 #[test]
@@ -740,7 +778,10 @@ impl Workspace {
             crate::studio::render_windows(ctx, &mut self.state);
             crate::sync_tools::render_sync_tools(ctx, &mut self.state);
         });
-        let mut scene = Scene::default();
+        let mut scene = Scene {
+            copied_text: output.platform_output.copied_text,
+            ..Default::default()
+        };
         for clipped in &output.shapes {
             scene.collect(&clipped.shape, clipped.clip_rect);
         }

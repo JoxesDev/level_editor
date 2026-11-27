@@ -3,10 +3,15 @@ name = "editor_app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+default-run = "level_editor"
 
 [[bin]]
 name = "level_editor"
 path = "src/main.rs"
+
+[[bin]]
+name = "level_editor_mcp"
+path = "src/bin/level_editor_mcp.rs"
 
 [dependencies]
 editor_core = { path = "../editor_core" }
@@ -24,7 +29,7 @@ uuid = { workspace = true }
 log = { workspace = true }
 env_logger = { workspace = true }
 chrono = { workspace = true }
-image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"] }
 ab_glyph = "0.2.32"
 
 [target.'cfg(windows)'.dependencies]

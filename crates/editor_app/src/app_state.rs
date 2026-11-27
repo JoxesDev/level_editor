@@ -390,6 +390,10 @@ impl AppState {
         Ok(())
     }
 
+    pub(crate) fn waveform_stem_id(&self) -> Option<&str> {
+        self.waveform_stem.as_deref()
+    }
+
     pub fn refresh_waveform(&mut self) {
         if self.waveform.is_some()
             && self.audio.stems.iter().any(|stem| {

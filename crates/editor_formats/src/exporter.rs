@@ -71,6 +71,8 @@ pub fn convert_document_to_beat_file(doc: &ProjectDocument) -> BeatFile {
                         duration: w.duration,
                         text: w.text.clone(),
                         anim: w.anim.clone(),
+                        position: w.position,
+                        scale: w.scale,
                     })
                     .collect(),
                 anim: l.anim.clone(),
@@ -356,16 +358,9 @@ pub(crate) fn background_media(
             doc.background_file
         ))
     })?;
-    let extension = source
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    if !matches!(extension.as_str(), "png" | "jpg" | "jpeg") {
-        return Err(FormatError::Invalid(
-            "La imagen de fondo debe ser PNG, JPG o JPEG".into(),
-        ));
-    }
+    let extension = background_image_extension(&source).ok_or_else(|| {
+        FormatError::Invalid("La imagen de fondo debe ser PNG, JPG, JPEG o GIF".into())
+    })?;
     let resolved = source.canonicalize().map_err(|error| {
         FormatError::Invalid(format!(
             "No se puede abrir la imagen de fondo {}: {error}",
@@ -599,16 +594,8 @@ mod tests {
             time: 1.125,
             text: "Hola \"mundo\"".into(),
             words: vec![
-                LyricsWord { anim: None,
-                    time: 1.125,
-                    duration: 0.375,
-                    text: "Hola".into(),
-                },
-                LyricsWord { anim: None,
-                    time: 1.5,
-                    duration: 0.25,
-                    text: "\"mundo\"".into(),
-                },
+                LyricsWord::new(1.125, 0.375, "Hola"),
+                LyricsWord::new(1.5, 0.25, "\"mundo\""),
             ],
         }];
         doc.lyrics.translation = Some(vec![LyricsLine::new(1.125, "Hello world")]);

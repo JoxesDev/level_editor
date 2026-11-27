@@ -470,6 +470,77 @@ struct Draft {
     key: usize,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ShakeKind {
+    Pulse,
+    Continuous,
+}
+
+impl ShakeKind {
+    fn from_name(name: &str) -> Option<Self> {
+        if pulse_shake_command(name).is_some() {
+            Some(Self::Pulse)
+        } else if KeyframeClip::parse(name).is_some_and(|clip| clip.target == Property::CameraShake) {
+            Some(Self::Continuous)
+        } else {
+            None
+        }
+    }
+}
+
+fn pulse_shake_command(name: &str) -> Option<&str> {
+    let command = name.trim().split(['(', '=', ':']).next()?.trim_end();
+    (command.eq_ignore_ascii_case("bg.shake") || command.eq_ignore_ascii_case("cam.shake"))
+        .then_some(command)
+}
+
+fn apply_to_all_shakes(state: &mut AppState, draft: &mut Draft, original_duration: Option<f32>) {
+    let Some(kind) = ShakeKind::from_name(&draft.original.event_name) else {
+        return;
+    };
+    if ShakeKind::from_name(&draft.name) != Some(kind) {
+        return;
+    }
+    let name = match (kind, draft.duration) {
+        (ShakeKind::Pulse, Some(duration)) if draft.duration != original_duration => {
+            timed_name(&draft.name, duration)
+        }
+        _ => draft.name.clone(),
+    };
+    let pulse_options = pulse_shake_command(&name).map(|command| &name.trim()[command.len()..]);
+    let commands: Vec<_> = state
+        .document
+        .events
+        .iter()
+        .filter_map(|event| {
+            if ShakeKind::from_name(&event.event_name) != Some(kind) {
+                return None;
+            }
+            let event_name = match (pulse_shake_command(&event.event_name), pulse_options) {
+                (Some(command), Some(options)) => format!("{command}{options}"),
+                _ => name.clone(),
+            };
+            modify(event, event.tick, event_name)
+        })
+        .collect();
+    let count = commands.len();
+    if count == 0 {
+        state.set_status("Todos los temblores de este tipo ya tienen estos ajustes.", COLOR_TEXT_MUTED);
+        return;
+    }
+
+    state.history.execute(Command::Batch(commands), &mut state.document);
+    if let Some(saved) = state.document.events.iter().find(|e| e.id == draft.original.id) {
+        draft.original = saved.clone();
+        draft.name = saved.event_name.clone();
+        draft.duration = span(state, saved).duration;
+    }
+    state.set_status(
+        format!("Configuración aplicada a {count} bloques de temblor."),
+        COLOR_SUCCESS,
+    );
+}
+
 fn apply_to_all_flashes(state: &mut AppState, draft: &mut Draft, original_duration: Option<f32>) {
     let name = match draft.duration {
         Some(duration) if draft.duration != original_duration => {
@@ -740,6 +811,19 @@ pub(super) fn inspector(ui: &mut Ui, state: &mut AppState) {
                     .desired_width(f32::INFINITY),
             );
         });
+    }
+    if let Some(kind) = ShakeKind::from_name(&event.event_name) {
+        let label = match kind {
+            ShakeKind::Pulse => "Aplicar a todos los pulsos de temblor",
+            ShakeKind::Continuous => "Aplicar a todos los shakes continuos",
+        };
+        if ui
+            .add_enabled(ShakeKind::from_name(&draft.name) == Some(kind), egui::Button::new(label))
+            .on_hover_text("Copia todos los ajustes y la duración. Cada bloque conserva su inicio.")
+            .clicked()
+        {
+            apply_to_all_shakes(state, &mut draft, s.duration);
+        }
     }
     ui.add_space(12.0);
     if apply_requested && clip.as_ref().is_none_or(KeyframeClip::has_selected_targets) {
@@ -1470,5 +1554,59 @@ mod tests {
         assert_eq!(c.keys[1].time, 8.0);
         state.history.undo(&mut state.document);
         assert_eq!(state.document.events[0], event);
+    }
+
+    #[test]
+    fn bulk_shake_settings_keep_start_times_and_do_not_cross_types() {
+        let mut state = AppState::new();
+        let original_clip = KeyframeClip::new(Property::CameraShake);
+        state.document.events = vec![
+            ChartEvent::new(192, "bg.shake"),
+            ChartEvent::new(384, "cam.shake=0.5"),
+            ChartEvent::new(576, original_clip.event_name()),
+            ChartEvent::new(768, original_clip.event_name()),
+            ChartEvent::new(960, KeyframeClip::new(Property::ElementsShake).event_name()),
+        ];
+        let original = state.document.events.clone();
+        let mut pulse = Draft {
+            original: original[0].clone(),
+            start: 9.0,
+            duration: Some(0.7),
+            name: "bg.shake(intensity=2.00,freq=25.0,axis=x,decay=exp)".into(),
+            key: 0,
+        };
+        apply_to_all_shakes(&mut state, &mut pulse, Some(0.35));
+        assert_eq!(state.document.events[0].event_name, "bg.shake(intensity=2.00,dur=0.70,freq=25.0,axis=x,decay=exp)");
+        assert_eq!(state.document.events[1].event_name, "cam.shake(intensity=2.00,dur=0.70,freq=25.0,axis=x,decay=exp)");
+        assert_eq!(state.document.events[2..], original[2..]);
+        let with_pulses = state.document.events.clone();
+
+        let mut clip = original_clip;
+        clip.resize(2.0);
+        clip.axis = ShakeAxis::Rotation;
+        clip.frequency = 13.0;
+        clip.hold = true;
+        clip.keys[1].value = 0.9;
+        let name = clip.event_name();
+        let mut continuous = Draft {
+            original: original[2].clone(),
+            start: 13.0,
+            duration: Some(clip.duration),
+            name: name.clone(),
+            key: 0,
+        };
+        apply_to_all_shakes(&mut state, &mut continuous, Some(4.0));
+        assert_eq!(state.document.events[0..2], with_pulses[0..2]);
+        assert_eq!(state.document.events[2].event_name, name);
+        assert_eq!(state.document.events[3].event_name, name);
+        assert_eq!(state.document.events[4], original[4]);
+        for (event, before) in state.document.events.iter().zip(&original) {
+            assert_eq!((event.id, event.tick), (before.id, before.tick));
+        }
+
+        state.history.undo(&mut state.document);
+        assert_eq!(state.document.events, with_pulses);
+        state.history.undo(&mut state.document);
+        assert_eq!(state.document.events, original);
     }
 }

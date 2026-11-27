@@ -1,14 +1,19 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod agent_bridge;
+mod agent_wire;
 mod app_state;
 mod background;
 mod dialogs;
 mod font_settings;
+mod gemini_review;
 mod header;
 mod live_sync;
 #[cfg(windows)]
 mod shared_preview_frames;
 pub mod render_helpers;
+mod score_chart;
+mod score_import;
 mod studio;
 mod sync_tools;
 mod tabs;
@@ -218,17 +223,26 @@ impl eframe::App for LevelEditorApp {
                 self.state.audio.toggle_play_pause();
             }
 
-            // Ctrl+Z: Undo
-            if ctx.input(|i| i.modifiers.ctrl && !i.modifiers.shift && i.key_pressed(egui::Key::Z))
-            {
+            let (undo, redo) = ctx.input(|input| {
+                let mut undo = false;
+                let mut redo = false;
+                for event in &input.events {
+                    if let egui::Event::Key { key, pressed: true, modifiers, .. } = event {
+                        if modifiers.ctrl {
+                            match (key, modifiers.shift) {
+                                (egui::Key::Z, false) => undo = true,
+                                (egui::Key::Z, true) | (egui::Key::Y, _) => redo = true,
+                                _ => {}
+                            }
+                        }
+                    }
+                }
+                (undo, redo)
+            });
+            if undo {
                 self.state.undo();
             }
-
-            // Ctrl+Shift+Z or Ctrl+Y: Redo
-            if ctx.input(|i| {
-                (i.modifiers.ctrl && i.modifiers.shift && i.key_pressed(egui::Key::Z))
-                    || (i.modifiers.ctrl && i.key_pressed(egui::Key::Y))
-            }) {
+            if redo {
                 self.state.redo();
             }
 
@@ -267,9 +281,16 @@ impl eframe::App for LevelEditorApp {
         }
         self.state.live_sync.ui_demo =
             self.state.active_tab == EditorTab::UiEditor && self.state.ui_layout.show_sample_data;
+        self.state.live_sync.lyric_word_geometry = self.state.active_tab == EditorTab::Lyrics;
+        let preview_document = if self.state.live_sync.lyric_word_geometry {
+            tabs::tab_lyrics::preview_document_with_word_drag(ctx, &self.state.document)
+        } else {
+            tabs::tab_lyrics::cancel_preview_word_drag(ctx);
+            None
+        };
         let preview_audio = self.state.preview_audio_path().map(std::path::Path::to_path_buf);
         self.state.live_sync.sync_state(
-            &self.state.document,
+            preview_document.as_ref().unwrap_or(&self.state.document),
             &self.state.timing,
             self.state.audio.playhead_seconds,
             self.state.audio.is_playing,
@@ -363,6 +384,7 @@ fn main() -> eframe::Result<()> {
         native_options,
         Box::new(|cc| {
             apply_capcut_theme(&cc.egui_ctx);
+            cc.egui_ctx.set_zoom_factor(1.1);
             Ok(Box::new(LevelEditorApp::new(cc)))
         }),
     )

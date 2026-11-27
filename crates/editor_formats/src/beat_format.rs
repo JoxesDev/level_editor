@@ -64,7 +64,7 @@ pub struct BeatTrackData {
     pub notes: Vec<BeatNoteData>,
 }
 
-use editor_core::document::LyricAnimSet;
+use editor_core::document::{LyricAnimSet, LyricPosition};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -74,6 +74,10 @@ pub struct BeatLyricWordData {
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anim: Option<LyricAnimSet>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<LyricPosition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale: Option<f32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

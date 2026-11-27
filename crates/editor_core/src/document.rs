@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 use crate::ui_layout::UiLayout;
 
@@ -197,6 +197,13 @@ pub struct LyricAnimSet {
     pub scope: Option<String>,
 }
 
+/// Center of a lyric word in the level's 1920 × 1080 UI reference, from the top left.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+pub struct LyricPosition {
+    pub x: f32,
+    pub y: f32,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct LyricsWord {
     pub time: f32,     // in seconds
@@ -204,6 +211,11 @@ pub struct LyricsWord {
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anim: Option<LyricAnimSet>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<LyricPosition>,
+    /// Multiplier of the word's base glyph size.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale: Option<f32>,
 }
 
 impl LyricsWord {
@@ -213,6 +225,8 @@ impl LyricsWord {
             duration,
             text: text.into(),
             anim: None,
+            position: None,
+            scale: None,
         }
     }
 }
@@ -377,6 +391,15 @@ impl Default for ProjectDocument {
             source_folder: None,
         }
     }
+}
+
+pub const BACKGROUND_IMAGE_EXTENSIONS: [&str; 4] = ["png", "jpg", "jpeg", "gif"];
+
+pub fn background_image_extension(path: &Path) -> Option<&'static str> {
+    let extension = path.extension()?;
+    BACKGROUND_IMAGE_EXTENSIONS
+        .into_iter()
+        .find(|candidate| extension.eq_ignore_ascii_case(candidate))
 }
 
 impl ProjectDocument {

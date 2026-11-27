@@ -60,11 +60,7 @@ pub fn set_line_end(line: &mut LyricsLine, end: f32) {
         return;
     }
     if line.words.is_empty() {
-        line.words.push(LyricsWord { anim: None,
-            time: line.time,
-            duration: (end - line.time).max(0.05),
-            text: line.text.clone(),
-        });
+        line.words.push(LyricsWord::new(line.time, (end - line.time).max(0.05), line.text.clone()));
     } else if let Some(word) = line.words.last_mut() {
         word.duration = (end - word.time).max(0.05);
     }
@@ -108,11 +104,7 @@ pub fn merge_next_line(lines: &mut Vec<LyricsLine>, line_index: usize) -> bool {
     let next = lines.remove(line_index + 1);
     let line = &mut lines[line_index];
     if line.words.is_empty() {
-        line.words.push(LyricsWord { anim: None,
-            time: line.time,
-            duration: 0.4,
-            text: line.text.clone(),
-        });
+        line.words.push(LyricsWord::new(line.time, 0.4, line.text.clone()));
     }
     if let Some(last) = line.words.last_mut() {
         if !last.text.ends_with(char::is_whitespace) {
@@ -120,11 +112,7 @@ pub fn merge_next_line(lines: &mut Vec<LyricsLine>, line_index: usize) -> bool {
         }
     }
     if next.words.is_empty() {
-        line.words.push(LyricsWord { anim: None,
-            time: next.time,
-            duration: 0.4,
-            text: next.text,
-        });
+        line.words.push(LyricsWord::new(next.time, 0.4, next.text));
     } else {
         line.words.extend(next.words);
     }
@@ -147,11 +135,7 @@ pub fn split_word(line: &mut LyricsLine, word_index: usize, character: usize) ->
     word.text.truncate(byte);
     let old_duration = word.duration;
     word.duration = old_duration * character as f32 / count as f32;
-    let second = LyricsWord { anim: None,
-        time: word.time + word.duration,
-        duration: old_duration - word.duration,
-        text: second_text,
-    };
+    let second = LyricsWord::new(word.time + word.duration, old_duration - word.duration, second_text);
     line.words.insert(word_index + 1, second);
     // A split syllable must not introduce a space into the phrase text.
     true
@@ -177,16 +161,8 @@ mod tests {
             time: 1.0,
             text: "Hola mundo".into(),
             words: vec![
-                LyricsWord { anim: None,
-                    time: 1.0,
-                    duration: 0.5,
-                    text: "Hola ".into(),
-                },
-                LyricsWord { anim: None,
-                    time: 1.8,
-                    duration: 0.7,
-                    text: "mundo".into(),
-                },
+                LyricsWord::new(1.0, 0.5, "Hola "),
+                LyricsWord::new(1.8, 0.7, "mundo"),
             ],
         }
     }
@@ -209,11 +185,7 @@ mod tests {
         let mut line = LyricsLine { anim: None,
             time: 0.0,
             text: "canción".into(),
-            words: vec![LyricsWord { anim: None,
-                time: 0.0,
-                duration: 1.4,
-                text: "canción".into(),
-            }],
+            words: vec![LyricsWord::new(0.0, 1.4, "canción")],
         };
         assert!(split_word(&mut line, 0, 4));
         assert_eq!(line.words[1].text, "ión");

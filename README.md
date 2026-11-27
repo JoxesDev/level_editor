@@ -23,12 +23,14 @@ un cambio en la posición capturada al abrir el control, ajustada a la cuadrícu
 Los cambios posteriores se conservan y puedes deshacer o rehacer cada ajuste.
 El tempo se guarda en el proyecto y se exporta al juego.
 
-Cada nivel puede usar una imagen PNG o JPEG como fondo. En **Ajustes y Metadatos**
+Cada nivel puede usar una imagen PNG, JPEG o GIF como fondo. En **Ajustes y Metadatos**
 elige **Imagen de fondo del nivel > Elegir imagen...** y guarda los cambios; también
 está disponible en el catálogo de **Efectos**. **Quitar imagen** recupera el color
 del nivel. El proyecto conserva la selección, y las exportaciones `.beat`, carpetas
 de nivel y ZIP copian la imagen con una ruta relativa para compartir el nivel.
 Si falta el archivo, el editor muestra su ruta para que puedas volver a elegirlo.
+La animación GIF se repite y sigue el tiempo de la canción tanto en **Notas** y
+**Previsualización** como en el juego.
 
 Cada nivel también puede elegir una fuente **TTF u OTF** para las letras y el HUD.
 Usa **Metadatos Canción > Fuente para letras y HUD**, el botón **Fuente del nivel...**
@@ -65,6 +67,77 @@ En las opciones de animación puedes ajustar retraso, curva, desfase entre letra
 y semilla de dispersión. Los ámbitos Frase, Palabra y Carácter se aplican una vez
 en su nivel correspondiente. Las animaciones se conservan en `.beatproj`, `.beat`
 y `.chart` (mediante el campo compatible `LyricsData` de `[Song]`).
+
+En **Lyrics > Importar letra…** puedes cargar `.yaml` o `.yml` con una lista
+`lines`. Cada frase usa `text`, `start_ms` y `end_ms`. Sus `words` llevan
+`text` y `start_ms`. Si cargas palabras sincronizadas, conservan sus tiempos.
+Selecciona una palabra y activa **Posición propia en el nivel** para colocar su
+centro con X/Y en la referencia de 1920 × 1080, con origen arriba a la izquierda.
+También puedes arrastrarla directamente en la vista de Unity de **Lyrics**.
+Al soltarla se guarda la posición. **Esc** cancela el movimiento.
+**Escala de palabra** ajusta su tamaño alrededor de ese centro. En YAML puedes
+indicar `position: {x: 320, y: 240}` y `scale: 1.5` para un tamaño de 150 %.
+Usa **Altura de vista** para ampliar la previsualización o **Vista** para ajustar
+la escala de toda la interfaz.
+
+### Importar una partitura con el stem
+
+En **Archivo > Importar partitura con audio…** elige el MusicXML
+(o MXL), el instrumento y su audio aislado. También puedes usar el stem ya
+cargado en **Multipista**. Ajusta el desfase si la partitura y el audio tienen
+distinto punto de inicio. Puedes aplicar el tempo y compás de la partitura o
+usar la sincronización del proyecto.
+
+**Analizar partitura y stem** muestra qué ataques del MusicXML llegaron al
+borrador y qué compases revisar. **Equilibrado** conserva los ataques con
+señal aunque la altura sea dudosa. **Estricto** también filtra por altura
+en teclado y guitarra. **Conservar ataques** mantiene los ataques escritos
+dentro del audio incluso en silencio, como toques sin cola en esos tramos.
+El borrador limita los golpes simultáneos a uno por mano con los controles
+predeterminados. Las voces alternan manos por frase, los holds de bajo dejan
+espacio para el golpe siguiente y los acordes dobles de teclado comparten un
+final. **Aplicar** crea o reemplaza la pista Expert y se puede deshacer en un
+solo paso. Si se detecta audio después del último compás, el editor lo indica
+para que puedas revisar el final.
+
+### Revisar un chart con Gemini web
+
+En **Archivo > Revisar chart con Gemini…**, elige la pista y pulsa
+**Copiar instrucción para Gemini**. Pégala en Gemini web, adjunta el stem y,
+si la tienes, la partitura. Pega el JSON de respuesta en el editor y pulsa
+**Revisar respuesta**.
+
+Usa **Ir al tick** para escuchar cada propuesta en el editor. Puedes marcar
+quitar un golpe o cambiarlo de carril, conservando los tiempos y las colas
+de las notas restantes. Los puntos dudosos quedan como observaciones.
+**Aplicar cambios marcados** ejecuta la corrección en un solo paso reversible.
+
+### Revisar con un agente por MCP
+
+Registra el ejecutable `level_editor_mcp.exe` en Codex. Desde PowerShell, con
+los binarios compilados en la carpeta de release:
+
+```powershell
+codex mcp add musicgame_chart_editor -- (Resolve-Path ./target/release/level_editor_mcp.exe).Path
+```
+
+En el editor, abre **Archivo > Revisar con agente (MCP)…**, elige la pista
+y pulsa **Compartir pista**. Si vas a revisar un stem, selecciona su forma de
+onda en **Multipista**. El agente puede leer las notas (`leer_chart`), consultar
+picos de volumen (`leer_stem`) y enviar una propuesta (`proponer_cambios`).
+Los picos orientan sobre actividad y silencios. Para decidir por timbre,
+escucha el tramo con **Ir al tick**.
+
+Las propuestas entran al mismo panel de revisión. Marca las que quieras guardar
+en el chart y pulsa **Aplicar cambios marcados**. Cerrar la ventana o cambiar de
+pista detiene la conexión. Solo se comparte una pista a la vez.
+
+Para generar una pista completa, pulsa **Configurar generación…** en el panel
+MCP. Elige el MusicXML y el stem del instrumento, ajusta la comparación y pulsa
+**Habilitar generación para el agente**. Comparte la pista y pídele a Codex que
+use `generar_pista`. Funciona desde un nivel nuevo. El resultado aparece en
+**Importar partitura con audio**, donde puedes revisarlo y aplicarlo.
+Repite con los archivos de cada instrumento para completar un nivel multipista.
 
 ## Previsualización del juego
 

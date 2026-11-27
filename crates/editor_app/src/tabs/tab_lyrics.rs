@@ -1,12 +1,12 @@
 use crate::app_state::AppState;
 use crate::theme::*;
 use editor_core::commands::Command;
-use editor_core::document::{LyricsDocument, LyricsLine, LyricsWord};
+use editor_core::document::{LyricPosition, LyricsDocument, LyricsLine, LyricsWord};
 use editor_lyrics::edit::{
     line_end, merge_next_line, merge_next_word, move_line, rebuild_line_text, set_line_end,
     split_line, split_word, LyricsTrack,
 };
-use editor_lyrics::import::{import_lyrics, SyncMode};
+use editor_lyrics::import::{import_lyrics, import_yaml_lyrics, SyncMode};
 use editor_lyrics::transcription::{transcribe_file, TranscriptionOptions};
 use editor_lyrics::{distribute_words_across_line, export_enhanced_lrc, export_lrc, export_yrc};
 use egui::{vec2, Align2, Color32, Pos2, Rect, Stroke, Ui};
@@ -14,6 +14,10 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
 };
+
+#[path = "lyric_position_drag.rs"]
+mod lyric_position_drag;
+pub(crate) use lyric_position_drag::{cancel_preview_word_drag, preview_document_with_word_drag};
 
 type TranscriptionResult = Result<Vec<LyricsLine>, String>;
 type TranscriptionJob = Arc<Mutex<Option<TranscriptionResult>>>;
@@ -45,6 +49,7 @@ struct LyricsUi {
     show_bulk_editor: bool,
     native_preview_attempted: bool,
     native_preview_focus: bool,
+    native_preview_height_percent: u8,
     ai_key: String,
     ai_model: String,
     ai_language: String,
@@ -72,6 +77,7 @@ impl Default for LyricsUi {
             show_bulk_editor: false,
             native_preview_attempted: false,
             native_preview_focus: true,
+            native_preview_height_percent: 43,
             ai_key: std::env::var("MUSICGAME_DEEPGRAM_API_KEY").unwrap_or_default(),
             ai_model: "nova-2".into(),
             ai_language: "es".into(),
@@ -136,7 +142,7 @@ pub fn render_tab_lyrics(ui: &mut Ui, state: &mut AppState) {
     );
     detail.set_clip_rect(ui.clip_rect().intersect(editor_rect));
     detail.heading("Editor de Palabras (Karaoke por Sílaba)");
-    render_native_lyrics_preview(&mut detail, state, &mut editor);
+    render_native_lyrics_preview(&mut detail, state, &mut lyrics, &mut editor);
     let detail_scroll_height = detail.available_height().max(0.0);
     egui::ScrollArea::vertical()
         .id_salt("lyrics_editor_scroll")
@@ -213,9 +219,8 @@ pub fn render_tab_lyrics(ui: &mut Ui, state: &mut AppState) {
                 ui.separator();
                 ui.horizontal(|ui| {
                     if ui.button("💾 Aplicar y Sincronizar Todo").clicked() {
-                        import_into_track(state, &mut lyrics, &editor);
+                        import_into_track(state, &mut lyrics, &editor, false);
                         editor.show_bulk_editor = false;
-                        state.set_status("Letras actualizadas completamente.", COLOR_SUCCESS);
                     }
                     if ui.button("Cancelar").clicked() {
                         editor.show_bulk_editor = false;
@@ -334,15 +339,18 @@ fn render_sidebar(
             editor.raw = full_lrc;
             editor.show_bulk_editor = true;
         }
-        if ui.button("Importar LRC / YRC / JSON").clicked() {
+        if ui.button("Importar letra...").clicked() {
             if let Some(path) = rfd::FileDialog::new()
-                .add_filter("Letras", &["lrc", "yrc", "json", "txt"])
+                .add_filter("Letras", &["lrc", "yrc", "json", "yaml", "yml", "txt"])
                 .pick_file()
             {
+                let yaml = path.extension().is_some_and(|extension| {
+                    extension.eq_ignore_ascii_case("yaml") || extension.eq_ignore_ascii_case("yml")
+                });
                 match std::fs::read_to_string(path) {
                     Ok(content) => {
                         editor.raw = content;
-                        import_into_track(state, lyrics, editor);
+                        import_into_track(state, lyrics, editor, yaml);
                     }
                     Err(error) => {
                         state.set_status(format!("No se pudo leer la letra: {error}"), COLOR_ERROR)
@@ -370,7 +378,7 @@ fn render_sidebar(
             state.set_status("Pista de letras vaciada. Puedes deshacer.", COLOR_WARNING);
         }
     });
-    ui.collapsing("Pegar LRC / YRC / JSON", |ui| {
+    ui.collapsing("Pegar LRC / YRC / JSON / YAML", |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut editor.mode, SyncMode::Words, "Por palabras");
             ui.selectable_value(&mut editor.mode, SyncMode::Phrases, "Por frase");
@@ -382,7 +390,7 @@ fn render_sidebar(
             .hint_text("[00:01.50]Letra\n[1500,800](1500,400,0)Hola (1900,400,0)mundo"));
         let pasted = ui.input(|input| input.events.iter().any(|event| matches!(event, egui::Event::Paste(_))));
         if (editor.auto_import && pasted && response.changed()) || ui.button("Sincronizar al timeline").clicked() {
-            import_into_track(state, lyrics, editor);
+            import_into_track(state, lyrics, editor, false);
         }
         ui.small("LRC sin marcas de palabra usa tiempos estimados; YRC y LRC mejorado conservan los tiempos exactos.");
     });
@@ -468,8 +476,13 @@ fn shift_track(lines: &mut [LyricsLine], delta: f32) {
     }
 }
 
-fn import_into_track(state: &mut AppState, lyrics: &mut LyricsDocument, editor: &LyricsUi) {
-    match import_lyrics(&editor.raw, editor.mode) {
+fn import_into_track(state: &mut AppState, lyrics: &mut LyricsDocument, editor: &LyricsUi, yaml: bool) {
+    let imported = if yaml {
+        import_yaml_lyrics(&editor.raw, editor.mode)
+    } else {
+        import_lyrics(&editor.raw, editor.mode)
+    };
+    match imported {
         Ok(imported) => {
             let count = imported.main.len();
             if editor.track == LyricsTrack::Main && !editor.append {
@@ -535,7 +548,10 @@ fn render_detail(
         ui.small("Guía de sincronización · las animaciones completas se muestran en Unity");
         render_karaoke(ui, editor.track.lines(lyrics), state.audio.playhead_seconds);
     }
-    if let Some(line) = state.selected_lyrics_line.and_then(|index| editor.track.lines(lyrics).get(index)) {
+    if let Some((index, line)) = state.selected_lyrics_line.and_then(|index| {
+        editor.track.lines(lyrics).get(index).map(|line| (index, line))
+    }) {
+        let mut copy_layout = false;
         ui.horizontal_wrapped(|ui| {
             if ui.button("▶ Repetir frase").clicked() {
                 state.audio.seek(line.time);
@@ -547,7 +563,31 @@ fn render_detail(
             if ui.add(egui::Slider::new(&mut cursor, line.time..=end).text("Vista de frase").suffix(" s")).changed() {
                 state.audio.seek(cursor);
             }
+            copy_layout = ui
+                .add_enabled(
+                    line.words.iter().any(|word| word.position.is_some() || word.scale.is_some()),
+                    egui::Button::new("Copiar posición y tamaño a frases iguales"),
+                )
+                .on_hover_text("Copia la posición y la escala de cada palabra o sílaba, incluidos los valores predeterminados, a las frases iguales de la pista.")
+                .on_disabled_hover_text("Cambia la posición o la escala de al menos una palabra de la frase para poder copiarla.")
+                .clicked();
         });
+        if copy_layout {
+            let (updated, different_segments) =
+                copy_repeated_phrase_layout(editor.track.lines_mut(lyrics), index);
+            let mut message = match updated {
+                0 => "No hay otras frases iguales para actualizar.".to_owned(),
+                1 => "Posición y tamaño copiados a 1 frase.".to_owned(),
+                count => format!("Posición y tamaño copiados a {count} frases."),
+            };
+            match different_segments {
+                0 => {}
+                1 => message.push_str(" Una frase igual tiene otros segmentos."),
+                count => message.push_str(&format!(" {count} frases iguales tienen otros segmentos.")),
+            }
+            let color = if updated > 0 { COLOR_SUCCESS } else { COLOR_TEXT_MUTED };
+            state.set_status(message, color);
+        }
     }
     ui.horizontal_wrapped(|ui| {
         if ui.button("+ Frase inicio").clicked() {
@@ -583,11 +623,7 @@ fn render_detail(
                     previous.text.push(' ');
                 }
             }
-            line.words.push(LyricsWord { anim: None,
-                time: state.audio.playhead_seconds.max(line.time),
-                duration: 0.3,
-                text: "palabra".into(),
-            });
+            line.words.push(LyricsWord::new(state.audio.playhead_seconds.max(line.time), 0.3, "palabra"));
             line.words.sort_by(|a, b| a.time.total_cmp(&b.time));
             rebuild_line_text(line);
             state.selected_lyrics_word = None;
@@ -639,11 +675,18 @@ fn render_detail(
     render_transcription(ui, state, lyrics, editor);
 }
 
-fn render_native_lyrics_preview(ui: &mut Ui, state: &mut AppState, editor: &mut LyricsUi) {
-    let max_height = (ui.available_height() * 0.43).clamp(140.0, 320.0);
+fn render_native_lyrics_preview(
+    ui: &mut Ui,
+    state: &mut AppState,
+    lyrics: &mut LyricsDocument,
+    editor: &mut LyricsUi,
+) {
+    let available_height = ui.available_height().max(0.0);
     egui::CollapsingHeader::new("Animaciones en tiempo real · Unity")
         .default_open(true)
         .show(ui, |ui| {
+            let has_positioned_words = state.document.lyrics.main.iter()
+                .any(|line| line.words.iter().any(|word| word.position.is_some()));
             if !cfg!(test) && !editor.native_preview_attempted && !state.document.lyrics.main.is_empty() {
                 editor.native_preview_attempted = true;
                 if !state.live_sync.is_running() {
@@ -654,36 +697,83 @@ fn render_native_lyrics_preview(ui: &mut Ui, state: &mut AppState, editor: &mut 
                 if !state.live_sync.is_running() && ui.button("Iniciar vista real").clicked() {
                     if let Err(error) = state.live_sync.start() { state.live_sync.last_error = Some(error); }
                 }
-                ui.small("Misma tipografía, entrada, salida y efectos que el juego. Mueve el cursor para inspeccionar.");
-                ui.checkbox(&mut editor.native_preview_focus, "Ampliar letras");
-            });
-            if let Some(error) = &state.live_sync.last_error { ui.colored_label(COLOR_ERROR, error); }
-            if state.live_sync.frame_is_current() {
-                if let Some(texture) = &state.live_sync.texture {
-                    let mut uv = Rect::from_min_max(Pos2::ZERO, egui::pos2(1.0, 1.0));
-                    if editor.native_preview_focus {
-                        let widget = state.document.ui_layout.as_ref().and_then(|layout| layout.widgets.iter().find(|w| w.id == "lyrics"))
-                            .or_else(|| state.live_sync.status.ui_defaults.as_ref().and_then(|layout| layout.widgets.iter().find(|w| w.id == "lyrics")));
-                        if let Some(widget) = widget {
-                            let center = egui::pos2((widget.x + widget.width * 0.5) / 1920.0, (widget.y + widget.height * 0.5) / 1080.0);
-                            let width = (widget.width * widget.scale / 1920.0).clamp(0.1, 1.0);
-                            let height = (widget.height * widget.scale / 1080.0).clamp(0.1, 1.0);
-                            uv = Rect::from_center_size(center, vec2(width, height)).intersect(uv);
-                            if !uv.is_positive() { uv = Rect::from_min_max(Pos2::ZERO, egui::pos2(1.0, 1.0)); }
-                        }
-                    }
-                    let aspect = 16.0 / 9.0 * uv.width() / uv.height();
-                    let size = vec2(ui.available_width(), (ui.available_width() / aspect).clamp(120.0, max_height));
-                    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
-                    ui.painter().rect_filled(rect, 6.0, Color32::BLACK);
-                    let frame_size = vec2(size.x.min(size.y * aspect), size.y.min(size.x / aspect));
-                    let frame = Rect::from_center_size(rect.center(), frame_size);
-                    ui.painter().image(texture.id(), frame, uv, Color32::WHITE);
+                ui.add(
+                    egui::Slider::new(&mut editor.native_preview_height_percent, 25..=65)
+                        .suffix(" %")
+                        .text("Altura de vista"),
+                );
+                ui.add_enabled(
+                    !has_positioned_words,
+                    egui::Checkbox::new(&mut editor.native_preview_focus, "Ampliar letras"),
+                ).on_disabled_hover_text("La vista completa muestra las posiciones de las palabras en el nivel.");
+                if editor.track == LyricsTrack::Main {
+                    ui.small("Arrastra una palabra para moverla");
                 }
-            } else if state.live_sync.is_running() {
-                ui.horizontal(|ui| { ui.spinner(); ui.label("Actualizando animaciones del nivel…"); });
+            });
+            if !state.live_sync.is_running() && state.live_sync.texture.is_none() {
+                if let Some(error) = &state.live_sync.last_error {
+                    ui.colored_label(COLOR_ERROR, error);
+                }
+                return;
+            }
+
+            // Reserving the same viewport during each Unity refresh keeps the inspector's
+            // scroll range stable while the new revision is being rendered.
+            let height = (available_height * f32::from(editor.native_preview_height_percent) / 100.0)
+                .min((ui.available_height() - 120.0).max(0.0));
+            let size = vec2(ui.available_width(), height);
+            let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+            let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+            painter.rect_filled(rect, 6.0, Color32::BLACK);
+            if let Some(texture) = &state.live_sync.texture {
+                let uv = lyrics_preview_uv(state, editor.native_preview_focus && !has_positioned_words);
+                let aspect = 16.0 / 9.0 * uv.width() / uv.height();
+                let frame_size = vec2(size.x.min(size.y * aspect), size.y.min(size.x / aspect));
+                let frame = Rect::from_center_size(rect.center(), frame_size);
+                painter.image(texture.id(), frame, uv, Color32::WHITE);
+                if editor.track == LyricsTrack::Main && editor.drag.is_none() && frame.is_positive() {
+                    lyric_position_drag::interact(ui, frame, uv, state, lyrics);
+                }
+            }
+            let status = state.live_sync.last_error.as_deref().map(|error| (error, COLOR_ERROR))
+                .or_else(|| (!state.live_sync.frame_is_current())
+                    .then_some(("Actualizando animaciones del nivel…", COLOR_TEXT_MUTED)));
+            if let Some((message, color)) = status {
+                let galley = painter.layout(
+                    message.to_owned(),
+                    egui::FontId::proportional(12.0),
+                    color,
+                    (rect.width() - 24.0).max(0.0),
+                );
+                let label = Rect::from_min_size(rect.min + vec2(8.0, 8.0), galley.size() + vec2(8.0, 6.0));
+                painter.rect_filled(label, 4.0, COLOR_PANEL);
+                painter.galley(label.min + vec2(4.0, 3.0), galley, color);
             }
         });
+}
+
+fn lyrics_preview_uv(state: &AppState, focus: bool) -> Rect {
+    let full = Rect::from_min_max(Pos2::ZERO, egui::pos2(1.0, 1.0));
+    if !focus {
+        return full;
+    }
+    let widget = state.document.ui_layout.as_ref()
+        .and_then(|layout| layout.widgets.iter().find(|widget| widget.id == "lyrics"))
+        .or_else(|| state.live_sync.status.ui_defaults.as_ref()
+            .and_then(|layout| layout.widgets.iter().find(|widget| widget.id == "lyrics")));
+    if let Some(widget) = widget {
+        let center = egui::pos2(
+            (widget.x + widget.width * 0.5) / 1920.0,
+            (widget.y + widget.height * 0.5) / 1080.0,
+        );
+        let width = (widget.width * widget.scale / 1920.0).clamp(0.1, 1.0);
+        let height = (widget.height * widget.scale / 1080.0).clamp(0.1, 1.0);
+        let crop = Rect::from_center_size(center, vec2(width, height)).intersect(full);
+        if crop.is_positive() {
+            return crop;
+        }
+    }
+    full
 }
 
 fn render_karaoke(ui: &mut Ui, lines: &[LyricsLine], time: f32) {
@@ -1503,6 +1593,35 @@ fn render_line_inspector(
         );
     });
 
+    let mut position_to_copy = None;
+    ui.push_id((editor.track.label(), index, word_index, "position"), |ui| {
+        let mut positioned = word.position.is_some();
+        if ui.checkbox(&mut positioned, "Posición propia en el nivel").changed() {
+            word.position = positioned.then_some(LyricPosition { x: 960.0, y: 540.0 });
+        }
+        if let Some(position) = &mut word.position {
+            ui.horizontal_wrapped(|ui| {
+                ui.add(egui::DragValue::new(&mut position.x).prefix("X ").range(0.0..=1920.0));
+                ui.add(egui::DragValue::new(&mut position.y).prefix("Y ").range(0.0..=1080.0));
+                if ui
+                    .button("Copiar posición a palabras iguales")
+                    .on_hover_text("Aplica X e Y en esta pista. Ignora mayúsculas, espacios y signos de frase al principio y al final.")
+                    .clicked()
+                {
+                    position_to_copy = Some((word_spelling(&word.text), *position));
+                }
+                ui.small("Centro de la palabra · 1920 × 1080 desde arriba a la izquierda");
+            });
+        }
+        ui.horizontal(|ui| {
+            ui.label("Escala de palabra");
+            let mut percent = (word.scale.unwrap_or(1.0) * 100.0).round() as i32;
+            if ui.add(egui::DragValue::new(&mut percent).range(10..=500).suffix(" %")).changed() {
+                word.scale = (percent != 100).then_some(percent as f32 / 100.0);
+            }
+        });
+    });
+
     let word_animation = render_anim_editor_ui(ui, &mut word.anim, "anim_word", true, Some(state));
     let characters = word.text.chars().count();
     ui.horizontal_wrapped(|ui| {
@@ -1530,6 +1649,22 @@ fn render_line_inspector(
     if word_changed {
         rebuild_line_text(line);
     }
+    if let Some((spelling, position)) = position_to_copy {
+        let mut changed = 0;
+        if !spelling.is_empty() {
+            for word in lines.iter_mut().flat_map(|line| &mut line.words) {
+                if word.position != Some(position) && word_spelling(&word.text) == spelling {
+                    word.position = Some(position);
+                    changed += 1;
+                }
+            }
+        }
+        match changed {
+            0 => state.set_status("No hay otras palabras iguales para actualizar.", COLOR_TEXT_MUTED),
+            1 => state.set_status("Posición copiada a 1 palabra.", COLOR_SUCCESS),
+            _ => state.set_status(format!("Posición copiada a {changed} palabras."), COLOR_SUCCESS),
+        }
+    }
     if let AnimBulkAction::ApplyToAll(animation) = word_animation {
         for word in lines.iter_mut().flat_map(|line| &mut line.words) {
             let mut copied = animation.clone();
@@ -1538,6 +1673,54 @@ fn render_line_inspector(
         }
         state.set_status("Animación aplicada a todas las palabras de la pista.", COLOR_SUCCESS);
     }
+}
+
+fn word_spelling(text: &str) -> String {
+    text.trim_matches(|c: char| {
+        c.is_whitespace() || matches!(c, ',' | '.' | ':' | ';' | '!' | '?' | '¡' | '¿' | '…')
+    })
+    .to_lowercase()
+}
+
+fn phrase_spelling(text: &str) -> impl Iterator<Item = String> + '_ {
+    text.split_whitespace()
+        .map(word_spelling)
+        .filter(|word| !word.is_empty())
+}
+
+fn copy_repeated_phrase_layout(lines: &mut [LyricsLine], source_index: usize) -> (usize, usize) {
+    let source = &lines[source_index];
+    let phrase: Vec<_> = phrase_spelling(&source.text).collect();
+    if phrase.is_empty() {
+        return (0, 0);
+    }
+    let layout: Vec<_> = source.words.iter()
+        .map(|word| (word_spelling(&word.text), word.position, word.scale))
+        .collect();
+
+    let mut updated = 0;
+    let mut different_segments = 0;
+    for (index, line) in lines.iter_mut().enumerate() {
+        if index == source_index || !phrase_spelling(&line.text).eq(phrase.iter().cloned()) {
+            continue;
+        }
+        if line.words.len() != layout.len()
+            || !line.words.iter().zip(&layout).all(|(word, (spelling, _, _))| {
+                word_spelling(&word.text) == *spelling
+            })
+        {
+            different_segments += 1;
+            continue;
+        }
+        let mut changed = false;
+        for (word, (_, position, scale)) in line.words.iter_mut().zip(&layout) {
+            changed |= word.position != *position || word.scale != *scale;
+            word.position = *position;
+            word.scale = *scale;
+        }
+        updated += usize::from(changed);
+    }
+    (updated, different_segments)
 }
 
 #[cfg(test)]
@@ -1621,6 +1804,229 @@ mod tests {
                 modifiers: Modifiers::default(),
             }]);
         }
+    }
+
+    #[test]
+    fn position_toggle_changes_only_the_selected_word_and_can_be_undone() {
+        let mut harness = Harness::new();
+        let mut line = LyricsLine::new(0.0, "Una frase");
+        line.words = vec![LyricsWord::new(0.0, 0.5, "Una "), LyricsWord::new(0.5, 0.5, "frase")];
+        harness.state.document.lyrics.main = vec![line];
+        harness.state.selected_lyrics_line = Some(0);
+        harness.state.selected_lyrics_word = Some(1);
+        let initial = harness.state.document.lyrics.clone();
+        let button = harness.button("Posición propia en el nivel");
+        harness.click(button);
+        let mut positioned = initial.clone();
+        positioned.main[0].words[1].position = Some(LyricPosition { x: 960.0, y: 540.0 });
+        assert_eq!(harness.state.document.lyrics, positioned);
+        assert!(harness.state.undo());
+        assert_eq!(harness.state.document.lyrics, initial);
+    }
+
+    #[test]
+    fn copying_position_updates_matching_words_on_the_active_track_in_one_step() {
+        let mut app = Harness::new();
+        let position = LyricPosition { x: 1234.0, y: 625.0 };
+        let mut first = LyricsLine::new(0.0, "Sí, si sí");
+        first.words = vec![
+            LyricsWord::new(0.0, 0.5, "Sí, "),
+            LyricsWord::new(0.5, 0.5, "si "),
+            LyricsWord::new(1.0, 0.5, "sí"),
+        ];
+        first.words[0].position = Some(position);
+        first.words[2].position = Some(LyricPosition { x: 240.0, y: 310.0 });
+        first.words[2].scale = Some(1.5);
+        let mut second = LyricsLine::new(2.0, "¿SÍ?");
+        second.words.push(LyricsWord::new(2.0, 0.75, "¿SÍ?"));
+        app.state.document.lyrics.main = vec![first, second.clone()];
+        app.state.document.lyrics.translation = Some(vec![second]);
+        app.state.selected_lyrics_line = Some(0);
+        app.state.selected_lyrics_word = Some(0);
+        let original = app.state.document.lyrics.clone();
+
+        let button_text = "Copiar posición a palabras iguales";
+        let button = app.button(button_text);
+        app.click(button);
+        let mut expected = original.clone();
+        expected.main[0].words[2].position = Some(position);
+        expected.main[1].words[0].position = Some(position);
+        assert_eq!(app.state.document.lyrics, expected);
+        assert_eq!(app.state.selected_lyrics_word, Some(0));
+
+        let button = app.button(button_text);
+        app.click(button);
+        assert!(app.state.undo());
+        assert_eq!(app.state.document.lyrics, original);
+        assert!(!app.state.history.can_undo());
+    }
+
+    #[test]
+    fn copying_phrase_layout_keeps_repeated_words_in_order_and_preserves_timing() {
+        let mut app = Harness::new();
+        let left = Some(LyricPosition { x: 320.0, y: 235.0 });
+        let right = Some(LyricPosition { x: 1180.0, y: 780.0 });
+        let mut source = LyricsLine::new(0.0, "No, no vuelvas");
+        source.words = vec![
+            LyricsWord::new(0.0, 0.3, "No, "),
+            LyricsWord::new(0.3, 0.5, "no "),
+            LyricsWord::new(0.8, 0.7, "vuelvas"),
+        ];
+        source.words[0].position = left;
+        source.words[0].scale = Some(2.0);
+        source.words[1].position = right;
+
+        let mut repeated = LyricsLine::new(2.0, "¿NO  NO VUELVAS?");
+        repeated.words = vec![
+            LyricsWord::new(2.0, 0.7, "¿NO "),
+            LyricsWord::new(2.7, 0.2, "NO "),
+            LyricsWord::new(2.9, 0.4, "VUELVAS?"),
+        ];
+        repeated.words[2].position = right;
+        repeated.words[2].scale = Some(1.5);
+        let mut segmented = source.clone();
+        move_line(&mut segmented, 4.0);
+        assert!(split_word(&mut segmented, 2, 4));
+        let mut different = source.clone();
+        move_line(&mut different, 6.0);
+        different.words[0].position = None;
+        different.words[2].text = "vengas".into();
+        rebuild_line_text(&mut different);
+
+        app.state.document.lyrics.main = vec![source, repeated.clone(), segmented, different];
+        app.state.document.lyrics.translation = Some(vec![repeated]);
+        app.state.selected_lyrics_line = Some(0);
+        let original = app.state.document.lyrics.clone();
+
+        let button = app.button("Copiar posición y tamaño a frases iguales");
+        app.click(button);
+        let mut expected = original.clone();
+        expected.main[1].words[0].position = left;
+        expected.main[1].words[0].scale = Some(2.0);
+        expected.main[1].words[1].position = right;
+        expected.main[1].words[2].position = None;
+        expected.main[1].words[2].scale = None;
+        assert_eq!(app.state.document.lyrics, expected);
+        assert!(app.state.undo());
+        assert_eq!(app.state.document.lyrics, original);
+        assert!(!app.state.history.can_undo());
+    }
+
+    #[test]
+    fn refreshing_unity_does_not_lose_the_inspector_scroll_position() {
+        let mut harness = Harness::new();
+        let mut line = LyricsLine::new(0.0, "Una frase");
+        line.words = vec![LyricsWord::new(0.0, 0.5, "Una "), LyricsWord::new(0.5, 0.5, "frase")];
+        harness.state.document.lyrics.main = vec![line];
+        harness.state.selected_lyrics_line = Some(0);
+        harness.state.selected_lyrics_word = Some(1);
+        let sync = &mut harness.state.live_sync;
+        sync.texture = Some(harness.context.load_texture(
+            "lyrics-test-frame",
+            egui::ColorImage::new([8, 8], Color32::BLACK),
+            egui::TextureOptions::NEAREST,
+        ));
+        sync.is_connected_unity = true;
+        (sync.status.width, sync.status.height) = sync.render_size;
+        assert!(sync.frame_is_current());
+        harness.frame(vec![]);
+        harness.frame(vec![]);
+        harness.frame(vec![
+            Event::PointerMoved(egui::pos2(1300.0, 815.0)),
+            Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: vec2(0.0, -400.0),
+                modifiers: Modifiers::default(),
+            },
+        ]);
+        for _ in 0..8 {
+            harness.frame(vec![]);
+        }
+        let scrolled = harness.button("Escala de palabra");
+        assert!(scrolled.y < 850.0);
+        harness.state.document.lyrics.main[0].words[1].scale = Some(1.5);
+        harness.state.live_sync.beat_revision += 1;
+        assert!(!harness.state.live_sync.frame_is_current());
+        let pending = harness.button("Escala de palabra");
+        harness.state.live_sync.status.beat_revision = harness.state.live_sync.beat_revision;
+        let current = harness.button("Escala de palabra");
+        assert!((pending.y - scrolled.y).abs() < 1.0);
+        assert!((current.y - scrolled.y).abs() < 1.0);
+    }
+
+    #[test]
+    fn dragging_a_rendered_word_previews_the_move_and_commits_one_undo() {
+        use crate::live_sync::{PreviewLyricGeometry, PreviewLyricWord};
+
+        let mut harness = Harness::new();
+        let mut line = LyricsLine::new(0.0, "Una frase");
+        line.words = vec![LyricsWord::new(0.0, 0.5, "Una "), LyricsWord::new(0.5, 0.5, "frase")];
+        harness.state.document.lyrics.main = vec![line];
+        let original = harness.state.document.lyrics.clone();
+        let texture = harness.context.load_texture(
+            "lyrics-hit-test-frame",
+            egui::ColorImage::new([8, 8], Color32::BLACK),
+            egui::TextureOptions::NEAREST,
+        );
+        let texture_id = texture.id();
+        let sync = &mut harness.state.live_sync;
+        sync.texture = Some(texture);
+        sync.is_connected_unity = true;
+        (sync.status.width, sync.status.height) = sync.render_size;
+        sync.status.lyric_geometry = Some(PreviewLyricGeometry {
+            line_index: 0,
+            reference_span_x: 1920.0,
+            reference_span_y: 1080.0,
+            words: vec![PreviewLyricWord {
+                word_index: 1,
+                left: 0.66,
+                top: 0.32,
+                right: 0.74,
+                bottom: 0.38,
+                anchor_x: 1344.0,
+                anchor_y: 378.0,
+            }],
+        });
+
+        harness.frame(vec![]);
+        let shapes = harness.frame(vec![]);
+        let frame = shapes.iter().find_map(|shape| match shape {
+            Shape::Mesh(mesh) if mesh.texture_id == texture_id => Some(mesh.calc_bounds()),
+            _ => None,
+        }).expect("preview frame");
+        let start = frame.min + frame.size() * vec2(0.70, 0.35);
+        let end = start + frame.size() * vec2(0.10, 0.20);
+        harness.click(start);
+        assert_eq!(harness.state.selected_lyrics_word, Some(1));
+        assert_eq!(harness.state.document.lyrics, original);
+
+        let button = |pos, pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::default(),
+        };
+        harness.frame(vec![Event::PointerMoved(start), button(start, true)]);
+        harness.frame(vec![Event::PointerMoved(end)]);
+        assert_eq!(harness.state.document.lyrics, original);
+        let draft = preview_document_with_word_drag(&harness.context, &harness.state.document).unwrap();
+        let position = draft.lyrics.main[0].words[1].position.unwrap();
+        assert!((position.x - 1536.0).abs() < 0.1);
+        assert!((position.y - 594.0).abs() < 0.1);
+        assert_eq!(draft.lyrics.main[0].words[0], original.main[0].words[0]);
+        assert!(!harness.state.history.can_undo());
+
+        harness.frame(vec![button(end, false)]);
+        assert_eq!(harness.state.document.lyrics, draft.lyrics);
+        assert!(!harness.context.wants_keyboard_input());
+        assert!(harness.state.undo());
+        assert_eq!(harness.state.document.lyrics, original);
+        assert!(!harness.state.history.can_undo());
+
+        harness.frame(vec![button(start, true), Event::PointerMoved(end), button(end, false)]);
+        assert_eq!(harness.state.document.lyrics, draft.lyrics);
+        assert!(harness.state.undo());
+        assert_eq!(harness.state.document.lyrics, original);
     }
 
     #[test]

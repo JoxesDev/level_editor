@@ -238,11 +238,7 @@ fn lyrics_from_events(events: &[ChartEvent], timing: &TimingEngine) -> Vec<Lyric
                 line.text.push(' ');
             }
             line.text.push_str(word);
-            line.words.push(LyricsWord { anim: None,
-                time,
-                duration: 0.25,
-                text: word.into(),
-            });
+            line.words.push(LyricsWord::new(time, 0.25, word));
         } else if event.event_name == "phrase_end" {
             if let Some(mut line) = current.take() {
                 if let Some(word) = line.words.last_mut() {

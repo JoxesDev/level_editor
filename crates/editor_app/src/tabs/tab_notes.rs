@@ -122,7 +122,7 @@ pub fn draw_notes_highway(
     painter.rect_filled(rect, 0.0, theme_color);
 
     // Level Background Artwork (rendered behind lanes, reactive to zoom/bop/shake/color effects)
-    if let Some(bg_tex) = crate::background::get_or_load_background_texture(ctx, &state.document) {
+    if let Some(bg_tex) = crate::background::get_or_load_background_texture(ctx, &state.document, cur_time) {
         let size = bg_tex.size_vec2();
         if size.x > 0.0 && size.y > 0.0 {
             let img_aspect = size.x / size.y;

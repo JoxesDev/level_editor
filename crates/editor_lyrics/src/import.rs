@@ -1,5 +1,6 @@
 use crate::{distribute_words_across_line, parse_lrc, parse_netease_json, parse_yrc};
-use editor_core::document::{LyricsDocument, LyricsLine};
+use editor_core::document::{LyricPosition, LyricsDocument, LyricsLine, LyricsWord};
+use serde::Deserialize;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SyncMode {
@@ -8,12 +9,15 @@ pub enum SyncMode {
     Phrases,
 }
 
-/// Accept a native lyric document, a NetEase response, YRC or LRC without
+/// Accept a native lyric document, timed YAML, a NetEase response, YRC or LRC without
 /// requiring the UI to guess from a file extension.
 pub fn import_lyrics(content: &str, mode: SyncMode) -> Result<LyricsDocument, String> {
     let text = content.trim().trim_start_matches('\u{feff}');
     if text.is_empty() {
         return Err("La letra está vacía.".into());
+    }
+    if text.lines().any(|line| line.starts_with("lines:")) {
+        return import_yaml_lyrics(text, mode);
     }
     let mut document = if text.starts_with('{') {
         if let Ok(doc) = serde_json::from_str::<LyricsDocument>(text) {
@@ -45,6 +49,77 @@ pub fn import_lyrics(content: &str, mode: SyncMode) -> Result<LyricsDocument, St
     Ok(document)
 }
 
+#[derive(Deserialize)]
+struct YamlLyrics {
+    lines: Vec<YamlLine>,
+}
+
+#[derive(Deserialize)]
+struct YamlLine {
+    text: String,
+    start_ms: f64,
+    end_ms: f64,
+    #[serde(default)]
+    words: Vec<YamlWord>,
+}
+
+#[derive(Deserialize)]
+struct YamlWord {
+    text: String,
+    start_ms: f64,
+    position: Option<LyricPosition>,
+    scale: Option<f32>,
+}
+
+/// Import the timed YAML lyrics schema. Its times are in milliseconds.
+pub fn import_yaml_lyrics(content: &str, mode: SyncMode) -> Result<LyricsDocument, String> {
+    let yaml: YamlLyrics = serde_saphyr::from_str(content)
+        .map_err(|error| format!("No se pudo leer la letra YAML: {error}"))?;
+    if yaml.lines.is_empty() {
+        return Err("La letra YAML no contiene frases sincronizadas.".into());
+    }
+    let mut main = yaml
+        .lines
+        .into_iter()
+        .enumerate()
+        .map(|(index, line)| {
+            convert_yaml_line(line, mode)
+                .ok_or_else(|| format!("Tiempos no válidos en la frase {} del YAML.", index + 1))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    main.sort_by(|a, b| a.time.total_cmp(&b.time));
+    Ok(LyricsDocument { main, ..Default::default() })
+}
+
+fn convert_yaml_line(source: YamlLine, mode: SyncMode) -> Option<LyricsLine> {
+    let seconds = |millis: f64| (millis / 1000.0) as f32;
+    let start = seconds(source.start_ms);
+    let duration = seconds(source.end_ms - source.start_ms);
+    if !start.is_finite() || !seconds(source.end_ms).is_finite() || start < 0.0 || duration <= 0.0 {
+        return None;
+    }
+    let mut line = LyricsLine::new(start, source.text);
+    if mode == SyncMode::Phrases {
+        line.words.push(LyricsWord::new(start, duration, line.text.clone()));
+    } else if source.words.is_empty() {
+        line.words = distribute_words_across_line(&line.text, start, duration);
+    } else {
+        let ends = source.words.iter().skip(1).map(|word| word.start_ms)
+            .chain(std::iter::once(source.end_ms));
+        for (word, end) in source.words.iter().zip(ends) {
+            if !word.start_ms.is_finite() || word.start_ms < source.start_ms || word.start_ms > end {
+                return None;
+            }
+            let duration = seconds(end - word.start_ms);
+            let mut timed = LyricsWord::new(seconds(word.start_ms), duration.max(0.001), word.text.clone());
+            timed.position = word.position;
+            timed.scale = word.scale;
+            line.words.push(timed);
+        }
+    }
+    Some(line)
+}
+
 fn prepare_lines(lines: &mut Vec<LyricsLine>, mode: SyncMode) -> Result<(), String> {
     if lines.iter().any(|line| {
         !line.time.is_finite()
@@ -65,11 +140,7 @@ fn prepare_lines(lines: &mut Vec<LyricsLine>, mode: SyncMode) -> Result<(), Stri
                 .map(|end| end - line.time)
                 .unwrap_or(3.0)
                 .max(0.05);
-            line.words = vec![editor_core::document::LyricsWord { anim: None,
-                time: line.time,
-                duration,
-                text: line.text.clone(),
-            }];
+            line.words = vec![LyricsWord::new(line.time, duration, line.text.clone())];
         } else if line.words.is_empty() {
             let duration = next_time
                 .map(|end| end - line.time)
@@ -88,6 +159,48 @@ fn prepare_lines(lines: &mut Vec<LyricsLine>, mode: SyncMode) -> Result<(), Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn timed_yaml_uses_word_starts_and_the_explicit_phrase_end() {
+        let yaml = r#"
+version: "1.0"
+metadata:
+  duration_ms: 176457
+lines:
+  - text: Primera prueba.
+    words:
+      - text: "Primera "
+        start_ms: 290
+        position: {x: 320, y: 240}
+        scale: 1.5
+      - text: prueba.
+        start_ms: 536
+    start_ms: 290
+    end_ms: 3840
+  - text: "Otra prueba: dos."
+    start_ms: 3840
+    end_ms: 9010
+plain: |
+  Primera prueba.
+  Otra prueba: dos.
+"#;
+        let lyrics = import_lyrics(yaml, SyncMode::Words).unwrap();
+        let words = &lyrics.main[0].words;
+        assert_eq!(words[0].text, "Primera ");
+        assert_eq!(words[0].time, 0.290);
+        assert_eq!(words[0].duration, 0.246);
+        assert_eq!(words[0].position, Some(LyricPosition { x: 320.0, y: 240.0 }));
+        assert_eq!(words[0].scale, Some(1.5));
+        assert_eq!(words[1].time, 0.536);
+        assert_eq!(words[1].duration, 3.304);
+        assert!((crate::edit::line_end(&lyrics.main[1]) - 9.010).abs() < 0.000_01);
+
+        let phrases = import_yaml_lyrics(yaml, SyncMode::Phrases).unwrap();
+        assert_eq!(phrases.main[0].words, [LyricsWord::new(0.290, 3.550, "Primera prueba.")]);
+        assert_eq!(phrases.main[1].words[0].duration, 5.170);
+        assert!(import_yaml_lyrics(&yaml.replace("start_ms: 536", "start_ms: 100"), SyncMode::Words).is_err());
+    }
+
     #[test]
     fn imports_phrase_mode_without_losing_translation_and_romanization() {
         let json = r#"{"lrc":{"lyric":"[00:01.00]Hola mundo\n[00:04.00]Adiós"},"tlyric":{"lyric":"[00:01.00]Hello world"},"romalrc":{"lyric":"[00:01.00]Hola mundo"}}"#;

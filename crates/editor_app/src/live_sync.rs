@@ -32,6 +32,7 @@ struct LiveSyncState<'a> {
     font_revision: u64,
     sans_voice_path: String,
     ui_demo: bool,
+    lyric_word_geometry: bool,
     theme_color: &'a str,
     elements_color: &'a str,
     resolution: u32,
@@ -56,6 +57,7 @@ struct LiveSyncState<'a> {
 #[serde(default)]
 pub struct NativePreviewStatus {
     pub ui_defaults: Option<editor_core::ui_layout::UiLayout>,
+    pub lyric_geometry: Option<PreviewLyricGeometry>,
     pub protocol_version: u32,
     pub session_id: String,
     pub request_timestamp_ms: u64,
@@ -67,6 +69,25 @@ pub struct NativePreviewStatus {
     pub frame_format: String,
     pub frame_bottom_up: bool,
     pub error: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PreviewLyricGeometry {
+    pub line_index: usize,
+    pub reference_span_x: f32,
+    pub reference_span_y: f32,
+    pub words: Vec<PreviewLyricWord>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct PreviewLyricWord {
+    pub word_index: usize,
+    pub left: f32,
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
+    pub anchor_x: f32,
+    pub anchor_y: f32,
 }
 
 pub struct LiveSyncManager {
@@ -96,6 +117,7 @@ pub struct LiveSyncManager {
     pub render_size: (u32, u32),
     pub render_fps: u32,
     pub ui_demo: bool,
+    pub lyric_word_geometry: bool,
 }
 
 fn now_ms() -> u64 {
@@ -181,6 +203,7 @@ impl LiveSyncManager {
             render_size: (1920, 1080),
             render_fps: 30,
             ui_demo: false,
+            lyric_word_geometry: false,
         }
     }
 
@@ -429,6 +452,7 @@ impl LiveSyncManager {
             font_revision: self.font_revision,
             sans_voice_path: doc.sans_voice_path().map_or_else(String::new, |path| path.to_string_lossy().into_owned()),
             ui_demo: self.ui_demo,
+            lyric_word_geometry: self.lyric_word_geometry,
             theme_color: &doc.theme_color,
             elements_color: &doc.elements_color,
             resolution: doc.resolution,

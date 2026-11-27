@@ -33,11 +33,7 @@ pub fn distribute_words_across_line(
             p.to_string()
         };
 
-        words.push(LyricsWord { anim: None,
-            time: current_time,
-            duration: word_dur,
-            text: word_str,
-        });
+        words.push(LyricsWord::new(current_time, word_dur, word_str));
 
         current_time += word_dur;
     }
