@@ -16,6 +16,9 @@ pub struct TimingEngine {
 }
 
 impl TimingEngine {
+    pub fn resolution(&self) -> u32 {
+        self.resolution
+    }
     pub fn new(resolution: u32, offset: f32, bpm_changes: &[BpmChange]) -> Self {
         let safe_res = if resolution > 0 { resolution } else { 192 };
         let mut sorted_bpms = bpm_changes.to_vec();

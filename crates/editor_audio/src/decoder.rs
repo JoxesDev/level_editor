@@ -68,7 +68,12 @@ pub fn decode_audio_file(path: &Path) -> Result<DecodedAudio, AudioError> {
         hint.with_extension(ext);
     }
 
-    let format_opts = FormatOptions::default();
+    // Match rodio's playback decoder: encoder delay/padding is not part of the
+    // song clock. Otherwise MP3 analysis and waveform positions lag playback.
+    let format_opts = FormatOptions {
+        enable_gapless: true,
+        ..Default::default()
+    };
     let metadata_opts = MetadataOptions::default();
     let probed =
         symphonia::default::get_probe().format(&hint, mss, &format_opts, &metadata_opts)?;
@@ -192,5 +197,38 @@ fn generate_waveform(samples: &[f32], sample_rate: u32, duration_seconds: f32) -
         sample_rate,
         peaks_100hz,
         peaks_1000hz,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rodio::Source;
+    use std::io::BufReader;
+
+    #[test]
+    fn mp3_analysis_and_playback_share_the_gapless_song_clock() {
+        // Synthetic 80 ms silence followed by a 250 ms tone, encoded with
+        // explicit MP3 delay/padding metadata. No user audio is bundled.
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path =
+            std::env::temp_dir().join(format!("editor-clock-{}-{nonce}.mp3", std::process::id()));
+        std::fs::write(&path, include_bytes!("../tests/fixtures/clock-pulse.mp3")).unwrap();
+        let analyzed = decode_audio_file(&path).unwrap();
+        let playback = rodio::Decoder::new(BufReader::new(File::open(&path).unwrap())).unwrap();
+        assert_eq!(analyzed.sample_rate, playback.sample_rate());
+        let playback_frames = playback.count() / analyzed.channels as usize;
+        assert_eq!(analyzed.mono_samples.len(), playback_frames);
+        assert!((analyzed.duration_seconds - 0.330).abs() < 1.0 / analyzed.sample_rate as f32);
+        let first_tone = analyzed
+            .mono_samples
+            .iter()
+            .position(|sample| sample.abs() > 0.01)
+            .unwrap();
+        assert!((first_tone as f32 / analyzed.sample_rate as f32 - 0.08).abs() < 0.005);
+        std::fs::remove_file(path).unwrap();
     }
 }

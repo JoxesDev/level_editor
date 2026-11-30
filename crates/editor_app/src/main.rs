@@ -9,11 +9,12 @@ mod font_settings;
 mod gemini_review;
 mod header;
 mod live_sync;
-#[cfg(windows)]
-mod shared_preview_frames;
 pub mod render_helpers;
+mod score_alignment;
 mod score_chart;
 mod score_import;
+#[cfg(windows)]
+mod shared_preview_frames;
 mod studio;
 mod sync_tools;
 mod tabs;
@@ -193,7 +194,9 @@ impl eframe::App for LevelEditorApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // 1. Advance audio transport clock every frame
         if self.state.audio.update() && self.state.document.sans_dialogue().is_some() {
-            self.state.live_sync.notify_song_finished(self.state.audio.duration_seconds);
+            self.state
+                .live_sync
+                .notify_song_finished(self.state.audio.duration_seconds);
         }
         let tick = self
             .state
@@ -227,7 +230,13 @@ impl eframe::App for LevelEditorApp {
                 let mut undo = false;
                 let mut redo = false;
                 for event in &input.events {
-                    if let egui::Event::Key { key, pressed: true, modifiers, .. } = event {
+                    if let egui::Event::Key {
+                        key,
+                        pressed: true,
+                        modifiers,
+                        ..
+                    } = event
+                    {
                         if modifiers.ctrl {
                             match (key, modifiers.shift) {
                                 (egui::Key::Z, false) => undo = true,
@@ -288,7 +297,10 @@ impl eframe::App for LevelEditorApp {
             tabs::tab_lyrics::cancel_preview_word_drag(ctx);
             None
         };
-        let preview_audio = self.state.preview_audio_path().map(std::path::Path::to_path_buf);
+        let preview_audio = self
+            .state
+            .preview_audio_path()
+            .map(std::path::Path::to_path_buf);
         self.state.live_sync.sync_state(
             preview_document.as_ref().unwrap_or(&self.state.document),
             &self.state.timing,
@@ -305,9 +317,9 @@ impl eframe::App for LevelEditorApp {
         if self.state.live_sync.is_running() {
             ctx.request_repaint_after(self.state.live_sync.frame_interval());
         } else if matches!(
-                self.state.active_tab,
-                EditorTab::Previsualizacion | EditorTab::Efectos
-            ) {
+            self.state.active_tab,
+            EditorTab::Previsualizacion | EditorTab::Efectos
+        ) {
             ctx.request_repaint_after(std::time::Duration::from_millis(33));
         } else {
             ctx.request_repaint_after(std::time::Duration::from_millis(150));

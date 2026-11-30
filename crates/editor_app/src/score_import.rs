@@ -64,6 +64,8 @@ pub struct ScoreImportUi {
     error: Option<String>,
     replace: bool,
     agent_project: Option<Uuid>,
+    manual_timing: bool,
+    timing_reviewed: bool,
 }
 
 impl ScoreImportUi {
@@ -148,7 +150,12 @@ pub fn agent_generation(
                 "ataques": draft.notes.chunk_by(|a, b| a.tick == b.tick).count(),
                 "ataques_partitura": draft.score_attacks,
                 "descartadas_por_silencio": draft.silence,
-                "audio_despues_de_la_partitura": draft.audio_after_score
+                "audio_despues_de_la_partitura": draft.audio_after_score,
+                "sincronizacion_ajustada": draft.sync.adjusted,
+                "sincronizacion_necesita_revision": draft.sync.needs_review,
+                "sincronizacion": draft.sync.message,
+                "desajuste_original": draft.sync.original_error,
+                "desajuste_estimado": draft.sync.fitted_error,
             }));
         }
         Ok(json!({"estado": "lista para generar", "pista": track}))
@@ -170,6 +177,19 @@ pub fn open(state: &mut AppState) {
         modal.use_score_timing = new_level;
     }
     modal.open = true;
+}
+
+fn has_other_track_content(state: &AppState, instrument: Instrument) -> bool {
+    let target = target_track(&state.document.tracks, instrument);
+    state
+        .document
+        .tracks
+        .iter()
+        .enumerate()
+        .any(|(index, track)| {
+            Some(index) != target
+                && (!track.notes.is_empty() || !track.star_power_phrases.is_empty())
+        })
 }
 
 pub fn render(ctx: &Context, state: &mut AppState) {
@@ -289,14 +309,24 @@ fn draw(ui: &mut Ui, modal: &mut ScoreImportUi, state: &mut AppState) {
                 reset_analysis(modal);
             }
         });
-        if ui
-            .checkbox(
+        let preserve_clock = has_other_track_content(state, modal.instrument);
+        if preserve_clock { modal.use_score_timing = false; }
+        if ui.add_enabled_ui(!preserve_clock, |ui| ui.checkbox(
                 &mut modal.use_score_timing,
-                "Aplicar el tempo y compás de la partitura al proyecto",
-            )
+                "Aplicar el tempo, compás y desfase del análisis al proyecto",
+            )).inner
             .changed()
         {
             reset_analysis(modal);
+        }
+        if ui.checkbox(&mut modal.manual_timing, "Usar únicamente los tiempos escritos (sin ajuste al stem)").changed() {
+            reset_analysis(modal);
+        }
+        if !modal.manual_timing {
+            ui.label(egui::RichText::new("Se contrastan las alturas o los golpes de batería con el stem aislado. La batería también se comprueba contra el reloj del proyecto.").color(COLOR_TEXT_MUTED));
+        }
+        if preserve_clock {
+            ui.colored_label(COLOR_TEXT_MUTED, "Se conserva el reloj de las otras pistas. El análisis ajustará únicamente la pista importada.");
         }
         if modal.use_score_timing
             && state
@@ -365,6 +395,22 @@ fn draw(ui: &mut Ui, modal: &mut ScoreImportUi, state: &mut AppState) {
     };
     let draft = &reviewed.draft;
     ui.separator();
+    if draft.sync.checked {
+        ui.colored_label(
+            if draft.sync.needs_review {
+                COLOR_ERROR
+            } else {
+                COLOR_TEXT_MUTED
+            },
+            &draft.sync.message,
+        );
+        if draft.sync.needs_review {
+            ui.checkbox(
+                &mut modal.timing_reviewed,
+                "He comprobado la sincronización y quiero usar estos tiempos",
+            );
+        }
+    }
     ui.strong(format!(
         "{} · {} notas jugables · {:.1} BPM en partitura",
         draft.part_name,
@@ -433,7 +479,10 @@ fn draw(ui: &mut Ui, modal: &mut ScoreImportUi, state: &mut AppState) {
     }
     if ui
         .add_enabled(
-            !stale && !draft.notes.is_empty() && (!has_notes || modal.replace),
+            !stale
+                && !draft.notes.is_empty()
+                && (!has_notes || modal.replace)
+                && (!draft.sync.needs_review || modal.timing_reviewed),
             egui::Button::new(format!("Aplicar a {track_name}")),
         )
         .clicked()
@@ -591,6 +640,7 @@ fn reset_analysis(modal: &mut ScoreImportUi) {
     modal.error = None;
     modal.replace = false;
     modal.agent_project = None;
+    modal.timing_reviewed = false;
 }
 
 fn start_analysis(modal: &mut ScoreImportUi, state: &mut AppState, ctx: Context) {
@@ -609,9 +659,11 @@ fn start_analysis(modal: &mut ScoreImportUi, state: &mut AppState, ctx: Context)
     let options = ImportOptions {
         instrument: modal.instrument,
         offset_ms: modal.offset_ms,
-        use_score_timing: modal.use_score_timing,
+        use_score_timing: modal.use_score_timing
+            && !has_other_track_content(state, modal.instrument),
         comparison: modal.comparison,
         drum_sounds: modal.drum_sounds.clone(),
+        automatic_sync: !modal.manual_timing,
     };
     let (sender, receiver) = mpsc::channel();
     match std::thread::Builder::new()
@@ -664,6 +716,9 @@ fn apply_draft(state: &mut AppState, reviewed: Reviewed) -> Result<(), String> {
     if let Some((tempos, meters)) = draft.adopted_timing {
         new.bpm_changes = tempos;
         new.time_signatures = meters;
+    }
+    if let Some(offset) = draft.adopted_offset {
+        new.offset = offset;
     }
     state.history.execute(
         Command::ReplaceDocument {
@@ -821,6 +876,40 @@ mod tests {
             .unwrap();
         assert_eq!(draft.notes.len(), 1);
         assert_eq!((draft.notes[0].tick, draft.notes[0].lane), (96, 3));
+
+        // Reimport through MCP with a stale checked tempo option. The second
+        // instrument must preserve the already authored piano and its clock.
+        let mut piano = Track::new("ExpertKeyboard");
+        piano.notes.push(Note::new_hold(192, 0, 96));
+        state.document.tracks.push(piano.clone());
+        let original_tempos = state.document.bpm_changes.clone();
+        let original_offset = state.document.offset;
+        let modal = &mut state.studio.score_import;
+        reset_analysis(modal);
+        modal.use_score_timing = true;
+        modal.agent_project = Some(state.document.id);
+        agent_generation(&ctx, &mut state, "generar_pista", json!({})).unwrap();
+        let pending = state.studio.score_import.pending.take().unwrap();
+        let draft = pending
+            .receiver
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap()
+            .unwrap();
+        assert!(draft.adopted_timing.is_none() && draft.adopted_offset.is_none());
+        apply_draft(
+            &mut state,
+            Reviewed {
+                version: pending.version,
+                draft,
+            },
+        )
+        .unwrap();
+        assert_eq!(state.document.bpm_changes, original_tempos);
+        assert_eq!(state.document.offset, original_offset);
+        assert_eq!(
+            state.document.tracks.iter().find(|t| t.id == piano.id),
+            Some(&piano)
+        );
         let _ = fs::remove_dir_all(folder);
     }
 
@@ -833,6 +922,8 @@ mod tests {
         let version = ProjectVersion::current(&state);
         let draft = Draft {
             part_name: "Keys".into(),
+            adopted_offset: None,
+            sync: Default::default(),
             instrument: Instrument::Keyboard,
             notes: vec![Note::new_tap(100, 2)],
             adopted_timing: Some((

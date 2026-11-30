@@ -9,8 +9,18 @@ Consulta [uso y reglas de diseño de efectos](docs/effects-ui.md).
 ## Ejecutar
 
 Abre `run.bat` o ejecuta `tools\cargo.cmd run --release` en esta carpeta.
-El lanzador compila los cambios antes de abrir la aplicación. El helper configura
-Cargo y el enlazador de Windows para evitar el fallo de arranque del enlazador GNU.
+El lanzador compila solo la aplicación antes de abrirla; el MCP puede seguir
+conectado a Codex o Antigravity. El helper configura Cargo y el enlazador de
+Windows para evitar el fallo de arranque del enlazador GNU.
+
+Para compilar solo el editor manualmente:
+
+```powershell
+tools\cargo.cmd build --release --package editor_app --bin level_editor
+```
+
+Si modificas el servidor MCP, desconéctalo de sus clientes antes de recompilar
+`level_editor_mcp`: Windows bloquea su ejecutable mientras está en uso.
 
 La pestaña **Notas** usa los sprites originales de Unity para las notas y los receptores,
 el color global `elementsColor`, la proporción de los carriles y las colas de hold del juego.
@@ -95,10 +105,33 @@ en teclado y guitarra. **Conservar ataques** mantiene los ataques escritos
 dentro del audio incluso en silencio, como toques sin cola en esos tramos.
 El borrador limita los golpes simultáneos a uno por mano con los controles
 predeterminados. Las voces alternan manos por frase, los holds de bajo dejan
-espacio para el golpe siguiente y los acordes dobles de teclado comparten un
-final. **Aplicar** crea o reemplaza la pista Expert y se puede deshacer en un
-solo paso. Si se detecta audio después del último compás, el editor lo indica
-para que puedas revisar el final.
+espacio para el golpe siguiente. En piano con pentagramas explícitos, el superior
+usa la derecha (J/K/L) y el inferior la izquierda (A/S). Cada pentagrama aporta
+como máximo una nota por ataque: la melodía superior y el bajo inferior. Los
+holds de ambas manos conservan sus finales independientes.
+La distribución de teclas se calcula para toda la pista: una altura repetida
+conserva su carril y se prioriza distinguir los cambios de nota con las dos o
+tres teclas disponibles en cada mano.
+
+La sincronización se contrasta automáticamente con las alturas y los ataques
+del stem aislado. Si encuentra un desfase progresivo o cambios de velocidad,
+prepara un mapa de tempo estimado. El desfase inicial también se conserva al
+adoptar el tempo. Si mantienes el reloj del proyecto, ajusta solo las notas de
+la pista importada. Escucha varios tramos antes de aplicar el borrador.
+
+La batería se comprueba con los transitorios de tres bandas de frecuencia,
+incluidos controles desplazados y tramos del principio, medio y final. Si el
+reloj del proyecto ya coincide con sus golpes, se usa como referencia. Un
+patrón repetido no basta para inventar un nuevo mapa de tempo: si los relojes
+disponibles no coinciden, se requiere revisión. Al añadir otro instrumento se
+conserva el reloj de las pistas existentes, incluso en la generación por MCP.
+
+Si la coincidencia no es suficiente, el panel indica que hay que revisar la
+sincronización y pide marcar esa revisión antes de aplicar. Puedes elegir
+**Usar únicamente los tiempos escritos** para trabajar con una partitura ya
+calibrada. **Aplicar** crea o reemplaza la pista Expert en un solo paso que
+puedes deshacer. El análisis por MCP también informa si ajustó los tiempos o
+si necesitan revisión.
 
 ### Revisar un chart con Gemini web
 

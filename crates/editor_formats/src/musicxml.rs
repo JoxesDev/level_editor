@@ -30,6 +30,8 @@ pub struct ScoreNote {
     pub end: i64,
     pub measure: usize,
     pub sound: ScoreSound,
+    /// Explicit MusicXML staff; absent in single-staff legacy transcriptions.
+    pub staff: Option<u32>,
 }
 
 #[derive(Debug)]
@@ -407,6 +409,15 @@ fn parse_part(
     shared_measure_lengths: &[f64],
 ) -> Result<ParsedPart, String> {
     let instruments = DrumInstruments::new(definition);
+    // MusicXML may omit <staff> on upper-staff notes; their default is staff 1.
+    // Keep legacy single-staff transcriptions distinct from a piano grand staff.
+    let multiple_staves = part.descendants().any(|node| {
+        (node.has_tag_name("staves") || node.has_tag_name("staff"))
+            && node
+                .text()
+                .and_then(|value| value.parse::<u32>().ok())
+                .is_some_and(|value| value > 1)
+    });
 
     let mut notes: Vec<ScoreNote> = Vec::new();
     let mut ties = HashMap::new();
@@ -558,6 +569,9 @@ fn parse_part(
                                 end,
                                 measure: measure_number,
                                 sound,
+                                staff: text(node, "staff")
+                                    .and_then(|value| value.parse().ok())
+                                    .or(multiple_staves.then_some(1)),
                             });
                             notes.len() - 1
                         }
@@ -687,6 +701,21 @@ fn classify_drum(name: Option<&str>, midi: Option<u8>) -> DrumSound {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preserves_explicit_piano_staves_and_tied_notes() {
+        let xml = r#"<score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+        <part id="P1"><measure number="1"><attributes><divisions>1</divisions><staves>2</staves></attributes>
+        <note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><tie type="start"/></note>
+        <backup><duration>4</duration></backup>
+        <note><pitch><step>C</step><octave>3</octave></pitch><duration>4</duration><staff>2</staff></note></measure>
+        <measure number="2"><note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><tie type="stop"/><staff>1</staff></note>
+        </measure></part></score-partwise>"#;
+        let score = parse_musicxml(xml, 192, 120.0, &["piano"]).unwrap();
+        assert_eq!(score.notes.len(), 2);
+        assert_eq!((score.notes[0].staff, score.notes[0].end), (Some(1), 1536));
+        assert_eq!(score.notes[1].staff, Some(2));
+    }
 
     #[test]
     fn selects_a_part_staff_or_voice_with_the_shared_score_timing() {
