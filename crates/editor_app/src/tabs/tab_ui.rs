@@ -400,11 +400,8 @@ fn catalog(ui: &mut Ui, state: &mut AppState) {
             .small()
             .color(COLOR_TEXT_MUTED),
     );
-    if ui.button("Guardar proyecto").clicked() {
-        finish_pending_edit(state);
-        crate::studio::save_project(state, false);
-    }
     ui.separator();
+    ui.label(egui::RichText::new("Presets de diseño:").small().color(COLOR_TEXT_MUTED));
     ui.horizontal_wrapped(|ui| {
         if ui.button("Juego original").clicked() {
             replace_layout(state, Some(UiLayout::reset()));
@@ -428,7 +425,7 @@ fn catalog(ui: &mut Ui, state: &mut AppState) {
         ui.push_id(widget.id.clone(), |ui| {
             ui.horizontal(|ui| {
                 if ui
-                    .small_button(if widget.visible { "●" } else { "○" })
+                    .small_button(if widget.visible { "⏺" } else { "○" })
                     .on_hover_text("Mostrar u ocultar en el juego")
                     .clicked()
                 {
@@ -499,33 +496,22 @@ fn hit_widget(
 }
 
 fn canvas(ui: &mut Ui, state: &mut AppState) {
-    ui.horizontal_wrapped(|ui| {
-        ui.strong("Diseño del juego");
-        if state.live_sync.is_running() {
-            if ui.button("Detener Unity").clicked() {
-                state.live_sync.stop();
-            }
-        } else if ui.button("Iniciar Unity").clicked() {
-            if let Err(error) = state.live_sync.start() {
-                state.live_sync.last_error = Some(error);
-            }
-        }
-    });
     let native = state.live_sync.texture.is_some() && state.live_sync.is_connected_unity;
-    ui.label(
-        egui::RichText::new(if native {
-            "Unity · imagen real del juego"
-        } else {
-            "Diseño sin conexión · aproximación del juego"
-        })
-        .small()
-        .color(if native { COLOR_SUCCESS } else { COLOR_WARNING }),
-    );
-    ui.label(
-        egui::RichText::new("Arrastra para mover · Mayús: ajustar a 10 px · Esc: cancelar")
+    ui.horizontal(|ui| {
+        ui.strong("Diseño del juego");
+        ui.label(
+            egui::RichText::new(if native {
+                "Unity · imagen real del juego"
+            } else {
+                "Diseño sin conexión · aproximación del juego"
+            })
             .small()
-            .color(COLOR_TEXT_MUTED),
-    );
+            .color(if native { COLOR_SUCCESS } else { COLOR_WARNING }),
+        );
+        ui.label(egui::RichText::new("?").color(COLOR_TEXT_MUTED)).on_hover_text(
+            "Arrastra un elemento para moverlo. Mayús: ajustar a 10 px. Esc: cancelar.",
+        );
+    });
     if let Some(error) = &state.live_sync.last_error {
         ui.colored_label(COLOR_WARNING, error);
     }

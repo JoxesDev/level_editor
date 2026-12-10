@@ -8,19 +8,21 @@ use editor_formats::{
 
 #[test]
 fn beat_round_trip_retains_editor_data_and_unknown_game_fields() {
-    let mut doc = ProjectDocument::default();
-    doc.time_signatures = vec![
-        TimeSignatureChange {
-            tick: 0,
-            numerator: 3,
-            denominator_power: 2,
-        },
-        TimeSignatureChange {
-            tick: 576,
-            numerator: 6,
-            denominator_power: 3,
-        },
-    ];
+    let mut doc = ProjectDocument {
+        time_signatures: vec![
+            TimeSignatureChange {
+                tick: 0,
+                numerator: 3,
+                denominator_power: 2,
+            },
+            TimeSignatureChange {
+                tick: 576,
+                numerator: 6,
+                denominator_power: 3,
+            },
+        ],
+        ..Default::default()
+    };
     doc.bpm_changes.push(BpmChange {
         tick: 576,
         bpm: 150.125,

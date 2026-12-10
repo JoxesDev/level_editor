@@ -13,11 +13,17 @@ fn customized_effects_survive_project_beat_and_chart_and_export_the_unity_contra
         center_x:0.3, center_y:0.6, glitch_rgb:0.05, glow_gain:4.0,
         particle_size:1.7, particle_speed:0.6, particle_shape:"circle".into(),
         r#repeat:true, seed:1234, ..Default::default() };
-    let mut document=ProjectDocument::default();
-    document.events=Property::ALL.into_iter().map(|target| {
-        let mut clip=KeyframeClip::new(target); clip.settings=Some(settings.clone());
-        ChartEvent::new(192,clip.event_name())
-    }).collect();
+    let document = ProjectDocument {
+        events: Property::ALL
+            .into_iter()
+            .map(|target| {
+                let mut clip = KeyframeClip::new(target);
+                clip.settings = Some(settings.clone());
+                ChartEvent::new(192, clip.event_name())
+            })
+            .collect(),
+        ..Default::default()
+    };
     let project:ProjectDocument=serde_json::from_str(&serde_json::to_string(&document).unwrap()).unwrap();
     let beat=convert_document_to_beat_file(&document);
     let serialized=serde_json::to_string_pretty(&beat).unwrap();
@@ -68,8 +74,10 @@ fn new_effect_destinations_and_shake_settings_survive_game_export() {
         clip.frequency = 12.5;
         clip.speed = 3.2;
         clip.axis = ShakeAxis::All;
-        let mut document = ProjectDocument::default();
-        document.events = vec![ChartEvent::new(192, clip.event_name())];
+        let document = ProjectDocument {
+            events: vec![ChartEvent::new(192, clip.event_name())],
+            ..Default::default()
+        };
         let beat = convert_document_to_beat_file(&document);
         let beat = serde_json::from_str(&serde_json::to_string(&beat).unwrap()).unwrap();
         for imported in [

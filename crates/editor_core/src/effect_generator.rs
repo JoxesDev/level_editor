@@ -345,12 +345,12 @@ pub fn generate_effects(
                 if opts.add_particle_bursts {
                     push(tick, "bg.particles.burst".into());
                 }
-                if opts.add_flashes_on_downbeats && rng % 3 != 0 {
+                if opts.add_flashes_on_downbeats && !rng.is_multiple_of(3) {
                     push(tick, "el.flash".into());
                 }
             }
             EffectPreset::Edm => {
-                if rng % 2 == 0 {
+                if rng.is_multiple_of(2) {
                     push(tick, "bg.zoom".into());
                 }
             }
@@ -358,7 +358,7 @@ pub fn generate_effects(
                 if opts.add_chords_shake {
                     push(tick, "bg.shake".into());
                 }
-                if rng % 2 == 0 {
+                if rng.is_multiple_of(2) {
                     push(tick, "el.spin".into());
                 }
             }
@@ -399,15 +399,17 @@ mod tests {
     use crate::commands::{Command, HistoryManager};
     use crate::document::{Note, Track};
     fn fixture() -> ProjectDocument {
-        let mut doc = ProjectDocument::default();
-        doc.events = vec![
-            ChartEvent::new(0, "section Intro"),
-            ChartEvent::new(1920, "section Chorus"),
-            ChartEvent::new(0, "lyric Hola"),
-            ChartEvent::new(0, "phrase_start"),
-            ChartEvent::new(100, "custom event"),
-            ChartEvent::new(384, "bg.flash"),
-        ];
+        let mut doc = ProjectDocument {
+            events: vec![
+                ChartEvent::new(0, "section Intro"),
+                ChartEvent::new(1920, "section Chorus"),
+                ChartEvent::new(0, "lyric Hola"),
+                ChartEvent::new(0, "phrase_start"),
+                ChartEvent::new(100, "custom event"),
+                ChartEvent::new(384, "bg.flash"),
+            ],
+            ..Default::default()
+        };
         doc.tracks[0].notes = (0..=64).map(|i| Note::new_tap(i * 192, 0)).collect();
         doc.tracks.push(Track::new("Bass"));
         doc.tracks[1].notes.push(Note::new_tap(384, 1));

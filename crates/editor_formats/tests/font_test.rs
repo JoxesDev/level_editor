@@ -123,8 +123,10 @@ fn chart_font_field_round_trips_and_only_its_absence_inherits_config() {
     fs::write(&path, "[Song]\n{\nResolution = 192\n}\n").unwrap();
     assert_eq!(load_chart_file(&path).unwrap().font_file, "from-config.ttf");
     for font in ["fuente elegida.otf", ""] {
-        let mut doc = ProjectDocument::default();
-        doc.font_file = font.into();
+        let mut doc = ProjectDocument {
+            font_file: font.into(),
+            ..Default::default()
+        };
         doc.song_metadata
             .custom_properties
             .insert("fontfile".into(), "stale.ttf".into());
@@ -145,12 +147,14 @@ fn folder_exports_valid_ttf_and_opentype_fonts_as_portable_media() {
         let source = source_dir.join(format!("mi fuente.{extension}"));
         fs::write(&source, FONT).unwrap();
         for relative in [false, true] {
-            let mut doc = ProjectDocument::default();
-            doc.source_folder = Some(source_dir.clone());
-            doc.font_file = if relative {
-                source.file_name().unwrap().to_string_lossy().into_owned()
-            } else {
-                source.to_string_lossy().into_owned()
+            let doc = ProjectDocument {
+                source_folder: Some(source_dir.clone()),
+                font_file: if relative {
+                    source.file_name().unwrap().to_string_lossy().into_owned()
+                } else {
+                    source.to_string_lossy().into_owned()
+                },
+                ..Default::default()
             };
             let original = doc.clone();
             let output = dir.0.join(format!("export-{extension}-{relative}"));
@@ -176,8 +180,10 @@ fn real_cff_opentype_font_exports_when_available_on_the_host() {
         return;
     }
     let dir = Fixture::new();
-    let mut doc = ProjectDocument::default();
-    doc.font_file = source.to_string_lossy().into_owned();
+    let doc = ProjectDocument {
+        font_file: source.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
     let output = dir.0.join("export");
     export_song_folder(&doc, &output, false).unwrap();
     assert_eq!(
@@ -199,12 +205,14 @@ fn folder_font_names_avoid_audio_cover_and_existing_lyrics_case_insensitively() 
     fs::write(source.join("scene.png"), b"background").unwrap();
     fs::write(source.join("CUSTOM-FONT-3.TTF"), b"stem").unwrap();
     fs::write(output.join("CUSTOM-FONT-2.TTF"), b"lyrics").unwrap();
-    let mut doc = ProjectDocument::default();
-    doc.source_folder = Some(source.clone());
-    doc.font_file = "selected.ttf".into();
-    doc.audio_file = "CUSTOM-FONT.TTF".into();
-    doc.cover_file = Some("CUSTOM-FONT-1.TTF".into());
-    doc.background_file = "scene.png".into();
+    let mut doc = ProjectDocument {
+        source_folder: Some(source.clone()),
+        font_file: "selected.ttf".into(),
+        audio_file: "CUSTOM-FONT.TTF".into(),
+        cover_file: Some("CUSTOM-FONT-1.TTF".into()),
+        background_file: "scene.png".into(),
+        ..Default::default()
+    };
     doc.audio_stems.push(AudioStemSettings {
         id: "guitar".into(),
         path: source.join("CUSTOM-FONT-3.TTF"),
@@ -240,8 +248,10 @@ fn individual_beat_export_preserves_sources_and_project_keeps_configured_path() 
     let dir = Fixture::new();
     let source = dir.0.join("selected.TTF");
     fs::write(&source, FONT).unwrap();
-    let mut doc = ProjectDocument::default();
-    doc.font_file = source.to_string_lossy().into_owned();
+    let mut doc = ProjectDocument {
+        font_file: source.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
     let original = doc.clone();
     assert!(export_beat_file(&doc, &source)
         .unwrap_err()
@@ -300,8 +310,10 @@ fn zip_copies_font_once_and_reuses_precollected_font_media() {
     let dir = Fixture::new();
     let source = dir.0.join("selected.ttf");
     fs::write(&source, FONT).unwrap();
-    let mut doc = ProjectDocument::default();
-    doc.font_file = source.to_string_lossy().into_owned();
+    let doc = ProjectDocument {
+        font_file: source.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
     let original = doc.clone();
     for precollected in [false, true] {
         let media = if precollected {
@@ -341,8 +353,10 @@ fn zip_avoids_font_name_collisions_and_does_not_replace_the_font_source() {
     let lyrics = dir.0.join("lyrics.lrc");
     fs::write(&source, FONT).unwrap();
     fs::write(&lyrics, b"lyrics").unwrap();
-    let mut doc = ProjectDocument::default();
-    doc.font_file = source.to_string_lossy().into_owned();
+    let mut doc = ProjectDocument {
+        font_file: source.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
     doc.audio_stems.push(AudioStemSettings {
         id: "guitar".into(),
         path: dir.0.join("CUSTOM-FONT-1.TTF"),
@@ -377,9 +391,11 @@ fn missing_corrupt_and_disguised_fonts_fail_before_writing_any_exports() {
     fs::write(dir.0.join("corrupt.ttf"), b"not a font").unwrap();
     fs::write(dir.0.join("disguised.mp3"), FONT).unwrap();
     fs::write(dir.0.join("scene.png"), b"background").unwrap();
-    let mut doc = ProjectDocument::default();
-    doc.source_folder = Some(dir.0.clone());
-    doc.background_file = "scene.png".into();
+    let mut doc = ProjectDocument {
+        source_folder: Some(dir.0.clone()),
+        background_file: "scene.png".into(),
+        ..Default::default()
+    };
     for invalid in ["missing.ttf", "corrupt.ttf", "disguised.mp3"] {
         doc.font_file = invalid.into();
         let folder = dir.0.join("export");

@@ -3,7 +3,7 @@ use crate::theme::*;
 use egui::{vec2, Color32, Pos2, Rect, Stroke, Ui};
 
 pub fn render_timeline(ui: &mut Ui, state: &mut AppState) {
-    ui.label(egui::RichText::new("Línea de Tiempo Común (Audio & Eventos)").strong());
+    ui.label(egui::RichText::new("Línea de tiempo").strong());
 
     let avail_width = ui.available_width();
     let timeline_height = 85.0;

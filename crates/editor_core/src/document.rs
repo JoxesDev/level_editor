@@ -486,9 +486,11 @@ mod background_tests {
     #[test]
     fn relative_backgrounds_resolve_from_the_level_folder_and_report_missing_files() {
         let folder = std::env::temp_dir().join(format!("missing-level-{}", Uuid::new_v4()));
-        let mut document = ProjectDocument::default();
-        document.source_folder = Some(folder.clone());
-        document.background_file = "images/fondo.png".into();
+        let mut document = ProjectDocument {
+            source_folder: Some(folder.clone()),
+            background_file: "images/fondo.png".into(),
+            ..Default::default()
+        };
         assert_eq!(
             document.background_path(),
             Some(folder.join("images/fondo.png"))

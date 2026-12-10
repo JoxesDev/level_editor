@@ -36,28 +36,48 @@ pub fn apply_capcut_theme(ctx: &egui::Context) {
     visuals.widgets.noninteractive.rounding = egui::Rounding::same(6.0);
 
     visuals.widgets.inactive.bg_fill = COLOR_PANEL_ALT;
+    // Buttons paint `weak_bg_fill`; keep them flat so only hover/focus draws an outline.
+    visuals.widgets.inactive.weak_bg_fill = COLOR_PANEL_ALT;
     visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, COLOR_BORDER);
     visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, COLOR_TEXT_PRIMARY);
     visuals.widgets.inactive.rounding = egui::Rounding::same(6.0);
 
     visuals.widgets.hovered.bg_fill = Color32::from_rgb(0x28, 0x2D, 0x37);
+    visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(0x28, 0x2D, 0x37);
     visuals.widgets.hovered.bg_stroke = Stroke::new(1.2_f32, COLOR_ACCENT_TEAL);
     visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, COLOR_TEXT_PRIMARY);
     visuals.widgets.hovered.rounding = egui::Rounding::same(6.0);
 
     visuals.widgets.active.bg_fill = Color32::from_rgb(0x20, 0x45, 0x43);
+    visuals.widgets.active.weak_bg_fill = Color32::from_rgb(0x20, 0x45, 0x43);
+    visuals.widgets.open.weak_bg_fill = Color32::from_rgb(0x28, 0x2D, 0x37);
+    visuals.widgets.open.bg_fill = Color32::from_rgb(0x28, 0x2D, 0x37);
+    visuals.widgets.open.bg_stroke = Stroke::new(1.0_f32, COLOR_BORDER);
+    visuals.widgets.open.rounding = egui::Rounding::same(6.0);
     visuals.widgets.active.bg_stroke = Stroke::new(1.5_f32, COLOR_ACCENT_HOVER);
     // egui also uses the active foreground for RichText::strong headings.
     visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, COLOR_TEXT_PRIMARY);
     visuals.widgets.active.rounding = egui::Rounding::same(6.0);
 
+    visuals.hyperlink_color = COLOR_ACCENT_TEAL;
     visuals.selection.bg_fill = Color32::from_rgba_unmultiplied(0x55, 0xD6, 0xBE, 60);
     visuals.selection.stroke = Stroke::new(1.5_f32, COLOR_ACCENT_TEAL);
 
-    let mut style = Style::default();
-    style.visuals = visuals;
+    let mut style = Style {
+        visuals,
+        ..Default::default()
+    };
     style.spacing.item_spacing = egui::vec2(8.0, 6.0);
-    style.spacing.button_padding = egui::vec2(10.0, 6.0);
+    // egui's default small text (~9 px) is hard to read in Ubuntu Light.
+    style.text_styles.insert(
+        egui::TextStyle::Small,
+        egui::FontId::proportional(11.5),
+    );
+    style.spacing.button_padding = egui::vec2(10.0, 5.0);
+    style.spacing.menu_margin = egui::Margin::same(6.0);
+    style.visuals.window_rounding = egui::Rounding::same(8.0);
+    style.visuals.menu_rounding = egui::Rounding::same(6.0);
+    style.visuals.window_stroke = Stroke::new(1.0_f32, COLOR_BORDER);
 
     ctx.set_style(style);
 }

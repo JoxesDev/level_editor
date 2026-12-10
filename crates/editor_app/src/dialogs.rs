@@ -143,6 +143,8 @@ pub fn render_dialogs(ctx: &Context, state: &mut AppState) {
 
         if do_export {
             if !state.export_dest_path.trim().is_empty() {
+                crate::tabs::tab_ui::finish_pending_edit(state);
+                state.capture_audio_settings();
                 let out_path = PathBuf::from(&state.export_dest_path);
                 match export_song_folder(&state.document, &out_path, true) {
                     Ok(_) => {
@@ -381,26 +383,73 @@ pub fn render_dialogs(ctx: &Context, state: &mut AppState) {
         }
 
         if let Some((tick, lane, hold_len)) = convert_to_hold {
-            if let Some(track) = state.document.tracks.get_mut(lane) {
-                if let Some(note) = track.notes.iter().find(|n| n.tick == tick).cloned() {
-                    state.history.execute(
-                        editor_core::commands::Command::ResizeHold {
-                            track_index: lane,
-                            note_id: note.id,
-                            old_length: note.length,
-                            new_length: hold_len,
-                        },
-                        &mut state.document,
-                    );
-                    state.set_status(
-                        format!("Nota convertida a Hold ({hold_len} ticks)."),
-                        COLOR_SUCCESS,
-                    );
-                    state.run_melody_audit();
-                }
+            if apply_melody_hold_conversion(state, tick, lane, hold_len) {
+                state.set_status(
+                    format!("Nota convertida a Hold ({hold_len} ticks)."),
+                    COLOR_SUCCESS,
+                );
+                state.run_melody_audit();
             }
         }
     }
 
     crate::studio::render_metadata(ctx, state);
+}
+
+pub(crate) fn apply_melody_hold_conversion(
+    state: &mut AppState,
+    tick: i64,
+    lane: usize,
+    hold_len: i64,
+) -> bool {
+    let track_index = state.document.active_track_index;
+    let Some(note) = state
+        .document
+        .tracks
+        .get(track_index)
+        .and_then(|track| {
+            track
+                .notes
+                .iter()
+                .find(|n| n.tick == tick && editor_core::note_tools::playable_lane(n.lane) as usize == lane)
+                .cloned()
+        })
+    else {
+        return false;
+    };
+    state.history.execute(
+        editor_core::commands::Command::ResizeHold {
+            track_index,
+            note_id: note.id,
+            old_length: note.length,
+            new_length: hold_len,
+        },
+        &mut state.document,
+    );
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use editor_core::document::{Note, Track};
+
+    #[test]
+    fn melody_hold_conversion_targets_active_track_and_matching_lane() {
+        let mut state = AppState::new();
+        state.document.active_track_index = 0;
+        state.document.tracks[0].notes = vec![
+            Note::new_tap(192, 0),
+            Note::new_tap(192, 3),
+        ];
+        state.document.tracks.push(Track::new("Track2"));
+        state.document.tracks.push(Track::new("Track3"));
+        state.document.tracks.push(Track::new("Track4"));
+        state.document.tracks[3].notes.push(Note::new_tap(192, 3));
+
+        assert!(apply_melody_hold_conversion(&mut state, 192, 3, 96));
+        assert_eq!(state.document.tracks[0].notes[0].length, 0);
+        assert_eq!(state.document.tracks[0].notes[1].length, 96);
+        assert_eq!(state.document.tracks[3].notes[0].length, 0);
+    }
 }

@@ -124,8 +124,8 @@ pub fn parse_chart(text: &str) -> Result<ProjectDocument, FormatError> {
             )));
         }
         let tokens: Vec<&str> = value.split_whitespace().collect();
-        if value.starts_with("E ") {
-            doc.events.push(ChartEvent::new(tick, unquote(&value[2..])));
+        if let Some(event_text) = value.strip_prefix("E ") {
+            doc.events.push(ChartEvent::new(tick, unquote(event_text)));
         } else if section == "SyncTrack" {
             match tokens.as_slice() {
                 ["B", bpm, ..] => {

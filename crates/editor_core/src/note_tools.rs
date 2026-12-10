@@ -193,65 +193,141 @@ pub fn track_matches(name: &str, difficulty: &str, instrument: &str) -> bool {
     }
 }
 
-/// Stable density decisions: opening the generator again yields the same rhythm.
-/// Downbeats survive, chords become at most two notes on Hard and one below it.
+pub const DEFAULT_DIFFICULTY_PERCENTS: [u32; 3] = [75, 50, 20];
+
+fn splitmix64(mut value: u64) -> u64 {
+    value = value.wrapping_add(0x9e3779b97f4a7c15);
+    value = (value ^ (value >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    value = (value ^ (value >> 27)).wrapping_mul(0x94d049bb133111eb);
+    value ^ (value >> 31)
+}
+
+fn note_priority(note: &Note, is_primary: bool, resolution: i64) -> (u8, u8, u8, u64) {
+    let measure = resolution.saturating_mul(4).max(1);
+    let half = (resolution / 2).max(1);
+    let quarter = (resolution / 4).max(1);
+    let grid_rank = if note.tick % measure == 0 {
+        4
+    } else if note.tick % resolution == 0 {
+        3
+    } else if note.tick % half == 0 {
+        2
+    } else if note.tick % quarter == 0 {
+        1
+    } else {
+        0
+    };
+    let hash = splitmix64(
+        (note.tick as u64) ^ (note.lane as u64).wrapping_mul(0x9e3779b97f4a7c15),
+    );
+    (
+        u8::from(is_primary),
+        grid_rank,
+        u8::from(note.length > 0),
+        hash,
+    )
+}
+
+/// Stable percentage-based difficulty generation from the full source note pool.
+/// Keeps `round(total * retention / 100)` notes across all lanes without lane clamping,
+/// spread evenly across the song while prioritizing beats, holds, and chord roots.
 pub fn generate_difficulty(
     source: &[Note],
-    difficulty: &str,
+    _difficulty: &str,
     retention: u32,
     resolution: u32,
 ) -> Vec<Note> {
     let resolution = resolution.max(1) as i64;
-    let mut onsets: BTreeMap<i64, Vec<&Note>> = BTreeMap::new();
-    for n in source {
-        if n.lane <= 4 || n.lane == 7 {
-            onsets.entry(n.tick).or_default().push(n);
-        }
+    let mut pool = deduplicate(
+        source
+            .iter()
+            .filter(|n| n.lane <= 4 || n.lane == 7)
+            .map(|n| {
+                let mut note = n.clone();
+                note.lane = playable_lane(note.lane);
+                note
+            })
+            .collect(),
+    );
+    pool.sort_by_key(|n| (n.tick, n.lane));
+
+    let total = pool.len();
+    let retention = retention.min(100) as usize;
+    if total == 0 || retention == 0 {
+        return Vec::new();
     }
-    let retention = retention.min(100) as u64;
-    let mut result = Vec::new();
-    for (tick, mut chord) in onsets {
-        let beat = tick % resolution == 0;
-        let measure = tick % resolution.saturating_mul(4) == 0;
-        let half = tick % (resolution / 2).max(1) == 0;
-        // A tick-based mixer provides reproducible, evenly spread omissions.
-        let mut hash = (tick as u64).wrapping_add(0x9e3779b97f4a7c15);
-        hash = (hash ^ (hash >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        hash = (hash ^ (hash >> 27)).wrapping_mul(0x94d049bb133111eb);
-        hash ^= hash >> 31;
-        let roll = hash % 100;
-        let keep = match difficulty {
-            "Hard" => beat || roll < retention,
-            "Medium" => (half && (beat || roll < retention)) || roll < retention / 2,
-            "Easy" => beat && (measure || roll < retention),
-            _ => true,
-        };
-        if !keep {
-            continue;
+
+    let target = if retention >= 100 {
+        total
+    } else {
+        ((total * retention) + 50) / 100
+    }
+    .clamp(1, total);
+
+    if target >= total {
+        return pool
+            .into_iter()
+            .map(|mut note| {
+                note.id = Uuid::new_v4();
+                note
+            })
+            .collect();
+    }
+
+    let mut is_primary = vec![false; total];
+    let mut idx = 0;
+    let mut onset_index = 0usize;
+    while idx < total {
+        let tick = pool[idx].tick;
+        let mut end = idx + 1;
+        while end < total && pool[end].tick == tick {
+            end += 1;
         }
-        chord.sort_by_key(|n| playable_lane(n.lane));
-        let limit = if difficulty == "Hard" {
-            2
-        } else if difficulty == "Expert" {
-            5
-        } else {
-            1
-        };
-        for source in chord.into_iter().take(limit) {
-            let mut note = source.clone();
+        let chord_len = end - idx;
+        is_primary[idx + (onset_index % chord_len)] = true;
+        onset_index += 1;
+        idx = end;
+    }
+
+    let priorities: Vec<_> = pool
+        .iter()
+        .enumerate()
+        .map(|(i, n)| note_priority(n, is_primary[i], resolution))
+        .collect();
+
+    let keep = if target * 2 <= total {
+        let mut flags = vec![false; total];
+        for i in 0..target {
+            let start = (i * total) / target;
+            let end = ((i + 1) * total) / target;
+            let best = (start..end)
+                .max_by_key(|&j| priorities[j])
+                .unwrap_or(start);
+            flags[best] = true;
+        }
+        flags
+    } else {
+        let drop_count = total - target;
+        let mut flags = vec![true; total];
+        for i in 0..drop_count {
+            let start = (i * total) / drop_count;
+            let end = ((i + 1) * total) / drop_count;
+            let worst = (start..end)
+                .min_by_key(|&j| priorities[j])
+                .unwrap_or(start);
+            flags[worst] = false;
+        }
+        flags
+    };
+
+    pool.into_iter()
+        .enumerate()
+        .filter(|(i, _)| keep[*i])
+        .map(|(_, mut note)| {
             note.id = Uuid::new_v4();
-            note.lane = match difficulty {
-                "Medium" => playable_lane(note.lane).min(3),
-                "Easy" => playable_lane(note.lane).min(2),
-                _ => playable_lane(note.lane),
-            };
-            if difficulty == "Easy" {
-                note.length = 0;
-            }
-            result.push(note);
-        }
-    }
-    deduplicate(result)
+            note
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -298,27 +374,40 @@ mod tests {
     }
 
     #[test]
-    fn easy_generation_keeps_downbeats_limits_lanes_removes_holds() {
-        let source: Vec<_> = (0..32)
-            .flat_map(|i| [Note::new_hold(i * 48, 4, 96), Note::new_tap(i * 48, 1)])
+    fn percentage_generation_matches_exact_totals_across_all_lanes() {
+        let source: Vec<_> = (0..100)
+            .map(|i| {
+                let lane = (i % 5) as u32;
+                let tick = i * 48;
+                if i % 4 == 0 {
+                    Note::new_hold(tick, lane, 96)
+                } else {
+                    Note::new_tap(tick, lane)
+                }
+            })
             .collect();
-        let easy = generate_difficulty(&source, "Easy", 0, 192);
-        assert_eq!(
-            easy.iter().map(|n| n.tick).collect::<Vec<_>>(),
-            vec![0, 768]
-        );
-        assert!(easy.iter().all(|n| n.lane <= 2 && n.length == 0));
-        let hard = generate_difficulty(&source, "Hard", 100, 192);
-        assert_eq!(hard.len(), source.len());
-        let first: Vec<_> = generate_difficulty(&source, "Medium", 50, 192)
-            .iter()
-            .map(|n| (n.tick, n.lane, n.length))
-            .collect();
+
+        let hard = generate_difficulty(&source, "Hard", 75, 192);
+        let medium = generate_difficulty(&source, "Medium", 50, 192);
+        let easy = generate_difficulty(&source, "Easy", 20, 192);
+
+        assert_eq!(hard.len(), 75);
+        assert_eq!(medium.len(), 50);
+        assert_eq!(easy.len(), 20);
+        // Lanes 3 and 4 survive on Easy and Medium without lane clamping.
+        assert!(easy.iter().any(|n| n.lane >= 3));
+        assert!(medium.iter().any(|n| n.lane == 4));
+        assert!(easy.iter().all(|n| n.lane <= 4));
+        // Deterministic across runs.
         let again: Vec<_> = generate_difficulty(&source, "Medium", 50, 192)
             .iter()
             .map(|n| (n.tick, n.lane, n.length))
             .collect();
+        let first: Vec<_> = medium.iter().map(|n| (n.tick, n.lane, n.length)).collect();
         assert_eq!(first, again);
+        // Edge percentages.
+        assert_eq!(generate_difficulty(&source, "Easy", 0, 192).len(), 0);
+        assert_eq!(generate_difficulty(&source, "Hard", 100, 192).len(), 100);
     }
 
     #[test]

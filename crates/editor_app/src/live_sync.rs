@@ -316,6 +316,7 @@ impl LiveSyncManager {
         { self.shared_frames = None; }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn sync_state(
         &mut self,
         doc: &ProjectDocument,
@@ -350,6 +351,7 @@ impl LiveSyncManager {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn publish(
         &mut self,
         doc: &ProjectDocument,
@@ -725,11 +727,15 @@ mod tests {
             first.sync_dir.parent(),
             Some(base.join("sessions").as_path())
         );
-        let mut first_doc = ProjectDocument::default();
-        first_doc.title = "Con imagen".into();
-        first_doc.background_file = base.join("first.png").to_string_lossy().into_owned();
-        let mut second_doc = ProjectDocument::default();
-        second_doc.title = "Sin imagen".into();
+        let mut first_doc = ProjectDocument {
+            title: "Con imagen".into(),
+            background_file: base.join("first.png").to_string_lossy().into_owned(),
+            ..Default::default()
+        };
+        let second_doc = ProjectDocument {
+            title: "Sin imagen".into(),
+            ..Default::default()
+        };
         let timing = TimingEngine::new(
             first_doc.resolution,
             first_doc.offset,
@@ -857,9 +863,11 @@ mod tests {
         )
         .unwrap();
         let mut sync = LiveSyncManager::with_directory(base.clone(), base.clone());
-        let mut doc = ProjectDocument::default();
-        doc.source_folder = Some(base.clone());
-        doc.font_file = "fuente especial.ttf".into();
+        let mut doc = ProjectDocument {
+            source_folder: Some(base.clone()),
+            font_file: "fuente especial.ttf".into(),
+            ..Default::default()
+        };
         let timing = TimingEngine::new(doc.resolution, doc.offset, &doc.bpm_changes);
         let request = |sync: &mut LiveSyncManager, doc: &ProjectDocument| {
             sync.publish(doc, &timing, 1.5, false, 1.0, None, profile())
@@ -905,9 +913,11 @@ mod tests {
         let image = folder.join("background.png");
         fs::write(&image, b"image-v1").unwrap();
         let mut sync = LiveSyncManager::with_directory(folder.clone(), folder.clone());
-        let mut doc = ProjectDocument::default();
-        doc.source_folder = Some(folder.clone());
-        doc.background_file = "background.png".into();
+        let mut doc = ProjectDocument {
+            source_folder: Some(folder.clone()),
+            background_file: "background.png".into(),
+            ..Default::default()
+        };
         let timing = TimingEngine::new(doc.resolution, doc.offset, &doc.bpm_changes);
         let profile = PreviewProfile {
             note_speed: 3.0,

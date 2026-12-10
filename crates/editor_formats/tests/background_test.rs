@@ -88,10 +88,12 @@ fn folder_export_preserves_a_cover_that_uses_the_default_background_name() {
     fs::create_dir(&source).unwrap();
     fs::write(source.join("background.png"), b"cover").unwrap();
     fs::write(source.join("scene.png"), b"background").unwrap();
-    let mut doc = ProjectDocument::default();
-    doc.source_folder = Some(source.clone());
-    doc.cover_file = Some("background.png".into());
-    doc.background_file = "scene.png".into();
+    let doc = ProjectDocument {
+        source_folder: Some(source.clone()),
+        cover_file: Some("background.png".into()),
+        background_file: "scene.png".into(),
+        ..Default::default()
+    };
     let output = dir.0.join("export");
     export_song_folder(&doc, &output, true).unwrap();
     assert_eq!(fs::read(output.join("background.png")).unwrap(), b"cover");
@@ -172,8 +174,10 @@ fn chart_background_round_trip_preserves_the_value_and_explicit_removal() {
     )
     .unwrap();
     for background in ["selected background.png", ""] {
-        let mut doc = ProjectDocument::default();
-        doc.background_file = background.into();
+        let mut doc = ProjectDocument {
+            background_file: background.into(),
+            ..Default::default()
+        };
         // A previously unrecognized property must not override the native field.
         doc.song_metadata
             .custom_properties
@@ -204,12 +208,14 @@ fn folder_exports_copy_supported_images_using_portable_names_without_mutating_do
         let image = source_dir.join(format!("paisaje con espacios.{extension}"));
         fs::write(&image, b"image fixture").unwrap();
         for relative in [false, true] {
-            let mut doc = ProjectDocument::default();
-            doc.source_folder = Some(source_dir.clone());
-            doc.background_file = if relative {
-                image.file_name().unwrap().to_string_lossy().into_owned()
-            } else {
-                image.to_string_lossy().into_owned()
+            let doc = ProjectDocument {
+                source_folder: Some(source_dir.clone()),
+                background_file: if relative {
+                    image.file_name().unwrap().to_string_lossy().into_owned()
+                } else {
+                    image.to_string_lossy().into_owned()
+                },
+                ..Default::default()
             };
             let original = doc.clone();
             let output = dir.0.join(format!("export-{extension}-{relative}"));
@@ -232,8 +238,10 @@ fn beat_export_and_project_round_trip_keep_their_respective_background_paths() {
     let dir = Fixture::new();
     let source = dir.0.join("selected image.png");
     fs::write(&source, b"background").unwrap();
-    let mut doc = ProjectDocument::default();
-    doc.background_file = source.to_string_lossy().into_owned();
+    let mut doc = ProjectDocument {
+        background_file: source.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
     let original = doc.clone();
     let error = export_beat_file(&doc, &source).unwrap_err();
     assert!(error.to_string().contains("reemplazar la imagen de fondo"));
@@ -282,8 +290,10 @@ fn zip_includes_background_once_and_reuses_a_precollected_image() {
     let dir = Fixture::new();
     let image = dir.0.join("scene.jpg");
     fs::write(&image, b"background").unwrap();
-    let mut doc = ProjectDocument::default();
-    doc.background_file = image.to_string_lossy().into_owned();
+    let doc = ProjectDocument {
+        background_file: image.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
     let original = doc.clone();
     for precollected in [false, true] {
         let media = if precollected {
@@ -329,8 +339,10 @@ fn zip_avoids_conflicting_background_media_names() {
     let other = dir.0.join("other.png");
     fs::write(&image, b"background").unwrap();
     fs::write(&other, b"other image").unwrap();
-    let mut doc = ProjectDocument::default();
-    doc.background_file = image.to_string_lossy().into_owned();
+    let doc = ProjectDocument {
+        background_file: image.to_string_lossy().into_owned(),
+        ..Default::default()
+    };
     let output = dir.0.join("package.zip");
     export_package_zip(
         &doc,
@@ -354,8 +366,10 @@ fn zip_avoids_conflicting_background_media_names() {
 #[test]
 fn missing_or_unsupported_background_fails_before_replacing_exports() {
     let dir = Fixture::new();
-    let mut doc = ProjectDocument::default();
-    doc.source_folder = Some(dir.0.clone());
+    let mut doc = ProjectDocument {
+        source_folder: Some(dir.0.clone()),
+        ..Default::default()
+    };
     fs::write(dir.0.join("unsupported.bmp"), b"image fixture").unwrap();
     for filename in ["missing.png", "unsupported.bmp"] {
         doc.background_file = filename.into();

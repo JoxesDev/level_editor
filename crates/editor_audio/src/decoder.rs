@@ -167,7 +167,7 @@ fn generate_waveform(samples: &[f32], sample_rate: u32, duration_seconds: f32) -
 
     let build_peaks = |target_hz: usize| -> Vec<WaveformPeak> {
         let chunk_size = (sample_rate as usize / target_hz).max(1);
-        let num_buckets = (samples.len() + chunk_size - 1) / chunk_size;
+        let num_buckets = samples.len().div_ceil(chunk_size);
         let mut peaks = Vec::with_capacity(num_buckets);
 
         for chunk in samples.chunks(chunk_size) {

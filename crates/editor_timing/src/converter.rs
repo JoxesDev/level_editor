@@ -21,7 +21,12 @@ impl TimingEngine {
     }
     pub fn new(resolution: u32, offset: f32, bpm_changes: &[BpmChange]) -> Self {
         let safe_res = if resolution > 0 { resolution } else { 192 };
-        let mut sorted_bpms = bpm_changes.to_vec();
+        let safe_offset = if offset.is_finite() { offset } else { 0.0 };
+        let mut sorted_bpms: Vec<BpmChange> = bpm_changes
+            .iter()
+            .filter(|b| b.tick >= 0 && b.bpm.is_finite() && b.bpm > 0.0)
+            .cloned()
+            .collect();
         sorted_bpms.sort_by_key(|b| b.tick);
 
         if sorted_bpms.is_empty() || sorted_bpms[0].tick > 0 {
@@ -30,24 +35,24 @@ impl TimingEngine {
                 0,
                 BpmChange {
                     tick: 0,
-                    bpm: if first_bpm > 0.0 { first_bpm } else { 120.0 },
+                    bpm: if first_bpm.is_finite() && first_bpm > 0.0 {
+                        first_bpm
+                    } else {
+                        120.0
+                    },
                 },
             );
         }
 
         let mut current_seconds = 0.0f64;
         let mut previous_tick = 0i64;
-        let first_bpm = if sorted_bpms[0].bpm > 0.0 {
-            sorted_bpms[0].bpm
-        } else {
-            120.0
-        };
+        let first_bpm = sorted_bpms[0].bpm;
         let mut current_seconds_per_tick = 60.0f64 / (first_bpm as f64 * safe_res as f64);
 
         let mut processed = Vec::with_capacity(sorted_bpms.len());
 
         for b in &sorted_bpms {
-            let bpm = if b.bpm > 0.0 { b.bpm } else { 120.0 };
+            let bpm = b.bpm;
             let delta_ticks = b.tick as f64 - previous_tick as f64;
             current_seconds += delta_ticks * current_seconds_per_tick;
 
@@ -65,7 +70,7 @@ impl TimingEngine {
 
         Self {
             resolution: safe_res,
-            offset,
+            offset: safe_offset,
             processed_bpms: processed,
         }
     }

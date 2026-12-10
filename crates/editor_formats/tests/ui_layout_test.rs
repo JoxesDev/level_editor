@@ -72,11 +72,13 @@ fn lane_key_appearance_round_trips_in_project_beat_and_chart() {
         background_opacity: 0.0,
         ..Default::default()
     };
-    let mut doc = ProjectDocument::default();
-    doc.ui_layout = Some(UiLayout {
-        widgets: vec![keys],
+    let doc = ProjectDocument {
+        ui_layout: Some(UiLayout {
+            widgets: vec![keys],
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     let project = fixture.0.join("keys.beatproj");
     save_project_file(&doc, &project).unwrap();
     assert_eq!(
@@ -125,8 +127,10 @@ fn legacy_and_null_beat_fields_inherit_config_but_empty_layout_resets() {
 #[test]
 fn project_and_beat_round_trip_preserve_all_values_without_inserting_other_widgets() {
     let fixture = Fixture::new();
-    let mut doc = ProjectDocument::default();
-    doc.ui_layout = Some(custom_layout());
+    let doc = ProjectDocument {
+        ui_layout: Some(custom_layout()),
+        ..Default::default()
+    };
     let original = doc.clone();
     let project = fixture.0.join("song.beatproj");
     save_project_file(&doc, &project).unwrap();
@@ -182,8 +186,10 @@ fn removing_layout_survives_beat_export_beside_stale_config() {
     fs::write(&path, serde_json::to_vec(&BeatFile::default()).unwrap()).unwrap();
     assert_eq!(load_chart_file(&path).unwrap().ui_layout, config.ui_layout);
     for layout in [None, Some(UiLayout::reset())] {
-        let mut doc = ProjectDocument::default();
-        doc.ui_layout = layout;
+        let doc = ProjectDocument {
+            ui_layout: layout,
+            ..Default::default()
+        };
         export_beat_file(&doc, &path).unwrap();
         let beat: BeatFile = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert_eq!(beat.config.ui_layout, Some(UiLayout::reset()));
@@ -225,8 +231,10 @@ fn chart_raw_and_quoted_json_round_trip_and_null_inherits_config() {
         );
     }
     for layout in [Some(custom_layout()), Some(UiLayout::reset()), None] {
-        let mut doc = ProjectDocument::default();
-        doc.ui_layout = layout.clone();
+        let mut doc = ProjectDocument {
+            ui_layout: layout.clone(),
+            ..Default::default()
+        };
         doc.song_metadata
             .custom_properties
             .insert("uilayout".into(), "stale".into());
@@ -261,9 +269,11 @@ fn folder_and_zip_export_layout_and_font_consistently() {
     let font_bytes = include_bytes!("../../editor_core/tests/fixtures/demo.ttf");
     fs::write(&font, font_bytes).unwrap();
     for layout in [Some(custom_layout()), None] {
-        let mut doc = ProjectDocument::default();
-        doc.ui_layout = layout.clone();
-        doc.font_file = font.to_string_lossy().into_owned();
+        let doc = ProjectDocument {
+            ui_layout: layout.clone(),
+            font_file: font.to_string_lossy().into_owned(),
+            ..Default::default()
+        };
         let original = doc.clone();
         let expected = Some(layout.unwrap_or_default());
         let folder = fixture.0.join("export");
@@ -315,9 +325,11 @@ fn invalid_layout_fails_before_creating_or_replacing_export_files_or_media() {
     layout.widgets.push(layout.widgets[0].clone());
     invalids.push(layout);
     for layout in invalids {
-        let mut doc = ProjectDocument::default();
-        doc.ui_layout = Some(layout);
-        doc.background_file = background.to_string_lossy().into_owned();
+        let doc = ProjectDocument {
+            ui_layout: Some(layout),
+            background_file: background.to_string_lossy().into_owned(),
+            ..Default::default()
+        };
         let folder = fixture.0.join("export");
         assert!(export_song_folder(&doc, &folder, false).is_err());
         assert!(!folder.exists());

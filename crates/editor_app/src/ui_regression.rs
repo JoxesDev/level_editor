@@ -77,6 +77,16 @@ impl Scene {
         text.rect
     }
 
+    /// Like `visible_text`, but skips the header so tab names do not shadow panel labels.
+    fn content_text(&self, label: &str) -> Rect {
+        self.texts
+            .iter()
+            .rev()
+            .find(|text| text.text == label)
+            .unwrap_or_else(|| panic!("Missing {label:?}"))
+            .rect
+    }
+
     fn largest_fill(&self, color: Color32) -> Rect {
         self.fills
             .iter()
@@ -102,7 +112,7 @@ fn gemini_review_menu_copies_the_request_and_applies_only_marked_changes() {
     app.state.document.tracks[0].notes.push(original.clone());
 
     let scene = app.settle();
-    app.click(scene.visible_text("Archivo").center());
+    app.click(scene.visible_text("Análisis").center());
     let scene = app.settle();
     app.click(scene.visible_text("Revisar chart con Gemini…").center());
     let scene = app.settle();
@@ -123,7 +133,7 @@ fn gemini_review_menu_copies_the_request_and_applies_only_marked_changes() {
     let scene = app.settle();
     app.click(scene.visible_text("Revisar respuesta").center());
     let scene = app.settle();
-    assert_eq!(app.state.document.tracks[0].notes, [original.clone()]);
+    assert_eq!(app.state.document.tracks[0].notes, std::slice::from_ref(&original));
     app.click(scene.visible_text("Carril 3 → 1").center());
     let scene = app.settle();
     app.click(scene.visible_text("Aplicar cambios marcados (1)").center());
@@ -150,6 +160,22 @@ fn noise_customization_is_in_properties_and_applies_as_one_undoable_change() {
     app.state.history.undo(&mut app.state.document);assert_eq!(app.state.document.events,vec![original]);
     app.state.history.redo(&mut app.state.document);
     assert_eq!(KeyframeClip::parse(&app.state.document.events[0].event_name).unwrap().settings.unwrap().noise_mode,"grain");
+}
+
+#[test]
+fn noise_film_mode_is_selectable_and_relabels_its_controls() {
+    use editor_core::{ChartEvent,keyframes::{KeyframeClip,Property}};
+    let mut app=Workspace::new();app.size=vec2(1920.0,1200.0);
+    app.state.active_tab=EditorTab::Efectos;
+    let mut clip=KeyframeClip::new(Property::Noise);clip.keys.truncate(1);clip.keys[0].value=0.3;
+    let original=ChartEvent::new(0,clip.event_name());app.state.document.events=vec![original.clone()];app.state.selected_events.insert(original.id);
+    let scene=app.settle();
+    app.click(scene.visible_text("Estática TV").center());
+    let scene=app.settle();app.click(scene.visible_text("Grano de película").center());
+    let scene=app.settle();scene.visible_text("Aspereza");scene.visible_text("Ruido de color");
+    app.click(scene.visible_text("Aplicar cambios").center());
+    let saved=KeyframeClip::parse(&app.state.document.events[0].event_name).unwrap();
+    assert_eq!(saved.settings.unwrap().noise_mode,"film");
 }
 
 #[test]
@@ -236,14 +262,14 @@ fn empty_effect_selection_is_visible_and_cannot_be_applied_until_a_target_is_cho
     app.click(scene.visible_text("A elección").center());
     for target in ElementTarget::ALL {
         let scene = app.settle();
-        app.click(scene.visible_text(target.label()).center());
+        app.click(scene.content_text(target.label()).center());
     }
     let scene = app.settle();
     scene.visible_text("No hay elementos seleccionados.");
     app.click(scene.visible_text("Aplicar cambios").center());
     assert_eq!(app.state.document.events, vec![event.clone()]);
     let scene = app.settle();
-    app.click(scene.visible_text("Notas").center());
+    app.click(scene.content_text("Notas").center());
     let scene = app.settle();
     assert!(!scene.texts.iter().any(|t| t.text == "No hay elementos seleccionados."));
     app.click(scene.visible_text("Aplicar cambios").center());
@@ -276,6 +302,24 @@ fn existing_empty_opacity_can_be_repaired_by_selecting_all_and_undone() {
     app.state.history.undo(&mut app.state.document);
     assert_eq!(app.state.document.events, vec![event]);
     app.settle().visible_text("No hay elementos seleccionados.");
+}
+
+#[test]
+fn film_grain_is_found_in_the_effects_catalog_and_adds_a_film_clip() {
+    use editor_core::keyframes::KeyframeClip;
+    let mut app = Workspace::new();
+    app.state.active_tab = EditorTab::Efectos;
+    let scene = app.settle();
+    app.click(scene.visible_text("Buscar efecto...").center());
+    app.frame(vec![Event::Text("gra".into())]);
+    let scene = app.settle();
+    let button = scene.texts.iter().rev()
+        .find(|text| text.text == "Grano de película" && text.rect.left() < 230.0)
+        .unwrap().rect;
+    app.click(button.center());
+    let clip = app.state.document.events.iter()
+        .find_map(|e| KeyframeClip::parse(&e.event_name)).unwrap();
+    assert_eq!(clip.settings.unwrap().noise_mode, "film");
 }
 
 #[test]
@@ -1135,7 +1179,7 @@ fn tempo_and_grid_controls_apply_cancel_and_survive_resize() {
         app.size = size;
         let previous_bpm = app.state.timing.bpm_at_tick(0);
         let scene = app.settle();
-        scene.visible_text("Cuadrícula:");
+        scene.visible_text("Cuadrícula");
         let tempo = scene.visible_text(&format!("BPM: {previous_bpm:.1}"));
         let scene = app.click(tempo.center());
         scene.visible_text("Tempo (BPM)");
@@ -1252,15 +1296,13 @@ fn workspace_remains_usable_after_maximize_and_restore() {
         assert!(workspace.expand(1.0).contains_rect(canvas));
         let inspector = scene.visible_text("Inspector de Notas");
         assert!(inspector.left() > canvas.right());
-        scene.visible_text("Mostrar forma de onda (ayuda de edición)");
-        scene.visible_text("1. Notas");
-        scene.visible_text("2. Interfaz UI");
-        scene.visible_text("5. Previsualización");
-        scene.visible_text("Metadatos Canción");
-        scene.visible_text("Zoom:");
-        scene.visible_text("120");
-        scene.visible_text("Vol:");
-        scene.visible_text("1.000");
+        scene.visible_text("Forma de onda");
+        scene.visible_text("Notas");
+        scene.visible_text("Interfaz UI");
+        scene.visible_text("Previsualización");
+        scene.visible_text("Canción");
+        scene.visible_text("Zoom");
+        scene.visible_text("Exportar al Juego");
 
         // Edge ruler labels and measure pills must retain all their glyphs.
         // Measure lines can enter vertically while scrolling, so only horizontal
@@ -1354,14 +1396,14 @@ fn workspace_remains_usable_after_maximize_and_restore() {
 
         app.state.active_tab = EditorTab::Lyrics;
         let scene = app.settle();
-        scene.visible_text("Líneas de Letra");
-        scene.visible_text("Editor de Palabras (Karaoke por Sílaba)");
+        scene.visible_text("Letras");
+        scene.visible_text("Sílabas");
         let add = scene.visible_text("+ Añadir Línea");
         let before = app.state.document.lyrics.main.len();
         let scene = app.click(add.center());
         assert_eq!(app.state.document.lyrics.main.len(), before + 1);
         scene.visible_text("Nueva línea");
-        scene.visible_text("Segmentos por Palabra / Sílaba:");
+        scene.visible_text("Seguir reproducción");
     }
 
     // Use a fixture frame to exercise the actual native-preview layout at two
@@ -1416,7 +1458,8 @@ fn desktop_metadata_is_a_cancelable_draft_and_sync_window_is_reachable() {
     let mut app = Workspace::new();
     app.size = vec2(1024.0, 700.0);
     let scene = app.settle();
-    let scene = app.click(scene.visible_text("Metadatos Canción").center());
+    let scene = app.click(scene.visible_text("Canción").center());
+    let scene = app.click(scene.visible_text("Metadatos Canción…").center());
     scene.visible_text("Ajustes y Metadatos de la Canción");
     app.click(scene.visible_text("New Song").center());
     let command = Modifiers {
@@ -1433,7 +1476,8 @@ fn desktop_metadata_is_a_cancelable_draft_and_sync_window_is_reachable() {
     assert_eq!(app.state.document.title, "New Song");
     let scene = app.click(scene.visible_text("Cancelar").center());
     assert_eq!(app.state.document.title, "New Song");
-    let scene = app.click(scene.visible_text("Metadatos Canción").center());
+    let scene = app.click(scene.visible_text("Canción").center());
+    let scene = app.click(scene.visible_text("Metadatos Canción…").center());
     app.click(scene.visible_text("New Song").center());
     app.frame(vec![
         key_event(Key::A, true, command),
@@ -1445,7 +1489,8 @@ fn desktop_metadata_is_a_cancelable_draft_and_sync_window_is_reachable() {
     assert_eq!(app.state.document.title, "Título nativo");
     let scene = app.click(scene.visible_text("Deshacer").center());
     assert_eq!(app.state.document.title, "New Song");
-    app.click(scene.visible_text("Sincronización").center());
+    let scene = app.click(scene.visible_text("Canción").center());
+    app.click(scene.visible_text("Sincronización…").center());
     let scene = app.settle();
     scene.visible_text("Sincronización: tempo, compás y offset");
     scene.visible_text("Tap Tempo");
@@ -1466,14 +1511,16 @@ fn level_font_controls_review_cancel_apply_and_undo_without_changing_other_fonts
     app.state.document.font_file = font.to_string_lossy().into_owned();
     app.state.active_tab = EditorTab::Previsualizacion;
     let scene = app.settle();
-    let scene = app.click(scene.visible_text("Fuente del nivel...").center());
+    let scene = app.click(scene.visible_text("Canción").center());
+    let scene = app.click(scene.visible_text("Metadatos Canción…").center());
     scene.visible_text("Fuente para letras y HUD");
     scene.visible_text("Fuente: fixture.ttf");
     let scene = app.click(scene.visible_text("Quitar fuente").center());
     assert_eq!(app.state.document.font_path(), Some(font.clone()));
     let scene = app.click(scene.visible_text("Cancelar").center());
     assert_eq!(app.state.document.font_path(), Some(font.clone()));
-    let scene = app.click(scene.visible_text("Fuente del nivel...").center());
+    let scene = app.click(scene.visible_text("Canción").center());
+    let scene = app.click(scene.visible_text("Metadatos Canción…").center());
     let scene = app.click(scene.visible_text("Quitar fuente").center());
     app.click(scene.visible_text("Guardar cambios").center());
     assert!(app.state.document.font_path().is_none());
@@ -1550,7 +1597,7 @@ fn real_ui_canvas_drag_inspector_and_undo_keep_one_override_per_gesture() {
         let scene = app.settle();
         scene.visible_text("Elementos del juego");
         scene.visible_text("Propiedades del juego");
-        scene.visible_text("Guardar proyecto");
+        scene.visible_text("Guardar");
         scene.visible_text("Unity · imagen real del juego");
         for id in [
             "Puntuación",
@@ -1677,7 +1724,7 @@ fn real_ui_canvas_drag_inspector_and_undo_keep_one_override_per_gesture() {
     let project = folder.join("layout.beatproj");
     app.state.studio.project_path = Some(project.clone());
     let scene = app.settle();
-    app.click(scene.visible_text("Guardar proyecto").center());
+    app.click(scene.visible_text("Guardar").center());
     let reopened = editor_formats::project_format::load_project_file(&project).unwrap();
     assert_eq!(reopened.ui_layout, app.state.document.ui_layout);
     assert_eq!(reopened.ui_layout.as_ref().unwrap().widgets.len(), 1);
@@ -1830,7 +1877,7 @@ fn lane_key_appearance_can_be_selected_dragged_saved_and_undone_independently() 
     let project = folder.join("keys.beatproj");
     app.state.studio.project_path = Some(project.clone());
     let scene = app.settle();
-    app.click(scene.visible_text("Guardar proyecto").center());
+    app.click(scene.visible_text("Guardar").center());
     let reopened = editor_formats::project_format::load_project_file(&project).unwrap();
     assert_eq!(reopened.ui_layout, app.state.document.ui_layout);
     let beat = editor_formats::exporter::convert_document_to_beat_file(&reopened);

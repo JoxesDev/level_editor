@@ -18,4 +18,6 @@ pub struct SongConfig {
     pub lyrics_file: String,
     pub theme_color: String,
     pub elements_color: String,
+    #[serde(flatten, default)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }

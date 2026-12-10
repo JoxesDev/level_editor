@@ -64,7 +64,7 @@ fn opaque_image(bytes: &[u8], size: [usize; 2], bottom_up: bool) -> ColorImage {
     for row in 0..size[1] {
         let row = if bottom_up { size[1] - 1 - row } else { row };
         let offset = row * size[0] * 4;
-        pixels.extend(bytes[offset..offset + size[0] * 4].chunks_exact(4).map(|pixel| {
+        pixels.extend(bytes[offset..offset + size[0] * 4].as_chunks::<4>().0.iter().map(|pixel| {
             Color32::from_rgb(pixel[0], pixel[1], pixel[2])
         }));
     }

@@ -31,8 +31,8 @@ $evalPath = Join-Path $syncFolder 'build-native-preview.cs'
 $literalOutput = $OutputPath.Replace('"', '""')
 Set-Content -LiteralPath $evalPath -Encoding utf8 -Value ('LevelEditorPreviewBuild.BuildAt(@"' + $literalOutput + '"); return "Preview compilada";')
 Write-Host 'Generando Player con la escena Game, sus recursos y efectos...'
-$build = (& unity command script eval_file --caller plugin --skill unity-cli --project-path $ProjectPath $evalPath --timeout 600 --format json | Out-String | ConvertFrom-Json)
-if ($LASTEXITCODE -ne 0 -or -not $build.success -or -not $build.data.result.success) {
+$build = (& unity command script eval --project-path $ProjectPath --file $evalPath --timeout 600 --format json | Out-String | ConvertFrom-Json)
+if ($LASTEXITCODE -ne 0 -or $build -ne "Preview compilada") {
     throw ($build | ConvertTo-Json -Depth 12)
 }
 Write-Host "Player listo: $OutputPath"

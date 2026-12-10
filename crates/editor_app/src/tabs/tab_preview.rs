@@ -19,23 +19,6 @@ pub fn preview_fps_selector(ui: &mut Ui, state: &mut AppState) {
 /// The preview displays frames produced by the actual Game scene in Unity.
 pub fn render_tab_preview(ui: &mut Ui, state: &mut AppState) {
     ui.horizontal_wrapped(|ui| {
-        ui.strong("Juego · Unity");
-        if ui.button("Fondo del nivel...").clicked() {
-            state.show_metadata_modal = true;
-        }
-        if ui.button("Fuente del nivel...").clicked() {
-            state.show_metadata_modal = true;
-        }
-        if state.live_sync.is_running() {
-            if ui.button("Detener Unity").clicked() {
-                state.live_sync.stop();
-            }
-        } else if ui.button("Iniciar Unity").clicked() {
-            if let Err(error) = state.live_sync.start() {
-                state.live_sync.last_error = Some(error);
-            }
-        }
-        ui.separator();
         ui.selectable_value(&mut state.preview_1_to_1, true, "100 % · 1:1");
         ui.selectable_value(&mut state.preview_1_to_1, false, "Ajustar");
         ui.separator();
@@ -54,36 +37,15 @@ pub fn render_tab_preview(ui: &mut Ui, state: &mut AppState) {
                 }
             });
         preview_fps_selector(ui, state);
-        ui.checkbox(&mut state.preview_autoplay, "Autoplay");
-        ui.label("Velocidad:");
+        ui.checkbox(&mut state.preview_autoplay, "Autoplay")
+            .on_hover_text("Desactívalo para tocar tú con A · S · J · K · L.");
+        ui.label("Velocidad");
         ui.add(
             egui::Slider::new(&mut state.preview_note_speed, 1.0..=7.0)
                 .step_by(0.5)
                 .suffix(" u/s"),
         );
     });
-    ui.horizontal_wrapped(|ui| {
-        let connected = state.live_sync.is_connected_unity;
-        ui.colored_label(
-            if connected {
-                COLOR_SUCCESS
-            } else {
-                COLOR_TEXT_MUTED
-            },
-            if connected {
-                "Unity conectado"
-            } else {
-                "Esperando al Player de Unity"
-            },
-        );
-        ui.separator();
-        ui.label("A · S · J · K · L");
-        ui.label(
-            egui::RichText::new("Escena, notas, receptores y efectos del juego.")
-                .color(COLOR_TEXT_MUTED),
-        );
-    });
-
     if !ui.ctx().wants_keyboard_input() {
         ui.input(|i| {
             let keys = [Key::A, Key::S, Key::J, Key::K, Key::L];
@@ -110,16 +72,18 @@ pub fn render_tab_preview(ui: &mut Ui, state: &mut AppState) {
                     ui.spinner();
                     ui.label("Preparando la imagen del juego…");
                 } else {
-                    ui.label("Inicia Unity para previsualizar este nivel con el motor del juego.");
+                    ui.label("Pulsa Unity en la barra superior para ver el nivel con el motor del juego.");
                 }
             });
         });
         return;
     }
-    let texture = state.live_sync.texture.as_ref().unwrap();
+    let Some(texture) = state.live_sync.texture.as_ref() else {
+        return;
+    };
     let pixels = vec2(
-        state.live_sync.status.width as f32,
-        state.live_sync.status.height as f32,
+        (state.live_sync.status.width as f32).max(1.0),
+        (state.live_sync.status.height as f32).max(1.0),
     );
     let dpi = ui.ctx().pixels_per_point();
     let available = ui.available_size().max(vec2(1.0, 1.0));

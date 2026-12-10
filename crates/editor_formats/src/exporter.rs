@@ -179,7 +179,24 @@ pub fn export_song_folder(
     let chart_path = out_dir.join("chart.beat");
     fs::write(chart_path, beat_json)?;
 
-    // 2. Export config.json
+    // 2. Export config.json, preserving any existing custom/extra fields (e.g., contentRating, year, album)
+    let config_path = out_dir.join("config.json");
+    let existing_cfg: Option<SongConfig> = if config_path.is_file() {
+        fs::read_to_string(&config_path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+    } else if let Some(ref src) = doc.source_folder {
+        let src_config = src.join("config.json");
+        if src_config.is_file() {
+            fs::read_to_string(&src_config)
+                .ok()
+                .and_then(|s| serde_json::from_str(&s).ok())
+        } else {
+            None
+        }
+    } else {
+        None
+    };
     let config = SongConfig {
         title: doc.title.clone(),
         artist: doc.artist.clone(),
@@ -189,12 +206,15 @@ pub fn export_song_folder(
         background_file: exported.background_file,
         font_file: exported.font_file,
         ui_layout: Some(doc.ui_layout.clone().unwrap_or_default()),
-        lyrics_file: "".to_string(),
+        lyrics_file: existing_cfg
+            .as_ref()
+            .map(|c| c.lyrics_file.clone())
+            .unwrap_or_default(),
         theme_color: doc.theme_color.clone(),
         elements_color: doc.elements_color.clone(),
+        extra: existing_cfg.map(|c| c.extra).unwrap_or_default(),
     };
     let config_json = serde_json::to_string_pretty(&config)?;
-    let config_path = out_dir.join("config.json");
     fs::write(config_path, config_json)?;
 
     // 3. Copy audio, cover and stems if requested and available from source_folder
@@ -542,34 +562,36 @@ mod tests {
     use crate::importer::convert_beat_file_to_document;
 
     fn rich_document() -> ProjectDocument {
-        let mut doc = ProjectDocument::default();
-        doc.title = "Canción \"especial\" 日本語".into();
-        doc.artist = "José".into();
-        doc.cover_file = Some("portada única.png".into());
-        doc.background_file = "fondo único.png".into();
-        doc.font_file = "fuente única.otf".into();
-        doc.bpm_changes = vec![
-            BpmChange {
-                tick: 0,
-                bpm: 120.001,
-            },
-            BpmChange {
-                tick: 384,
-                bpm: 150.501,
-            },
-        ];
-        doc.time_signatures = vec![
-            TimeSignatureChange {
-                tick: 0,
-                numerator: 3,
-                denominator_power: 2,
-            },
-            TimeSignatureChange {
-                tick: 576,
-                numerator: 6,
-                denominator_power: 3,
-            },
-        ];
+        let mut doc = ProjectDocument {
+            title: "Canción \"especial\" 日本語".into(),
+            artist: "José".into(),
+            cover_file: Some("portada única.png".into()),
+            background_file: "fondo único.png".into(),
+            font_file: "fuente única.otf".into(),
+            bpm_changes: vec![
+                BpmChange {
+                    tick: 0,
+                    bpm: 120.001,
+                },
+                BpmChange {
+                    tick: 384,
+                    bpm: 150.501,
+                },
+            ],
+            time_signatures: vec![
+                TimeSignatureChange {
+                    tick: 0,
+                    numerator: 3,
+                    denominator_power: 2,
+                },
+                TimeSignatureChange {
+                    tick: 576,
+                    numerator: 6,
+                    denominator_power: 3,
+                },
+            ],
+            ..Default::default()
+        };
         doc.song_metadata.album = "Álbum".into();
         doc.song_metadata.charter = "Mapper 日本".into();
         doc.song_metadata.preview_start = 3.125;
@@ -650,6 +672,45 @@ mod tests {
         assert_eq!(loaded.source_folder.as_deref(), Some(dir.as_path()));
         loaded.source_folder = doc.source_folder.clone();
         assert_eq!(loaded, doc);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn folder_export_preserves_extra_config_fields() {
+        let dir = std::env::temp_dir().join(format!("beat-extra-cfg-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        let initial_config = serde_json::json!({
+            "title": "Test",
+            "artist": "Old Artist",
+            "album": "Test Album",
+            "genre": "Electronic",
+            "year": 2025,
+            "contentRating": 2,
+            "lyricsFile": "lyrics.lrc",
+            "themeColor": "#00d2ff",
+            "elementsColor": "#ffffff"
+        });
+        fs::write(
+            dir.join("config.json"),
+            serde_json::to_string_pretty(&initial_config).unwrap(),
+        )
+        .unwrap();
+        let doc = ProjectDocument {
+            title: "Updated Title".into(),
+            artist: "Updated Artist".into(),
+            source_folder: Some(dir.clone()),
+            ..Default::default()
+        };
+        export_song_folder(&doc, &dir, false).unwrap();
+        let raw: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(dir.join("config.json")).unwrap()).unwrap();
+        assert_eq!(raw["title"], "Updated Title");
+        assert_eq!(raw["artist"], "Updated Artist");
+        assert_eq!(raw["contentRating"], 2);
+        assert_eq!(raw["year"], 2025);
+        assert_eq!(raw["album"], "Test Album");
+        assert_eq!(raw["genre"], "Electronic");
+        assert_eq!(raw["lyricsFile"], "lyrics.lrc");
         fs::remove_dir_all(dir).unwrap();
     }
 }

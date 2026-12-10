@@ -111,7 +111,7 @@ impl Default for EffectSettings {
 impl EffectSettings {
     pub fn valid(&self) -> bool {
         self.version == 1 && crate::keyframes::parse_color(&self.color).is_some() && crate::keyframes::parse_color(&self.color2).is_some()
-            && matches!(self.noise_mode.as_str(), "static" | "grain" | "scanlines" | "glitch" | "combined")
+            && matches!(self.noise_mode.as_str(), "static" | "grain" | "scanlines" | "glitch" | "combined" | "film")
             && matches!(self.noise_blend.as_str(), "mix" | "bands" | "alternate" | "pulse")
             && self.noise_density.is_finite() && (0.05..=1.0).contains(&self.noise_density)
             && self.noise_scale.is_finite() && (0.25..=4.0).contains(&self.noise_scale)

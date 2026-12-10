@@ -49,7 +49,7 @@ struct LoadedScore {
 
 #[derive(Default)]
 pub struct ScoreImportUi {
-    open: bool,
+    pub(crate) open: bool,
     instrument: Instrument,
     score: Option<LoadedScore>,
     part: Option<usize>,

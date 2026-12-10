@@ -34,6 +34,7 @@ pub enum EffectTrackKind {
 #[derive(Clone, Debug)]
 pub struct CustomEffectTrack {
     pub id: Uuid,
+    #[allow(dead_code)]
     pub name: String,
     pub kind: EffectTrackKind,
 }
@@ -41,11 +42,11 @@ pub struct CustomEffectTrack {
 impl EditorTab {
     pub fn name(&self) -> &'static str {
         match self {
-            EditorTab::Notas => "1. Notas",
-            EditorTab::UiEditor => "2. Interfaz UI",
-            EditorTab::Efectos => "3. Efectos",
-            EditorTab::Lyrics => "4. Lyrics",
-            EditorTab::Previsualizacion => "5. Previsualización",
+            EditorTab::Notas => "Notas",
+            EditorTab::UiEditor => "Interfaz UI",
+            EditorTab::Efectos => "Efectos",
+            EditorTab::Lyrics => "Lyrics",
+            EditorTab::Previsualizacion => "Previsualización",
         }
     }
 }
@@ -242,6 +243,15 @@ impl AppState {
         self.selected_events.clear();
         self.selected_lyrics_line = None;
         self.selected_lyrics_word = None;
+        self.show_validation_modal = false;
+        self.validation_diagnostics.clear();
+        self.show_melody_audit_modal = false;
+        self.melody_audit_report = None;
+        self.melody_audit_filter = None;
+        self.show_export_modal = false;
+        self.export_dest_path.clear();
+        self.show_metadata_modal = false;
+        self.studio.reset_for_document();
 
         // Try to load audio from source folder
         if let Some(ref folder) = self.document.source_folder {
@@ -427,7 +437,16 @@ impl AppState {
         })
     }
 
+    pub fn has_open_modal(&self) -> bool {
+        self.show_validation_modal
+            || self.show_melody_audit_modal
+            || self.show_export_modal
+            || self.show_metadata_modal
+            || self.studio.has_open_modal()
+    }
+
     pub fn run_validation(&mut self) {
+        crate::tabs::tab_ui::finish_pending_edit(self);
         self.validation_diagnostics = validate_document(&self.document);
         self.show_validation_modal = true;
     }
@@ -644,9 +663,9 @@ mod tests {
         let mut state = AppState::new();
         let sample_rate = 44100;
         let mut samples = vec![0.0_f32; sample_rate as usize * 2];
-        for i in 0..samples.len() {
+        for (i, sample) in samples.iter_mut().enumerate() {
             let t = i as f32 / sample_rate as f32;
-            samples[i] = (2.0 * std::f32::consts::PI * 440.0 * t).sin();
+            *sample = (2.0 * std::f32::consts::PI * 440.0 * t).sin();
         }
         state.audio_sample_rate = sample_rate;
         state.audio_mono_samples = Some(std::sync::Arc::new(samples));

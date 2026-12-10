@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 #[derive(Default)]
 pub struct ReviewUi {
-    open: bool,
+    pub(crate) open: bool,
     snapshot: Option<Snapshot>,
     response: String,
     review: Option<Review>,
@@ -49,7 +49,9 @@ impl Snapshot {
     }
 
     fn prompt(&self, doc: &ProjectDocument) -> Result<String, serde_json::Error> {
-        let track = &doc.tracks[self.track_index];
+        let Some(track) = doc.tracks.get(self.track_index) else {
+            return Ok(String::new());
+        };
         let notes: Vec<_> = track
             .notes
             .iter()
@@ -322,9 +324,13 @@ fn draw(ui: &mut Ui, state: &mut AppState, view: &mut ReviewUi) {
         }
         return;
     }
-    let mut track_index = snapshot.track_index;
+    let mut track_index = snapshot.track_index.min(doc.tracks.len().saturating_sub(1));
+    let Some(current_track) = doc.tracks.get(track_index) else {
+        ui.label("No hay pistas disponibles.");
+        return;
+    };
     egui::ComboBox::from_label("Pista")
-        .selected_text(&doc.tracks[track_index].name)
+        .selected_text(&current_track.name)
         .show_ui(ui, |ui| {
             for (index, track) in doc.tracks.iter().enumerate() {
                 ui.selectable_value(&mut track_index, index, &track.name);
@@ -339,7 +345,10 @@ fn draw(ui: &mut Ui, state: &mut AppState, view: &mut ReviewUi) {
         };
     }
     let snapshot = view.snapshot.as_ref().unwrap();
-    let notes = &doc.tracks[snapshot.track_index].notes;
+    let Some(notes) = doc.tracks.get(snapshot.track_index).map(|t| &t.notes) else {
+        ui.label("La pista seleccionada ya no existe.");
+        return;
+    };
     if notes.is_empty() && !view.agent_mode {
         ui.label("Esta pista todavía no tiene notas.");
         return;
@@ -413,10 +422,14 @@ fn draw_paste(ui: &mut Ui, view: &mut ReviewUi, doc: &ProjectDocument) {
         )
         .clicked()
     {
+        let Some(track) = doc.tracks.get(snapshot.track_index) else {
+            view.error = Some("La pista seleccionada ya no existe.".into());
+            return;
+        };
         match decode_review(
             &view.response,
             snapshot.request,
-            &doc.tracks[snapshot.track_index].notes,
+            &track.notes,
         ) {
             Ok(review) => {
                 view.selected = vec![false; review.cambios.len()];
@@ -501,7 +514,9 @@ fn handle_agent_request(state: &AppState, view: &mut ReviewUi, tool: &str, args:
         .as_ref()
         .filter(|snapshot| snapshot.matches(doc))
         .ok_or("El chart cambió. Comparte la pista de nuevo.")?;
-    let track = &doc.tracks[snapshot.track_index];
+    let Some(track) = doc.tracks.get(snapshot.track_index) else {
+        return Err("La pista seleccionada ya no existe. Comparte la pista de nuevo.".into());
+    };
     match tool {
         "leer_chart" => {
             #[derive(Deserialize)]

@@ -395,8 +395,8 @@ fn edit_item(state: &mut AppState, item: DawItem, track_id: Uuid, tick: Option<i
             if lyrics != state.document.lyrics {
                 state.history.execute(
                     Command::SetLyrics {
-                        old_lyrics: state.document.lyrics.clone(),
-                        new_lyrics: lyrics,
+                        old_lyrics: Box::new(state.document.lyrics.clone()),
+                        new_lyrics: Box::new(lyrics),
                     },
                     &mut state.document,
                 );

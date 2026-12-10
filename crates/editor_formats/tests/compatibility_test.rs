@@ -23,7 +23,7 @@ fn test_load_real_game_song_1800() {
     let doc = load_song_folder(song_folder).expect("Debe cargar correctamente la canción 1800");
 
     assert_eq!(doc.title, "1-800");
-    assert_eq!(doc.artist, "bbno$ ft. Iron Mouse");
+    assert_eq!(doc.artist, "bbno$, Ironmouse");
     assert_eq!(doc.resolution, 192);
 
     // Verify tracks

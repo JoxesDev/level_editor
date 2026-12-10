@@ -144,6 +144,7 @@ pub fn export_package_zip(
                 lyrics_file: String::new(),
                 theme_color: doc.theme_color.clone(),
                 elements_color: doc.elements_color.clone(),
+                ..Default::default()
             })?,
         ),
         ("song.ini".to_owned(), song_ini(doc).into_bytes()),
@@ -243,8 +244,10 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let voice = dir.join("voice.wav");
         fs::write(&voice, b"voice fixture").unwrap();
-        let mut doc = ProjectDocument::default();
-        doc.title = "Megalovania".into();
+        let mut doc = ProjectDocument {
+            title: "Megalovania".into(),
+            ..Default::default()
+        };
         assert!(convert_document_to_beat_file(&doc).sans_dialogue.is_none());
         doc.lyrics.sans_dialogue = Some(editor_core::document::SansDialogue {
             voice_file: voice.to_string_lossy().into_owned(),
@@ -301,8 +304,10 @@ mod tests {
         let source = dir.join("audio.ogg");
         fs::write(&source, b"fixture").unwrap();
         let zip = dir.join("song.zip");
-        let mut doc = ProjectDocument::default();
-        doc.audio_file = "audio.ogg".into();
+        let doc = ProjectDocument {
+            audio_file: "audio.ogg".into(),
+            ..Default::default()
+        };
         export_package_zip(
             &doc,
             &[PackageMedia {

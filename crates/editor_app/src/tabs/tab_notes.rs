@@ -587,21 +587,9 @@ pub fn render_tab_notes(ui: &mut Ui, state: &mut AppState) {
         return;
     }
 
-    let waveform_id = egui::Id::new(WAVEFORM_VISIBILITY_ID);
-    let mut show_waveform = ui
+    let show_waveform = ui
         .ctx()
-        .data(|data| data.get_temp::<bool>(waveform_id).unwrap_or(true));
-    if ui
-        .checkbox(
-            &mut show_waveform,
-            "Mostrar forma de onda (ayuda de edición)",
-        )
-        .changed()
-    {
-        ui.ctx()
-            .data_mut(|data| data.insert_temp(waveform_id, show_waveform));
-    }
-    ui.separator();
+        .data(|data| data.get_temp::<bool>(egui::Id::new(WAVEFORM_VISIBILITY_ID)).unwrap_or(true));
 
     // 2. Main Highway Canvas on Left/Center, Inspector on Right
     ui.horizontal_top(|ui| {

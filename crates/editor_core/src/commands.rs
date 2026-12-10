@@ -59,8 +59,8 @@ pub enum Command {
         new_bpms: Vec<BpmChange>,
     },
     SetLyrics {
-        old_lyrics: LyricsDocument,
-        new_lyrics: LyricsDocument,
+        old_lyrics: Box<LyricsDocument>,
+        new_lyrics: Box<LyricsDocument>,
     },
     SetBackgroundFile {
         old: String,
@@ -172,7 +172,7 @@ impl Command {
                 doc.bpm_changes.sort_by_key(|b| b.tick);
             }
             Command::SetLyrics { new_lyrics, .. } => {
-                doc.lyrics = new_lyrics.clone();
+                doc.lyrics = (**new_lyrics).clone();
             }
             Command::SetBackgroundFile { new, .. } => doc.background_file = new.clone(),
             Command::SetFontFile { new, .. } => doc.font_file = new.clone(),
@@ -276,7 +276,7 @@ impl Command {
                 doc.bpm_changes.sort_by_key(|b| b.tick);
             }
             Command::SetLyrics { old_lyrics, .. } => {
-                doc.lyrics = old_lyrics.clone();
+                doc.lyrics = (**old_lyrics).clone();
             }
             Command::SetBackgroundFile { old, .. } => doc.background_file = old.clone(),
             Command::SetFontFile { old, .. } => doc.font_file = old.clone(),
@@ -371,5 +371,11 @@ impl HistoryManager {
         self.undo_stack.clear();
         self.redo_stack.clear();
         self.transaction_batch = None;
+    }
+}
+
+impl Default for HistoryManager {
+    fn default() -> Self {
+        Self::new()
     }
 }

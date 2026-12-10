@@ -46,7 +46,7 @@ impl Default for NoteTools {
             show_generator: false,
             gen_source: "Expert".into(),
             gen_instrument: "Keyboard".into(),
-            gen_percent: [75, 50, 25],
+            gen_percent: note_tools::DEFAULT_DIFFICULTY_PERCENTS,
             gen_enabled: [true; 3],
             gen_overwrite: false,
         }
@@ -145,30 +145,12 @@ pub fn render_note_toolbar(ui: &mut Ui, state: &mut AppState) -> bool {
     let previous_layout = tools.horizontal;
     let previous_tool = tools.tool;
     ui.horizontal_wrapped(|ui| {
-        ui.strong("Pista:");
         let current = state
             .document
             .active_track()
             .map(|t| t.name.as_str())
             .unwrap_or("Ninguna")
             .to_owned();
-        egui::ComboBox::from_id_salt("track_selector")
-            .selected_text(&current)
-            .show_ui(ui, |ui| {
-                for (index, track) in state.document.tracks.iter().enumerate() {
-                    if ui
-                        .selectable_value(
-                            &mut state.document.active_track_index,
-                            index,
-                            format!("{} ({})", track.name, track.notes.len()),
-                        )
-                        .clicked()
-                    {
-                        state.selected_notes.clear();
-                        tools.drag = None;
-                    }
-                }
-            });
         let (difficulty, instrument) = note_tools::track_parts(&current);
         let mut next_instrument = instrument;
         egui::ComboBox::from_id_salt("note_instrument")
@@ -197,9 +179,29 @@ pub fn render_note_toolbar(ui: &mut Ui, state: &mut AppState) -> bool {
             tools.drag = None;
         }
         ui.menu_button("Pistas", |ui| {
-            if ui.button("+ Nueva pista").clicked() {
+            ui.label(egui::RichText::new("Pista activa").small().color(COLOR_TEXT_MUTED));
+            for index in 0..state.document.tracks.len() {
+                let track = &state.document.tracks[index];
+                let label = format!("{} ({})", track.name, track.notes.len());
+                if ui
+                    .selectable_label(state.document.active_track_index == index, label)
+                    .clicked()
+                {
+                    state.document.active_track_index = index;
+                    state.selected_notes.clear();
+                    tools.drag = None;
+                    ui.close_menu();
+                }
+            }
+            ui.separator();
+            if ui.button("+ Nueva pista libre").clicked() {
                 let mut tracks = state.document.tracks.clone();
-                tracks.push(Track::new(format!("Track_{}", tracks.len() + 1)));
+                let candidate = DIFFICULTIES
+                    .iter()
+                    .flat_map(|d| INSTRUMENTS.iter().map(move |(i, _)| format!("{d}{i}")))
+                    .find(|name| !tracks.iter().any(|t| t.name.eq_ignore_ascii_case(name)))
+                    .unwrap_or_else(|| format!("Custom_{}", tracks.len() + 1));
+                tracks.push(Track::new(candidate));
                 let index = tracks.len() - 1;
                 set_tracks(state, tracks, index, "Nueva pista creada.");
                 ui.close_menu();
@@ -224,24 +226,19 @@ pub fn render_note_toolbar(ui: &mut Ui, state: &mut AppState) -> bool {
                 ui.close_menu();
             }
         });
-        ui.label(format!(
-            "Notas: {}",
-            state
-                .document
-                .active_track()
-                .map(|t| t.notes.len())
-                .unwrap_or(0)
-        ));
-        if !state.selected_notes.is_empty() {
+        let count = state
+            .document
+            .active_track()
+            .map(|t| t.notes.len())
+            .unwrap_or(0);
+        if state.selected_notes.is_empty() {
+            ui.label(egui::RichText::new(format!("{count} notas")).color(COLOR_TEXT_MUTED));
+        } else {
             ui.colored_label(
                 COLOR_ACCENT_TEAL,
-                format!("Seleccionadas: {}", state.selected_notes.len()),
+                format!("{} de {count} seleccionadas", state.selected_notes.len()),
             );
         }
-    });
-    ui.horizontal_wrapped(|ui| {
-        ui.selectable_value(&mut tools.horizontal,false,"Vertical");
-        ui.selectable_value(&mut tools.horizontal,true,"DAW horizontal");
         ui.separator();
         ui.selectable_value(&mut tools.tool,NoteTool::Note,"Notas").on_hover_text("Clic: poner / quitar. Arrastra una cabeza para sostenerla. Ctrl + clic: seleccionar.");
         let font = egui::TextStyle::Button.resolve(ui.style());
@@ -276,7 +273,7 @@ pub fn render_note_toolbar(ui: &mut Ui, state: &mut AppState) -> bool {
             });
             ui.add(egui::TextEdit::singleline(&mut tools.section_name).desired_width(100.0));
         }
-        ui.label("Sostener:");
+        ui.label(egui::RichText::new("Sostener").color(COLOR_TEXT_MUTED));
         let resolution = state.document.resolution.max(1) as i64;
         let cursor_tick=state.timing.seconds_to_tick(state.audio.playhead_seconds);
         let measure_length=editor_timing::meter::position(cursor_tick,state.document.resolution,&state.document.time_signatures).ticks_per_measure;
@@ -286,8 +283,25 @@ pub fn render_note_toolbar(ui: &mut Ui, state: &mut AppState) -> bool {
             for (ticks,label) in presets { ui.selectable_value(&mut tools.sustain,ticks,label); }
         });
         ui.menu_button("Editar notas", |ui| render_note_actions(ui, state, &mut tools));
-        if ui.button("Espejo").clicked() { mirror_notes(state,false); }
-        if has_selected(state) && ui.button("Cuantizar").clicked() { quantize_selected_notes(state); }
+        ui.separator();
+        ui.selectable_value(&mut tools.horizontal, false, "Vertical")
+            .on_hover_text("Vista de autopista, como en el juego.");
+        ui.selectable_value(&mut tools.horizontal, true, "Horizontal")
+            .on_hover_text("Vista de piano roll, como un DAW.");
+        if !tools.horizontal {
+            let waveform_id = egui::Id::new(super::WAVEFORM_VISIBILITY_ID);
+            let mut show_waveform = ui
+                .ctx()
+                .data(|data| data.get_temp::<bool>(waveform_id).unwrap_or(true));
+            if ui
+                .checkbox(&mut show_waveform, "Forma de onda")
+                .on_hover_text("Muestra la forma de onda del audio detrás de los carriles como ayuda de edición.")
+                .changed()
+            {
+                ui.ctx()
+                    .data_mut(|data| data.insert_temp(waveform_id, show_waveform));
+            }
+        }
     });
     if tools.tool != previous_tool || tools.horizontal != previous_layout {
         tools.drag = None;
@@ -520,7 +534,7 @@ fn mirror_notes(state: &mut AppState, all: bool) {
 }
 
 pub fn handle_note_shortcuts(ctx: &Context, state: &mut AppState) {
-    if ctx.wants_keyboard_input() {
+    if ctx.wants_keyboard_input() || state.has_open_modal() {
         return;
     }
     let mut tools = load_tools(ctx);
@@ -674,7 +688,9 @@ fn render_generator(ctx: &Context, state: &mut AppState) {
         .collapsible(false)
         .resizable(false)
         .show(ctx, |ui| {
-            ui.label("Reduce acordes y conserva el ritmo de la pista de origen.");
+            ui.label(
+                "Conserva el porcentaje indicado del total de notas de origen en todos los carriles.",
+            );
             egui::ComboBox::from_id_salt("generate_instrument")
                 .selected_text(&tools.gen_instrument)
                 .show_ui(ui, |ui| {
@@ -698,18 +714,27 @@ fn render_generator(ctx: &Context, state: &mut AppState) {
                         && !t.notes.is_empty()
                 })
                 .cloned();
-            ui.label(format!(
-                "{} notas de origen",
-                source.as_ref().map(|t| t.notes.len()).unwrap_or(0)
-            ));
+            let source_count = source.as_ref().map(|t| t.notes.len()).unwrap_or(0);
+            ui.label(format!("{source_count} notas de origen"));
             for (index, diff) in ["Hard", "Medium", "Easy"].iter().enumerate() {
                 ui.add_enabled_ui(*diff != tools.gen_source, |ui| {
                     ui.horizontal(|ui| {
                         ui.checkbox(&mut tools.gen_enabled[index], *diff);
                         ui.add(
                             egui::Slider::new(&mut tools.gen_percent[index], 0..=100)
-                                .suffix("% densidad"),
+                                .suffix("% del total"),
                         );
+                        if source_count > 0 {
+                            let pct = tools.gen_percent[index] as usize;
+                            let preview_count = if pct == 0 {
+                                0
+                            } else if pct >= 100 {
+                                source_count
+                            } else {
+                                ((source_count * pct + 50) / 100).clamp(1, source_count)
+                            };
+                            ui.small(format!("({preview_count} notas)"));
+                        }
                     });
                 });
             }
@@ -718,7 +743,7 @@ fn render_generator(ctx: &Context, state: &mut AppState) {
                 "Reemplazar pistas de destino existentes",
             );
             ui.small(
-                "La generación se puede deshacer. La densidad respeta los pulsos principales.",
+                "Por defecto: Hard 75%, Medium 50%, Easy 20% sin restringir carriles. Se puede deshacer.",
             );
             if ui
                 .add_enabled(source.is_some(), egui::Button::new("Generar dificultades"))
@@ -815,22 +840,13 @@ pub fn render_notes_inspector(ui: &mut Ui, state: &mut AppState) {
             COLOR_TEXT_MUTED,
             "Selecciona una nota para editar sus propiedades.",
         );
-        ui.add_space(8.0);
-        ui.strong("Atajos y controles:");
-        for text in [
-            "Notas: clic pone / quita; arrastra para crear hold.",
-            "Seleccionar: clic o arrastrar rectángulo.",
-            "Ctrl / Shift + clic: selección múltiple.",
-            "Arrastra la cola para cambiar el hold.",
-            "Clic derecho: abrir el menú de edición.",
-            "1–5 o A S J K L: insertar al vuelo.",
-            "Ctrl+A/C/X/V/D: seleccionar/copiar/cortar/pegar/duplicar.",
-            "Izq./Der.: carriles; Shift+Izq./Der.: tiempo.",
-            "Alt: desplazar toda la pista.",
-            "Q: cuantizar; Supr: borrar; Esc: deseleccionar.",
-            "Rueda: desplazar; Ctrl+rueda: zoom.",
-        ] {
-            ui.label(text);
+        ui.add_space(6.0);
+        ui.label(
+            egui::RichText::new("Clic pone o quita una nota; arrastra para crear un hold. Clic derecho abre el menú de edición.")
+                .color(COLOR_TEXT_MUTED),
+        );
+        if ui.link("Ver atajos de teclado").clicked() {
+            state.studio.help_open = true;
         }
         return;
     }

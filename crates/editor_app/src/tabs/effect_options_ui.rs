@@ -33,7 +33,7 @@ fn tint(ui: &mut Ui, settings: &mut EffectSettings, default: &str) {
     if settings.use_color { color(ui, "Color", &mut settings.color); }
 }
 const AXES: &[(&str, &str)] = &[("xy", "Ambos"), ("x", "Horizontal"), ("y", "Vertical")];
-const NOISE: &[(&str, &str)] = &[("static", "Estática TV"), ("grain", "Grano"), ("scanlines", "Líneas de escaneo"), ("glitch", "Interferencia"), ("combined", "Combinado")];
+const NOISE: &[(&str, &str)] = &[("static", "Estática TV"), ("grain", "Grano"), ("scanlines", "Líneas de escaneo"), ("glitch", "Interferencia"), ("combined", "Combinado"), ("film", "Grano de película")];
 const BLENDS: &[(&str, &str)] = &[("mix", "Mezclar"), ("bands", "Bandas"), ("alternate", "Alternar"), ("pulse", "Pulsar")];
 const DECAYS: &[(&str, &str)] = &[("smooth", "Suave"), ("linear", "Lineal"), ("exp", "Exponencial"), ("none", "Constante")];
 
@@ -48,13 +48,23 @@ pub(super) fn show(ui: &mut Ui, clip: &mut KeyframeClip) {
         match target {
             Property::Noise => {
                 choice(ui, "Modo de ruido", &mut s.noise_mode, NOISE);
-                number(ui, "Densidad", &mut s.noise_density, 0.05, 1.0);
-                number(ui, "Escala del grano", &mut s.noise_scale, 0.25, 4.0);
-                number(ui, "Velocidad del ruido", &mut s.noise_speed, 0.0, 60.0);
-                number(ui, "Bandas TV", &mut s.noise_bands, 0.0, 1.0);
-                tint(ui, &mut s, "#FFFFFF");
-                ui.checkbox(&mut s.color2_enabled, "Segundo color");
-                if s.color2_enabled { color(ui, "Color secundario", &mut s.color2); choice(ui, "Mezcla de colores", &mut s.noise_blend, BLENDS); }
+                if s.noise_mode == "film" {
+                    // Same stored fields, reinterpreted by Unity's per-pixel film grain pass.
+                    number(ui, "Aspereza", &mut s.noise_density, 0.05, 1.0);
+                    number(ui, "Tamaño del grano", &mut s.noise_scale, 0.25, 4.0);
+                    number(ui, "Cambios por segundo", &mut s.noise_speed, 0.0, 60.0);
+                    number(ui, "Ruido de color", &mut s.noise_bands, 0.0, 1.0);
+                    tint(ui, &mut s, "#FFFFFF");
+                    ui.small("El grano real se ve en la vista previa nativa; el lienzo muestra una aproximación.");
+                } else {
+                    number(ui, "Densidad", &mut s.noise_density, 0.05, 1.0);
+                    number(ui, "Escala del grano", &mut s.noise_scale, 0.25, 4.0);
+                    number(ui, "Velocidad del ruido", &mut s.noise_speed, 0.0, 60.0);
+                    number(ui, "Bandas TV", &mut s.noise_bands, 0.0, 1.0);
+                    tint(ui, &mut s, "#FFFFFF");
+                    ui.checkbox(&mut s.color2_enabled, "Segundo color");
+                    if s.color2_enabled { color(ui, "Color secundario", &mut s.color2); choice(ui, "Mezcla de colores", &mut s.noise_blend, BLENDS); }
+                }
                 integer(ui, "Semilla", &mut s.seed, 0, 1_000_000);
             }
             Property::Vignette => { number(ui, "Suavidad del borde", &mut s.vignette_softness, 0.1, 1.0); tint(ui, &mut s, "#000000"); }
@@ -223,7 +233,7 @@ pub(super) fn editable(name: &str) -> Option<KeyframeClip> {
         _ => None
     };
     if let Some((target,color))=color {
-        if parse_color(&color).is_none() {return None;}
+        parse_color(&color)?;
         let mut clip=KeyframeClip::new(target);clip.keys.truncate(1);clip.keys[0].color=color;clip.hold=true;return Some(clip);
     }
     let (property, value, duration, repeat) = match parse_event_string(name) {

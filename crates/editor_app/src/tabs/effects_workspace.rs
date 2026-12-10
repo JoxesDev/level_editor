@@ -174,6 +174,7 @@ enum CatalogEffect {
     Property(Property),
     ParticleStyle(u8),
     TexturedBurst(&'static str),
+    FilmGrain,
     CameraMotion(Property, &'static [(f32, f32)]),
     Event(&'static str),
 }
@@ -222,6 +223,7 @@ const CATALOG: &[CatalogGroup] = &[
             ("Flash", CatalogEffect::Event("bg.flash")),
             ("Viñeta", CatalogEffect::Property(Property::Vignette)),
             ("Ruido", CatalogEffect::Property(Property::Noise)),
+            ("Grano de película", CatalogEffect::FilmGrain),
             ("Blackout", CatalogEffect::Property(Property::Blackout)),
             ("Desenfoque", CatalogEffect::Property(Property::Blur)),
             ("Desenfoque por píxel", CatalogEffect::Property(Property::Pixelate)),
@@ -327,7 +329,14 @@ fn set_keyframes(clip: &mut KeyframeClip, enabled: bool, local_time: f32) {
 }
 
 pub(super) fn catalog(ui: &mut Ui, state: &mut AppState) {
-    ui.heading("Efectos");
+    ui.horizontal(|ui| {
+        ui.heading("Efectos");
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui.button("Generador y paleta...").clicked() {
+                effects_tools::open(ui.ctx());
+            }
+        });
+    });
     ui.label(
         egui::RichText::new("Añadir en el cursor")
             .small()
@@ -417,6 +426,16 @@ pub(super) fn catalog(ui: &mut Ui, state: &mut AppState) {
                                     });
                                     clip.event_name()
                                 }
+                                CatalogEffect::FilmGrain => {
+                                    let mut clip = fixed_effect(state, Property::Noise);
+                                    clip.settings = Some(editor_core::effect_settings::EffectSettings {
+                                        noise_mode: "film".into(),
+                                        noise_scale: 1.0,
+                                        noise_bands: 0.0,
+                                        ..Default::default()
+                                    });
+                                    clip.event_name()
+                                }
                                 CatalogEffect::ParticleStyle(style) => {
                                     let mut clip = fixed_effect(state, Property::ParticlesStyle);
                                     clip.keys[0].value = style as f32;
@@ -426,15 +445,16 @@ pub(super) fn catalog(ui: &mut Ui, state: &mut AppState) {
                             };
                             super::add_event(state, tick, &code);
                             if stop_name(&code).is_some() {
-                                let event = state
+                                if let Some(event) = state
                                     .document
                                     .events
                                     .iter()
                                     .find(|e| state.selected_events.contains(&e.id))
-                                    .unwrap()
-                                    .clone();
-                                let s = span(state, &event);
-                                edit_span(state, &s, s.start, Some(4.0), &code);
+                                    .cloned()
+                                {
+                                    let s = span(state, &event);
+                                    edit_span(state, &s, s.start, Some(4.0), &code);
+                                }
                             }
                         }
                     }
@@ -449,12 +469,6 @@ pub(super) fn catalog(ui: &mut Ui, state: &mut AppState) {
             );
         }
         ui.add_space(12.0);
-        ui.menu_button("Más herramientas", |ui| {
-            if ui.button("Generador y catálogo completo...").clicked() {
-                effects_tools::open(ui.ctx());
-                ui.close_menu();
-            }
-        });
         ui.collapsing("Imagen del fondo", |ui| {
             crate::background::render_live_picker(ui, state)
         });
@@ -831,21 +845,22 @@ pub(super) fn inspector(ui: &mut Ui, state: &mut AppState) {
     }
     ui.horizontal(|ui| {
         if ui.button("Duplicar").clicked() {
-            let tick = state
-                .timing
-                .seconds_to_tick(s.start + s.duration.unwrap_or(0.5));
-            let duplicate = ChartEvent::new(tick, event.event_name.clone());
+            let dur = draft.duration.or(s.duration).unwrap_or(0.5);
+            let tick = state.timing.seconds_to_tick(draft.start + dur);
+            let duplicate = ChartEvent::new(tick, draft.name.clone());
             let id = duplicate.id;
+            let track_id = state.event_track_assignments.get(&event.id).copied();
             let mut added = vec![duplicate];
-            if let Some(stop) = &s.stop {
-                added.push(ChartEvent::new(
-                    stop.tick + tick - event.tick,
-                    stop.event_name.clone(),
-                ));
+            if let Some(stop_code) = stop_name(&draft.name) {
+                let end_tick = state.timing.seconds_to_tick(draft.start + dur * 2.0);
+                added.push(ChartEvent::new(end_tick.max(tick + 1), stop_code));
             }
             state
                 .history
                 .execute(Command::AddEvents { events: added }, &mut state.document);
+            if let Some(tid) = track_id {
+                state.event_track_assignments.insert(id, tid);
+            }
             state.selected_events.clear();
             state.selected_events.insert(id);
         }
@@ -1003,7 +1018,7 @@ fn curve_editor(ui: &mut Ui, clip: &KeyframeClip, selected: &mut usize) {
     let range = clip.target.range();
     let point = |key: &editor_core::keyframes::Keyframe| {
         Pos2::new(
-            inner.left() + key.time / clip.duration * inner.width(),
+            inner.left() + key.time / clip.duration.max(0.001) * inner.width(),
             if clip.target.is_color() {
                 inner.center().y
             } else {
@@ -1032,7 +1047,7 @@ fn curve_editor(ui: &mut Ui, clip: &KeyframeClip, selected: &mut usize) {
     for (i, key) in clip.keys.iter().enumerate() {
         let pos = point(key);
         let color = if clip.target.is_color() {
-            let c = parse_color(&key.color).unwrap();
+            let c = parse_color(&key.color).unwrap_or([255, 255, 255]);
             Color32::from_rgb(c[0], c[1], c[2])
         } else if *selected == i {
             COLOR_ACCENT_TEAL
@@ -1133,36 +1148,28 @@ pub(super) fn timeline(ui: &mut Ui, state: &mut AppState) {
     let width = ui.available_width().max(1.0);
     let header = (width * 0.17).clamp(85.0, 155.0);
     let content_width = (width - header - ui.spacing().scroll.allocated_width()).max(1.0);
+    let pps = state.pixels_per_second;
+    let visible = content_width / pps;
+    let max_view = (level_end(state) + 4.0 - visible).max(0.0).max(view);
     ui.horizontal_wrapped(|ui| {
         ui.strong("Línea de tiempo");
-        ui.label(
-            egui::RichText::new("Mover: centro · Duración: bordes · Alt: libre · Esc: cancelar")
-                .small()
-                .color(COLOR_TEXT_MUTED),
+        ui.label(egui::RichText::new("?").color(COLOR_TEXT_MUTED)).on_hover_text(
+            "Arrastra el centro de un bloque para moverlo y sus bordes para cambiar la duración. Alt: sin ajustar a la cuadrícula. Esc: cancelar.",
         );
         if ui.button("Ver cursor").clicked() {
             view = (state.audio.playhead_seconds - content_width / state.pixels_per_second * 0.5)
                 .max(0.0);
         }
-        ui.add(
-            egui::Slider::new(&mut state.pixels_per_second, 2.0..=500.0)
-                .logarithmic(true)
-                .show_value(false)
-                .text("Zoom"),
-        );
         if ui.button("Ajustar").clicked() {
             state.pixels_per_second = (content_width / level_end(state)).clamp(2.0, 500.0);
             view = 0.0;
         }
+        ui.add(
+            egui::Slider::new(&mut view, 0.0..=max_view.max(0.01))
+                .show_value(false)
+                .text("Desplazamiento"),
+        );
     });
-    let pps = state.pixels_per_second;
-    let visible = content_width / pps;
-    let max_view = (level_end(state) + 4.0 - visible).max(0.0).max(view);
-    ui.add(
-        egui::Slider::new(&mut view, 0.0..=max_view.max(0.01))
-            .show_value(false)
-            .text("Desplazamiento"),
-    );
     let mut event_spans: Vec<_> = state
         .document
         .events
@@ -1174,7 +1181,8 @@ pub(super) fn timeline(ui: &mut Ui, state: &mut AppState) {
         .iter()
         .filter_map(|s| s.stop.as_ref().map(|e| e.id))
         .collect();
-    let mut rows: Vec<(String, Vec<(Span, usize)>, Vec<f32>)> = Vec::new();
+    type TimelineRows = Vec<(String, Vec<(Span, usize)>, Vec<f32>)>;
+    let mut rows: TimelineRows = Vec::new();
     for s in event_spans
         .into_iter()
         .filter(|s| !stops.contains(&s.event.id))

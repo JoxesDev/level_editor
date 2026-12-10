@@ -6,7 +6,7 @@ use editor_lyrics::edit::{
     line_end, merge_next_line, merge_next_word, move_line, rebuild_line_text, set_line_end,
     split_line, split_word, LyricsTrack,
 };
-use editor_lyrics::import::{import_lyrics, import_yaml_lyrics, SyncMode};
+use editor_lyrics::import::{import_or_plain_lyrics, import_yaml_lyrics, SyncMode};
 use editor_lyrics::transcription::{transcribe_file, TranscriptionOptions};
 use editor_lyrics::{distribute_words_across_line, export_enhanced_lrc, export_lrc, export_yrc};
 use egui::{vec2, Align2, Color32, Pos2, Rect, Stroke, Ui};
@@ -38,7 +38,6 @@ struct LyricsUi {
     track: LyricsTrack,
     raw: String,
     mode: SyncMode,
-    auto_import: bool,
     append: bool,
     zoom: f32,
     scroll: f32,
@@ -46,7 +45,9 @@ struct LyricsUi {
     offset: f32,
     split_character: usize,
     drag: Option<TimelineDrag>,
+    pending_before: Option<LyricsDocument>,
     show_bulk_editor: bool,
+    confirm_clear: bool,
     native_preview_attempted: bool,
     native_preview_focus: bool,
     native_preview_height_percent: u8,
@@ -66,7 +67,6 @@ impl Default for LyricsUi {
             track: LyricsTrack::Main,
             raw: String::new(),
             mode: SyncMode::Words,
-            auto_import: true,
             append: false,
             zoom: 110.0,
             scroll: 0.0,
@@ -74,7 +74,9 @@ impl Default for LyricsUi {
             offset: 0.0,
             split_character: 1,
             drag: None,
+            pending_before: None,
             show_bulk_editor: false,
+            confirm_clear: false,
             native_preview_attempted: false,
             native_preview_focus: true,
             native_preview_height_percent: 43,
@@ -98,6 +100,9 @@ pub fn render_tab_lyrics(ui: &mut Ui, state: &mut AppState) {
     if editor.document != Some(state.document.id) {
         editor.document = Some(state.document.id);
         editor.drag = None;
+        editor.pending_before = None;
+        editor.show_bulk_editor = false;
+        editor.confirm_clear = false;
         editor.ai_audio = preferred_transcription_audio(state).0;
     }
     poll_transcription(&mut editor);
@@ -141,7 +146,7 @@ pub fn render_tab_lyrics(ui: &mut Ui, state: &mut AppState) {
             .layout(egui::Layout::top_down(egui::Align::Min)),
     );
     detail.set_clip_rect(ui.clip_rect().intersect(editor_rect));
-    detail.heading("Editor de Palabras (Karaoke por Sílaba)");
+    detail.heading("Sílabas");
     render_native_lyrics_preview(&mut detail, state, &mut lyrics, &mut editor);
     let detail_scroll_height = detail.available_height().max(0.0);
     egui::ScrollArea::vertical()
@@ -152,50 +157,6 @@ pub fn render_tab_lyrics(ui: &mut Ui, state: &mut AppState) {
             render_detail(ui, state, &mut lyrics, &mut editor)
         });
 
-    if editor.drag.is_none() && lyrics != state.document.lyrics {
-        let selected_word = state
-            .selected_lyrics_line
-            .and_then(|line| editor.track.lines(&lyrics).get(line))
-            .and_then(|line| {
-                state
-                    .selected_lyrics_word
-                    .and_then(|word| line.words.get(word))
-            })
-            .cloned();
-        for line in editor.track.lines_mut(&mut lyrics) {
-            line.words.sort_by(|a, b| a.time.total_cmp(&b.time));
-        }
-        let selected = state
-            .selected_lyrics_line
-            .and_then(|index| editor.track.lines(&lyrics).get(index))
-            .cloned();
-        editor
-            .track
-            .lines_mut(&mut lyrics)
-            .sort_by(|a, b| a.time.total_cmp(&b.time));
-        state.selected_lyrics_line = selected.and_then(|line| {
-            editor
-                .track
-                .lines(&lyrics)
-                .iter()
-                .position(|candidate| *candidate == line)
-        });
-        state.selected_lyrics_word = state.selected_lyrics_line.and_then(|line| {
-            selected_word.and_then(|word| {
-                editor.track.lines(&lyrics)[line]
-                    .words
-                    .iter()
-                    .position(|candidate| *candidate == word)
-            })
-        });
-        state.history.execute(
-            Command::SetLyrics {
-                old_lyrics: state.document.lyrics.clone(),
-                new_lyrics: lyrics.clone(),
-            },
-            &mut state.document,
-        );
-    }
     if editor.show_bulk_editor {
         let mut open = true;
         egui::Window::new("📝 Edición Masiva de Letras (Texto Completo / LRC)")
@@ -205,15 +166,21 @@ pub fn render_tab_lyrics(ui: &mut Ui, state: &mut AppState) {
             .resizable(true)
             .default_size(vec2(600.0, 480.0))
             .show(ui.ctx(), |ui| {
-                ui.label(egui::RichText::new("Puedes editar todo el LRC o pegar las letras con marcas [mm:ss.xx] o texto plano:").color(COLOR_TEXT_MUTED));
+                ui.label(egui::RichText::new("Edita el LRC completo, pega YRC/JSON/YAML o escribe texto plano (una línea por frase):").color(COLOR_TEXT_MUTED));
+                ui.horizontal_wrapped(|ui| {
+                    ui.selectable_value(&mut editor.mode, SyncMode::Words, "Por palabras");
+                    ui.selectable_value(&mut editor.mode, SyncMode::Phrases, "Por frase");
+                    ui.separator();
+                    ui.checkbox(&mut editor.append, "Añadir a la pista actual");
+                });
                 egui::ScrollArea::vertical()
-                    .max_height(340.0)
+                    .max_height(320.0)
                     .show(ui, |ui| {
                         ui.add(
                             egui::TextEdit::multiline(&mut editor.raw)
                                 .desired_width(ui.available_width())
-                                .desired_rows(18)
-                                .font(egui::TextStyle::Monospace)
+                                .desired_rows(16)
+                                .font(egui::TextStyle::Monospace),
                         );
                     });
                 ui.separator();
@@ -229,6 +196,67 @@ pub fn render_tab_lyrics(ui: &mut Ui, state: &mut AppState) {
             });
         if !open {
             editor.show_bulk_editor = false;
+        }
+    }
+
+    let pointer_down = ui.ctx().input(|i| i.pointer.primary_down());
+    let dirty = lyrics != state.document.lyrics;
+    if editor.drag.is_none() && (dirty || editor.pending_before.is_some()) {
+        if pointer_down {
+            if editor.pending_before.is_none() && dirty {
+                editor.pending_before = Some(state.document.lyrics.clone());
+            }
+            state.document.lyrics = lyrics.clone();
+        } else {
+            let before = editor
+                .pending_before
+                .take()
+                .unwrap_or_else(|| state.document.lyrics.clone());
+            if lyrics != before {
+                let selected_word = state
+                    .selected_lyrics_line
+                    .and_then(|line| editor.track.lines(&lyrics).get(line))
+                    .and_then(|line| {
+                        state
+                            .selected_lyrics_word
+                            .and_then(|word| line.words.get(word))
+                    })
+                    .cloned();
+                for line in editor.track.lines_mut(&mut lyrics) {
+                    line.words.sort_by(|a, b| a.time.total_cmp(&b.time));
+                }
+                let selected = state
+                    .selected_lyrics_line
+                    .and_then(|index| editor.track.lines(&lyrics).get(index))
+                    .cloned();
+                editor
+                    .track
+                    .lines_mut(&mut lyrics)
+                    .sort_by(|a, b| a.time.total_cmp(&b.time));
+                state.selected_lyrics_line = selected.and_then(|line| {
+                    editor
+                        .track
+                        .lines(&lyrics)
+                        .iter()
+                        .position(|candidate| *candidate == line)
+                });
+                state.selected_lyrics_word = state.selected_lyrics_line.and_then(|line| {
+                    selected_word.and_then(|word| {
+                        editor.track.lines(&lyrics)[line]
+                            .words
+                            .iter()
+                            .position(|candidate| *candidate == word)
+                    })
+                });
+                state.document.lyrics = before.clone();
+                state.history.execute(
+                    Command::SetLyrics {
+                        old_lyrics: Box::new(before),
+                        new_lyrics: Box::new(lyrics.clone()),
+                    },
+                    &mut state.document,
+                );
+            }
         }
     }
 
@@ -288,7 +316,7 @@ fn render_sidebar(
     lyrics: &mut LyricsDocument,
     editor: &mut LyricsUi,
 ) {
-    ui.heading("Líneas de Letra");
+    ui.heading("Letras");
     ui.collapsing("Fuente de letras y HUD", |ui| {
         crate::font_settings::render_live_picker(ui, state);
     });
@@ -297,9 +325,6 @@ fn render_sidebar(
     if state.document.is_megalovania() {
         render_sans_dialogue(ui, &mut lyrics.sans_dialogue);
     }
-    ui.label(
-        egui::RichText::new("Frases, palabras y sílabas sincronizadas.").color(COLOR_TEXT_MUTED),
-    );
     let old_track = editor.track;
     egui::ComboBox::from_id_salt("lyrics_track")
         .selected_text(editor.track.label())
@@ -328,71 +353,72 @@ fn render_sidebar(
             state.selected_lyrics_line = Some(lines.len() - 1);
             state.selected_lyrics_word = None;
         }
-        if ui.button("📝 Editar Letra Completa (LRC / Masivo)").clicked() {
-            // Cargar el texto LRC completo actual en el buffer raw
-            let mut full_lrc = String::new();
-            for line in editor.track.lines(lyrics) {
-                let mins = (line.time / 60.0).floor() as u32;
-                let secs = line.time % 60.0;
-                full_lrc.push_str(&format!("[{:02}:{:05.2}]{}\n", mins, secs, line.text));
-            }
-            editor.raw = full_lrc;
+        if ui.button("📝 Editar / Pegar LRC…").clicked() {
+            editor.raw = export_enhanced_lrc(editor.track.lines(lyrics));
+            editor.append = false;
             editor.show_bulk_editor = true;
         }
-        if ui.button("Importar letra...").clicked() {
-            if let Some(path) = rfd::FileDialog::new()
-                .add_filter("Letras", &["lrc", "yrc", "json", "yaml", "yml", "txt"])
-                .pick_file()
+        ui.menu_button("Más…", |ui| {
+            if ui.button("Importar letra…").clicked() {
+                ui.close_menu();
+                if let Some(path) = rfd::FileDialog::new()
+                    .add_filter("Letras", &["lrc", "yrc", "json", "yaml", "yml", "txt"])
+                    .pick_file()
+                {
+                    let yaml = path.extension().is_some_and(|extension| {
+                        extension.eq_ignore_ascii_case("yaml") || extension.eq_ignore_ascii_case("yml")
+                    });
+                    match std::fs::read_to_string(path) {
+                        Ok(content) => {
+                            editor.raw = content;
+                            import_into_track(state, lyrics, editor, yaml);
+                        }
+                        Err(error) => {
+                            state.set_status(format!("No se pudo leer la letra: {error}"), COLOR_ERROR)
+                        }
+                    }
+                }
+            }
+            ui.menu_button("Exportar letra", |ui| {
+                for (label, format) in [
+                    ("LRC por línea", 0),
+                    ("LRC por palabra", 1),
+                    ("YRC por palabra", 2),
+                    ("JSON con todas las pistas", 3),
+                ] {
+                    if ui.button(label).clicked() {
+                        export_file(state, lyrics, editor.track, format);
+                        ui.close_menu();
+                    }
+                }
+            });
+            ui.separator();
+            if ui
+                .add_enabled(
+                    !editor.track.lines(lyrics).is_empty(),
+                    egui::Button::new(egui::RichText::new("Vaciar pista…").color(COLOR_ERROR)),
+                )
+                .clicked()
             {
-                let yaml = path.extension().is_some_and(|extension| {
-                    extension.eq_ignore_ascii_case("yaml") || extension.eq_ignore_ascii_case("yml")
-                });
-                match std::fs::read_to_string(path) {
-                    Ok(content) => {
-                        editor.raw = content;
-                        import_into_track(state, lyrics, editor, yaml);
-                    }
-                    Err(error) => {
-                        state.set_status(format!("No se pudo leer la letra: {error}"), COLOR_ERROR)
-                    }
-                }
-            }
-        }
-        ui.menu_button("Exportar letra", |ui| {
-            for (label, format) in [
-                ("LRC por línea", 0),
-                ("LRC por palabra", 1),
-                ("YRC por palabra", 2),
-                ("JSON con todas las pistas", 3),
-            ] {
-                if ui.button(label).clicked() {
-                    export_file(state, lyrics, editor.track, format);
-                    ui.close_menu();
-                }
+                editor.confirm_clear = true;
+                ui.close_menu();
             }
         });
-        if ui.button("Limpiar pista").clicked() {
-            editor.track.lines_mut(lyrics).clear();
-            state.selected_lyrics_line = None;
-            state.selected_lyrics_word = None;
-            state.set_status("Pista de letras vaciada. Puedes deshacer.", COLOR_WARNING);
+        if editor.confirm_clear {
+            if ui
+                .button(egui::RichText::new("Confirmar vaciar").color(COLOR_ERROR))
+                .clicked()
+            {
+                editor.track.lines_mut(lyrics).clear();
+                state.selected_lyrics_line = None;
+                state.selected_lyrics_word = None;
+                editor.confirm_clear = false;
+                state.set_status("Pista de letras vaciada. Puedes deshacer.", COLOR_WARNING);
+            }
+            if ui.button("Cancelar").clicked() {
+                editor.confirm_clear = false;
+            }
         }
-    });
-    ui.collapsing("Pegar LRC / YRC / JSON / YAML", |ui| {
-        ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut editor.mode, SyncMode::Words, "Por palabras");
-            ui.selectable_value(&mut editor.mode, SyncMode::Phrases, "Por frase");
-        });
-        ui.checkbox(&mut editor.auto_import, "Sincronizar al pegar");
-        ui.checkbox(&mut editor.append, "Añadir a la pista actual");
-        let response = ui.add(egui::TextEdit::multiline(&mut editor.raw)
-            .desired_width(ui.available_width()).desired_rows(4)
-            .hint_text("[00:01.50]Letra\n[1500,800](1500,400,0)Hola (1900,400,0)mundo"));
-        let pasted = ui.input(|input| input.events.iter().any(|event| matches!(event, egui::Event::Paste(_))));
-        if (editor.auto_import && pasted && response.changed()) || ui.button("Sincronizar al timeline").clicked() {
-            import_into_track(state, lyrics, editor, false);
-        }
-        ui.small("LRC sin marcas de palabra usa tiempos estimados; YRC y LRC mejorado conservan los tiempos exactos.");
     });
     ui.collapsing("Desplazar pista", |ui| {
         ui.horizontal_wrapped(|ui| {
@@ -480,7 +506,7 @@ fn import_into_track(state: &mut AppState, lyrics: &mut LyricsDocument, editor: 
     let imported = if yaml {
         import_yaml_lyrics(&editor.raw, editor.mode)
     } else {
-        import_lyrics(&editor.raw, editor.mode)
+        import_or_plain_lyrics(&editor.raw, editor.mode, state.audio.playhead_seconds.max(0.0))
     };
     match imported {
         Ok(imported) => {
@@ -545,7 +571,6 @@ fn render_detail(
     editor: &mut LyricsUi,
 ) {
     if editor.track != LyricsTrack::Main || !state.live_sync.is_running() {
-        ui.small("Guía de sincronización · las animaciones completas se muestran en Unity");
         render_karaoke(ui, editor.track.lines(lyrics), state.audio.playhead_seconds);
     }
     if let Some((index, line)) = state.selected_lyrics_line.and_then(|index| {
@@ -556,12 +581,6 @@ fn render_detail(
             if ui.button("▶ Repetir frase").clicked() {
                 state.audio.seek(line.time);
                 state.audio.play();
-            }
-            if ui.button("Inicio de frase").clicked() { state.audio.seek(line.time); }
-            let end = line_end(line).max(line.time + 0.01) + 0.6;
-            let mut cursor = state.audio.playhead_seconds;
-            if ui.add(egui::Slider::new(&mut cursor, line.time..=end).text("Vista de frase").suffix(" s")).changed() {
-                state.audio.seek(cursor);
             }
             copy_layout = ui
                 .add_enabled(
@@ -590,15 +609,6 @@ fn render_detail(
         }
     }
     ui.horizontal_wrapped(|ui| {
-        if ui.button("+ Frase inicio").clicked() {
-            let time = state.audio.playhead_seconds;
-            let mut line = LyricsLine::new(time, "Nueva frase");
-            set_line_end(&mut line, time + 2.0);
-            let lines = editor.track.lines_mut(lyrics);
-            lines.push(line);
-            state.selected_lyrics_line = Some(lines.len() - 1);
-            state.selected_lyrics_word = None;
-        }
         let has_line = state
             .selected_lyrics_line
             .is_some_and(|index| index < editor.track.lines(lyrics).len());
@@ -629,15 +639,14 @@ fn render_detail(
             state.selected_lyrics_word = None;
         }
         ui.checkbox(&mut editor.follow, "Seguir reproducción");
-    });
-    ui.horizontal_wrapped(|ui| {
-        ui.label("Zoom voces:");
+        ui.separator();
+        ui.label(egui::RichText::new("Zoom").color(COLOR_TEXT_MUTED));
         ui.add(
             egui::Slider::new(&mut editor.zoom, 15.0..=700.0)
                 .logarithmic(true)
                 .suffix(" px/s"),
         );
-        ui.label("Inicio:");
+        ui.label(egui::RichText::new("Inicio").color(COLOR_TEXT_MUTED));
         ui.add(
             egui::DragValue::new(&mut editor.scroll)
                 .speed(0.1)
@@ -647,10 +656,11 @@ fn render_detail(
         if ui.button("Ir al cursor").clicked() {
             editor.scroll = (state.audio.playhead_seconds - 1.0).max(0.0);
         }
+        ui.label(egui::RichText::new("?").color(COLOR_TEXT_MUTED)).on_hover_text(
+            "Arrastra una frase para moverla; arrastra el borde derecho para su duración. Doble clic en una sílaba para editarla. Rueda: desplazar; Ctrl + rueda: zoom.",
+        );
     });
-    ui.label(egui::RichText::new("Segmentos por Palabra / Sílaba:").strong());
     render_timeline(ui, state, lyrics, editor);
-    ui.small("Arrastra una frase para moverla; arrastra el borde derecho para su duración. Doble clic en una sílaba para editarla. Rueda: desplazar; Ctrl + rueda: zoom.");
     ui.separator();
     render_line_inspector(ui, state, lyrics, editor);
     if !ui.ctx().wants_keyboard_input() && ui.input(|input| input.key_pressed(egui::Key::Delete)) {
@@ -694,9 +704,6 @@ fn render_native_lyrics_preview(
                 }
             }
             ui.horizontal_wrapped(|ui| {
-                if !state.live_sync.is_running() && ui.button("Iniciar vista real").clicked() {
-                    if let Err(error) = state.live_sync.start() { state.live_sync.last_error = Some(error); }
-                }
                 ui.add(
                     egui::Slider::new(&mut editor.native_preview_height_percent, 25..=65)
                         .suffix(" %")
@@ -1723,6 +1730,113 @@ fn copy_repeated_phrase_layout(lines: &mut [LyricsLine], source_index: usize) ->
     (updated, different_segments)
 }
 
+fn poll_transcription(editor: &mut LyricsUi) {
+    let result = editor
+        .ai_job
+        .as_ref()
+        .and_then(|job| job.lock().ok().and_then(|mut value| value.take()));
+    if let Some(result) = result {
+        editor.ai_result = Some(result);
+        editor.ai_job = None;
+    }
+}
+
+fn preferred_transcription_audio(state: &AppState) -> (Option<PathBuf>, bool) {
+    if let Some(path) = state
+        .audio
+        .stems
+        .iter()
+        .find(|stem| stem.id == "vocals")
+        .and_then(|stem| stem.path.clone())
+    {
+        (Some(path), true)
+    } else {
+        (state.loaded_audio_path.clone(), false)
+    }
+}
+
+fn render_transcription(
+    ui: &mut Ui,
+    state: &mut AppState,
+    lyrics: &mut LyricsDocument,
+    editor: &mut LyricsUi,
+) {
+    ui.collapsing("Transcribir audio con IA (Deepgram)", |ui| {
+        ui.label("Envía el archivo elegido a tu cuenta de Deepgram y recupera palabras con sus tiempos. Requiere una clave API propia y puede consumir saldo del proveedor.");
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Clave API:");
+            ui.add(egui::TextEdit::singleline(&mut editor.ai_key).password(true).desired_width(240.0));
+            ui.label("Modelo:");
+            ui.add(egui::TextEdit::singleline(&mut editor.ai_model).desired_width(90.0));
+            ui.label("Idioma:");
+            ui.add(egui::TextEdit::singleline(&mut editor.ai_language).desired_width(60.0).hint_text("es / auto"));
+        });
+        ui.small("La clave sólo se conserva durante esta sesión. También puedes usar MUSICGAME_DEEPGRAM_API_KEY. Idioma vacío o auto: detectar idioma.");
+        ui.horizontal_wrapped(|ui| {
+            if ui.add_enabled(editor.ai_job.is_none(), egui::Button::new("Elegir audio o voz")).clicked() {
+                editor.ai_audio = rfd::FileDialog::new().add_filter("Audio", &["wav", "ogg", "mp3", "flac", "m4a", "aac"]).pick_file();
+            }
+            let (preferred, is_vocals) = preferred_transcription_audio(state);
+            let label = if is_vocals { "Usar voces de la canción" } else { "Usar audio de la canción" };
+            if ui.add_enabled(editor.ai_job.is_none() && preferred.is_some(), egui::Button::new(label)).clicked() {
+                editor.ai_audio = preferred;
+                if !is_vocals {
+                    state.set_status("No hay una pista de voces separada; se usará la mezcla de la canción.", COLOR_WARNING);
+                }
+            }
+        });
+        if !preferred_transcription_audio(state).1 && editor.ai_audio == state.loaded_audio_path && editor.ai_audio.is_some() {
+            ui.small("No hay un stem de voces: se seleccionó la mezcla completa. Puedes elegir un archivo de voz separado.");
+        }
+        if let Some(path) = &editor.ai_audio { ui.label(path.display().to_string()); }
+        if ui.add_enabled(editor.ai_job.is_none() && editor.ai_audio.is_some() && !editor.ai_key.trim().is_empty(),
+            egui::Button::new("Enviar audio y transcribir")).clicked() {
+            let job: TranscriptionJob = Arc::new(Mutex::new(None));
+            let output = job.clone();
+            let path = editor.ai_audio.clone().unwrap();
+            let options = TranscriptionOptions { api_key: editor.ai_key.clone(), model: editor.ai_model.clone(), language: editor.ai_language.clone() };
+            let context = ui.ctx().clone();
+            std::thread::spawn(move || {
+                let result = transcribe_file(&path, options);
+                if let Ok(mut slot) = output.lock() { *slot = Some(result); }
+                context.request_repaint();
+            });
+            editor.ai_job = Some(job);
+            editor.ai_result = None;
+            editor.ai_document = Some(state.document.id);
+        }
+        if editor.ai_job.is_some() {
+            ui.horizontal(|ui| { ui.spinner(); ui.label("Transcribiendo… puedes seguir editando."); });
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+        }
+        if let Some(result) = editor.ai_result.clone() {
+            match result {
+                Ok(lines) => {
+                    let word_count: usize = lines.iter().map(|line| line.words.len()).sum();
+                    ui.label(format!("Resultado: {} frases y {word_count} palabras. {}", lines.len(), lines.first().map(|l| l.text.as_str()).unwrap_or_default()));
+                    let same_document = editor.ai_document == Some(state.document.id);
+                    if !same_document { ui.colored_label(COLOR_WARNING, "El resultado pertenece a otra canción. Vuelve a abrirla para aplicarlo."); }
+                    ui.horizontal_wrapped(|ui| {
+                        for (label, append) in [("Reemplazar pista con resultado", false), ("Añadir resultado a pista", true)] {
+                            if ui.add_enabled(same_document, egui::Button::new(label)).clicked() {
+                                let target = editor.track.lines_mut(lyrics);
+                                if !append { target.clear(); }
+                                target.extend(lines.clone());
+                                target.sort_by(|a, b| a.time.total_cmp(&b.time));
+                                state.selected_lyrics_line = None;
+                                state.selected_lyrics_word = None;
+                                editor.ai_result = None;
+                                state.set_status("Transcripción aplicada; puedes ajustar cada palabra y deshacer.", COLOR_SUCCESS);
+                            }
+                        }
+                    });
+                }
+                Err(error) => { ui.colored_label(COLOR_ERROR, error); }
+            }
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2215,111 +2329,26 @@ mod tests {
         app.state.undo();
         assert!(app.state.document.lyrics.main.is_empty());
     }
-}
 
-fn poll_transcription(editor: &mut LyricsUi) {
-    let result = editor
-        .ai_job
-        .as_ref()
-        .and_then(|job| job.lock().ok().and_then(|mut value| value.take()));
-    if let Some(result) = result {
-        editor.ai_result = Some(result);
-        editor.ai_job = None;
-    }
-}
-
-fn preferred_transcription_audio(state: &AppState) -> (Option<PathBuf>, bool) {
-    if let Some(path) = state
-        .audio
-        .stems
-        .iter()
-        .find(|stem| stem.id == "vocals")
-        .and_then(|stem| stem.path.clone())
-    {
-        (Some(path), true)
-    } else {
-        (state.loaded_audio_path.clone(), false)
-    }
-}
-
-fn render_transcription(
-    ui: &mut Ui,
-    state: &mut AppState,
-    lyrics: &mut LyricsDocument,
-    editor: &mut LyricsUi,
-) {
-    ui.collapsing("Transcribir audio con IA (Deepgram)", |ui| {
-        ui.label("Envía el archivo elegido a tu cuenta de Deepgram y recupera palabras con sus tiempos. Requiere una clave API propia y puede consumir saldo del proveedor.");
-        ui.horizontal_wrapped(|ui| {
-            ui.label("Clave API:");
-            ui.add(egui::TextEdit::singleline(&mut editor.ai_key).password(true).desired_width(240.0));
-            ui.label("Modelo:");
-            ui.add(egui::TextEdit::singleline(&mut editor.ai_model).desired_width(90.0));
-            ui.label("Idioma:");
-            ui.add(egui::TextEdit::singleline(&mut editor.ai_language).desired_width(60.0).hint_text("es / auto"));
+    #[test]
+    fn bulk_editor_applies_plain_text_and_lrc_with_single_undo() {
+        let mut app = Harness::new();
+        app.state.audio.playhead_seconds = 1.5;
+        let open_btn = app.button("📝 Editar / Pegar LRC…");
+        app.click(open_btn);
+        let ui_id = egui::Id::new("native_lyrics_editor_state");
+        app.context.data_mut(|d| {
+            let mut ui = d.get_temp::<LyricsUi>(ui_id).unwrap();
+            ui.raw = "Primera linea\nSegunda linea".into();
+            d.insert_temp(ui_id, ui);
         });
-        ui.small("La clave sólo se conserva durante esta sesión. También puedes usar MUSICGAME_DEEPGRAM_API_KEY. Idioma vacío o auto: detectar idioma.");
-        ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(editor.ai_job.is_none(), egui::Button::new("Elegir audio o voz")).clicked() {
-                editor.ai_audio = rfd::FileDialog::new().add_filter("Audio", &["wav", "ogg", "mp3", "flac", "m4a", "aac"]).pick_file();
-            }
-            let (preferred, is_vocals) = preferred_transcription_audio(state);
-            let label = if is_vocals { "Usar voces de la canción" } else { "Usar audio de la canción" };
-            if ui.add_enabled(editor.ai_job.is_none() && preferred.is_some(), egui::Button::new(label)).clicked() {
-                editor.ai_audio = preferred;
-                if !is_vocals {
-                    state.set_status("No hay una pista de voces separada; se usará la mezcla de la canción.", COLOR_WARNING);
-                }
-            }
-        });
-        if !preferred_transcription_audio(state).1 && editor.ai_audio == state.loaded_audio_path && editor.ai_audio.is_some() {
-            ui.small("No hay un stem de voces: se seleccionó la mezcla completa. Puedes elegir un archivo de voz separado.");
-        }
-        if let Some(path) = &editor.ai_audio { ui.label(path.display().to_string()); }
-        if ui.add_enabled(editor.ai_job.is_none() && editor.ai_audio.is_some() && !editor.ai_key.trim().is_empty(),
-            egui::Button::new("Enviar audio y transcribir")).clicked() {
-            let job: TranscriptionJob = Arc::new(Mutex::new(None));
-            let output = job.clone();
-            let path = editor.ai_audio.clone().unwrap();
-            let options = TranscriptionOptions { api_key: editor.ai_key.clone(), model: editor.ai_model.clone(), language: editor.ai_language.clone() };
-            let context = ui.ctx().clone();
-            std::thread::spawn(move || {
-                let result = transcribe_file(&path, options);
-                if let Ok(mut slot) = output.lock() { *slot = Some(result); }
-                context.request_repaint();
-            });
-            editor.ai_job = Some(job);
-            editor.ai_result = None;
-            editor.ai_document = Some(state.document.id);
-        }
-        if editor.ai_job.is_some() {
-            ui.horizontal(|ui| { ui.spinner(); ui.label("Transcribiendo… puedes seguir editando."); });
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
-        }
-        if let Some(result) = editor.ai_result.clone() {
-            match result {
-                Ok(lines) => {
-                    let word_count: usize = lines.iter().map(|line| line.words.len()).sum();
-                    ui.label(format!("Resultado: {} frases y {word_count} palabras. {}", lines.len(), lines.first().map(|l| l.text.as_str()).unwrap_or_default()));
-                    let same_document = editor.ai_document == Some(state.document.id);
-                    if !same_document { ui.colored_label(COLOR_WARNING, "El resultado pertenece a otra canción. Vuelve a abrirla para aplicarlo."); }
-                    ui.horizontal_wrapped(|ui| {
-                        for (label, append) in [("Reemplazar pista con resultado", false), ("Añadir resultado a pista", true)] {
-                            if ui.add_enabled(same_document, egui::Button::new(label)).clicked() {
-                                let target = editor.track.lines_mut(lyrics);
-                                if !append { target.clear(); }
-                                target.extend(lines.clone());
-                                target.sort_by(|a, b| a.time.total_cmp(&b.time));
-                                state.selected_lyrics_line = None;
-                                state.selected_lyrics_word = None;
-                                editor.ai_result = None;
-                                state.set_status("Transcripción aplicada; puedes ajustar cada palabra y deshacer.", COLOR_SUCCESS);
-                            }
-                        }
-                    });
-                }
-                Err(error) => { ui.colored_label(COLOR_ERROR, error); }
-            }
-        }
-    });
+        let apply_btn = app.button("💾 Aplicar y Sincronizar Todo");
+        app.click(apply_btn);
+        assert_eq!(app.state.document.lyrics.main.len(), 2);
+        assert_eq!(app.state.document.lyrics.main[0].text, "Primera linea");
+        assert!((app.state.document.lyrics.main[0].time - 1.5).abs() < 0.01);
+        assert_eq!(app.state.document.lyrics.main[1].text, "Segunda linea");
+        assert!(app.state.undo());
+        assert!(app.state.document.lyrics.main.is_empty());
+    }
 }

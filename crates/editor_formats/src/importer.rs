@@ -22,81 +22,7 @@ pub fn convert_beat_file_to_document(
     beat: BeatFile,
     song_cfg: Option<SongConfig>,
 ) -> ProjectDocument {
-    let mut doc = ProjectDocument::default();
-
-    // Config & metadata
-    doc.title = if !beat.config.title.is_empty() {
-        beat.config.title.clone()
-    } else if let Some(ref cfg) = song_cfg {
-        cfg.title.clone()
-    } else {
-        "Sin Título".to_string()
-    };
-
-    doc.artist = if !beat.config.artist.is_empty() {
-        beat.config.artist.clone()
-    } else if let Some(ref cfg) = song_cfg {
-        cfg.artist.clone()
-    } else {
-        "Artista Desconocido".to_string()
-    };
-
-    doc.audio_file = if !beat.config.audio_file.is_empty() {
-        beat.config.audio_file.clone()
-    } else if let Some(ref cfg) = song_cfg {
-        cfg.audio_file.clone()
-    } else {
-        "song.mp3".to_string()
-    };
-
-    doc.background_file = if let Some(background) = &beat.config.background_file {
-        background.clone()
-    } else if let Some(ref cfg) = song_cfg {
-        cfg.background_file.clone()
-    } else {
-        String::new()
-    };
-
-    doc.font_file = if let Some(font) = &beat.config.font_file {
-        font.clone()
-    } else if let Some(ref cfg) = song_cfg {
-        cfg.font_file.clone()
-    } else {
-        String::new()
-    };
-
-    // A missing/null field inherits the song's defaults, while an object with
-    // no widgets explicitly restores the game's native interface.
-    doc.ui_layout = beat.config.ui_layout.clone().or_else(|| {
-        song_cfg.as_ref().and_then(|config| config.ui_layout.clone())
-    });
-
-    doc.theme_color = if !beat.config.theme_color.is_empty() {
-        beat.config.theme_color.clone()
-    } else if let Some(ref cfg) = song_cfg {
-        cfg.theme_color.clone()
-    } else {
-        "#00d2ff".to_string()
-    };
-
-    doc.elements_color = if !beat.config.elements_color.is_empty() {
-        beat.config.elements_color.clone()
-    } else if let Some(ref cfg) = song_cfg {
-        cfg.elements_color.clone()
-    } else {
-        "#ffffff".to_string()
-    };
-
-    doc.resolution = if beat.metadata.resolution > 0 {
-        beat.metadata.resolution
-    } else {
-        192
-    };
-
-    doc.offset = beat.metadata.offset;
-
-    // BPM changes
-    doc.bpm_changes = beat
+    let bpm_changes = beat
         .bpm_changes
         .into_iter()
         .map(|b| BpmChange {
@@ -104,6 +30,71 @@ pub fn convert_beat_file_to_document(
             bpm: b.bpm,
         })
         .collect();
+
+    let mut doc = ProjectDocument {
+        title: if !beat.config.title.is_empty() {
+            beat.config.title.clone()
+        } else if let Some(ref cfg) = song_cfg {
+            cfg.title.clone()
+        } else {
+            "Sin Título".to_string()
+        },
+        artist: if !beat.config.artist.is_empty() {
+            beat.config.artist.clone()
+        } else if let Some(ref cfg) = song_cfg {
+            cfg.artist.clone()
+        } else {
+            "Artista Desconocido".to_string()
+        },
+        audio_file: if !beat.config.audio_file.is_empty() {
+            beat.config.audio_file.clone()
+        } else if let Some(ref cfg) = song_cfg {
+            cfg.audio_file.clone()
+        } else {
+            "song.mp3".to_string()
+        },
+        background_file: if let Some(background) = &beat.config.background_file {
+            background.clone()
+        } else if let Some(ref cfg) = song_cfg {
+            cfg.background_file.clone()
+        } else {
+            String::new()
+        },
+        font_file: if let Some(font) = &beat.config.font_file {
+            font.clone()
+        } else if let Some(ref cfg) = song_cfg {
+            cfg.font_file.clone()
+        } else {
+            String::new()
+        },
+        ui_layout: beat
+            .config
+            .ui_layout
+            .clone()
+            .or_else(|| song_cfg.as_ref().and_then(|config| config.ui_layout.clone())),
+        theme_color: if !beat.config.theme_color.is_empty() {
+            beat.config.theme_color.clone()
+        } else if let Some(ref cfg) = song_cfg {
+            cfg.theme_color.clone()
+        } else {
+            "#00d2ff".to_string()
+        },
+        elements_color: if !beat.config.elements_color.is_empty() {
+            beat.config.elements_color.clone()
+        } else if let Some(ref cfg) = song_cfg {
+            cfg.elements_color.clone()
+        } else {
+            "#ffffff".to_string()
+        },
+        resolution: if beat.metadata.resolution > 0 {
+            beat.metadata.resolution
+        } else {
+            192
+        },
+        offset: beat.metadata.offset,
+        bpm_changes,
+        ..Default::default()
+    };
     if doc.bpm_changes.is_empty() {
         doc.bpm_changes.push(BpmChange {
             tick: 0,

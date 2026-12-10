@@ -1,5 +1,5 @@
 use crate::document::*;
-use crate::effects::{parse_event_string, BgEffect, EffectCategory};
+use crate::effects::{parse_event_string, BgEffect, EffectCategory, ElEffect, LegacyEffect};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -181,10 +181,8 @@ pub fn validate_document(doc: &ProjectDocument) -> Vec<ValidationDiagnostic> {
 
         // Check duplicates and overlaps per lane
         for (lane_idx, notes) in lane_notes.iter().enumerate() {
-            for i in 0..notes.len() {
-                let n1 = notes[i];
-                for j in (i + 1)..notes.len() {
-                    let n2 = notes[j];
+            for (i, n1) in notes.iter().enumerate() {
+                for n2 in notes.iter().skip(i + 1) {
                     if n1.tick == n2.tick {
                         diags.push(ValidationDiagnostic {
                             severity: DiagnosticSeverity::Warning,
@@ -324,7 +322,7 @@ pub fn validate_document(doc: &ProjectDocument) -> Vec<ValidationDiagnostic> {
                     bop_active = false;
                 }
                 BgEffect::Color { hex } => {
-                    if !hex.starts_with('#') || (hex.len() != 7 && hex.len() != 9) {
+                    if !is_valid_hex_color(&hex) {
                         diags.push(ValidationDiagnostic {
                             severity: DiagnosticSeverity::Warning,
                             tab: DiagnosticTab::Efectos,
@@ -335,32 +333,24 @@ pub fn validate_document(doc: &ProjectDocument) -> Vec<ValidationDiagnostic> {
                     }
                 }
                 BgEffect::Flash(cfg) => {
-                    if let Some(ref hex) = cfg.color {
-                        if !hex.starts_with('#') || (hex.len() != 7 && hex.len() != 9) {
-                            diags.push(ValidationDiagnostic {
-                                severity: DiagnosticSeverity::Warning,
-                                tab: DiagnosticTab::Efectos,
-                                message: format!(
-                                    "Color hex primario de flash inválido '{}' en tick {}.",
-                                    hex, ev.tick
-                                ),
-                                tick: Some(ev.tick),
-                                time_seconds: None,
-                            });
-                        }
-                    }
-                    if let Some(ref hex) = cfg.color2 {
-                        if !hex.starts_with('#') || (hex.len() != 7 && hex.len() != 9) {
-                            diags.push(ValidationDiagnostic {
-                                severity: DiagnosticSeverity::Warning,
-                                tab: DiagnosticTab::Efectos,
-                                message: format!(
-                                    "Color hex secundario de flash inválido '{}' en tick {}.",
-                                    hex, ev.tick
-                                ),
-                                tick: Some(ev.tick),
-                                time_seconds: None,
-                            });
+                    for (label, maybe_hex) in [
+                        ("primario", cfg.color.as_deref()),
+                        ("secundario", cfg.color2.as_deref()),
+                        ("terciario", cfg.color3.as_deref()),
+                    ] {
+                        if let Some(hex) = maybe_hex {
+                            if !is_valid_hex_color(hex) {
+                                diags.push(ValidationDiagnostic {
+                                    severity: DiagnosticSeverity::Warning,
+                                    tab: DiagnosticTab::Efectos,
+                                    message: format!(
+                                        "Color hex {label} de flash inválido '{hex}' en tick {}.",
+                                        ev.tick
+                                    ),
+                                    tick: Some(ev.tick),
+                                    time_seconds: None,
+                                });
+                            }
                         }
                     }
                     if let Some(d) = cfg.duration {
@@ -424,6 +414,19 @@ pub fn validate_document(doc: &ProjectDocument) -> Vec<ValidationDiagnostic> {
                 }
                 _ => {}
             },
+            EffectCategory::Element(ElEffect::Color { hex })
+            | EffectCategory::Legacy(LegacyEffect::ThemeColor { hex })
+            | EffectCategory::Legacy(LegacyEffect::ElementsColor { hex }) => {
+                if !is_valid_hex_color(&hex) {
+                    diags.push(ValidationDiagnostic {
+                        severity: DiagnosticSeverity::Warning,
+                        tab: DiagnosticTab::Efectos,
+                        message: format!("Color hex inválido '{}' en tick {}.", hex, ev.tick),
+                        tick: Some(ev.tick),
+                        time_seconds: None,
+                    });
+                }
+            }
             EffectCategory::Unknown(raw) => {
                 diags.push(ValidationDiagnostic {
                     severity: DiagnosticSeverity::Warning,
@@ -505,6 +508,13 @@ pub fn validate_document(doc: &ProjectDocument) -> Vec<ValidationDiagnostic> {
     }
 
     diags
+}
+
+fn is_valid_hex_color(hex: &str) -> bool {
+    let trimmed = hex.trim();
+    trimmed
+        .strip_prefix('#')
+        .is_some_and(|digits| (digits.len() == 6 || digits.len() == 8) && digits.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 #[cfg(test)]

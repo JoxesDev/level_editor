@@ -22,7 +22,7 @@ pub struct StudioState {
     pub mixer_open: bool,
     pub score_import: crate::score_import::ScoreImportUi,
     pub gemini_review: crate::gemini_review::ReviewUi,
-    help_open: bool,
+    pub help_open: bool,
     metadata_draft: Option<ProjectDocument>,
 }
 impl StudioState {
@@ -39,6 +39,18 @@ impl StudioState {
             help_open: false,
             metadata_draft: None,
         }
+    }
+
+    pub fn has_open_modal(&self) -> bool {
+        self.recovery_available
+            || self.help_open
+            || self.score_import.open
+            || self.gemini_review.open
+    }
+
+    pub fn reset_for_document(&mut self) {
+        self.metadata_draft = None;
+        self.help_open = false;
     }
 }
 
@@ -76,7 +88,7 @@ fn write_recovery(document: &ProjectDocument, path: &Path) -> Result<(), String>
     let temporary = path.with_extension("beatproj.tmp");
     save_project_file(document, &temporary).map_err(|e| e.to_string())?;
     // A complete temporary JSON is always written before replacing recovery.
-    std::fs::rename(&temporary, &path).map_err(|e| e.to_string())?;
+    std::fs::rename(&temporary, path).map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -144,6 +156,7 @@ pub fn save_project(state: &mut AppState, choose_path: bool) {
 }
 
 pub fn open_path(state: &mut AppState, path: &Path) {
+    crate::tabs::tab_ui::finish_pending_edit(state);
     let result = if path.is_dir() {
         editor_formats::importer::load_song_folder(path)
     } else if path
@@ -178,7 +191,7 @@ pub fn open_path(state: &mut AppState, path: &Path) {
     }
 }
 
-fn load_folder_stems(state: &mut AppState) {
+pub(crate) fn load_folder_stems(state: &mut AppState) {
     let Some(folder) = state.document.source_folder.clone() else {
         return;
     };
@@ -233,9 +246,10 @@ fn load_audio(state: &mut AppState, path: &Path, id: &str) {
     state.capture_audio_settings();
 }
 
-pub fn render_menu(ui: &mut Ui, state: &mut AppState) {
+pub fn render_file_menu(ui: &mut Ui, state: &mut AppState) {
     ui.menu_button("Archivo", |ui| {
         if ui.button("Nuevo nivel").clicked() {
+            crate::tabs::tab_ui::finish_pending_edit(state);
             if state.document.revision > 0 {
                 if let Err(error) = save_recovery(state) {
                     state.set_status(error, COLOR_ERROR);
@@ -244,6 +258,15 @@ pub fn render_menu(ui: &mut Ui, state: &mut AppState) {
             }
             state.load_document(ProjectDocument::default());
             state.studio.project_path = None;
+            ui.close_menu();
+        }
+        if ui.button("Abrir carpeta de canción...").clicked() {
+            if let Some(folder) = rfd::FileDialog::new()
+                .set_title("Seleccionar carpeta de la canción")
+                .pick_folder()
+            {
+                open_path(state, &folder);
+            }
             ui.close_menu();
         }
         if ui.button("Abrir .chart / .beat / .beatproj...").clicked() {
@@ -255,18 +278,6 @@ pub fn render_menu(ui: &mut Ui, state: &mut AppState) {
             }
             ui.close_menu();
         }
-        if ui.button("Importar partitura con audio…").clicked() {
-            crate::score_import::open(state);
-            ui.close_menu();
-        }
-        if ui.button("Revisar chart con Gemini…").clicked() {
-            crate::gemini_review::open(state);
-            ui.close_menu();
-        }
-        if ui.button("Revisar con agente (MCP)…").clicked() {
-            crate::gemini_review::open_agent(state);
-            ui.close_menu();
-        }
         if ui.button("Cargar audio principal...").clicked() {
             if let Some(path) = rfd::FileDialog::new()
                 .add_filter("Audio", &["mp3", "ogg", "wav", "flac", "m4a"])
@@ -276,15 +287,25 @@ pub fn render_menu(ui: &mut Ui, state: &mut AppState) {
             }
             ui.close_menu();
         }
+        if ui.button("Importar partitura con audio…").clicked() {
+            crate::score_import::open(state);
+            ui.close_menu();
+        }
+        ui.separator();
         if ui.button("Guardar (Ctrl+S)").clicked() {
             save_project(state, false);
             ui.close_menu();
         }
-        if ui.button("Guardar como...").clicked() {
+        if ui.button("Guardar como... (Ctrl+Shift+S)").clicked() {
             save_project(state, true);
             ui.close_menu();
         }
         ui.separator();
+        if ui.button("Exportar al Juego (carpeta)...").clicked() {
+            crate::tabs::tab_ui::finish_pending_edit(state);
+            state.show_export_modal = true;
+            ui.close_menu();
+        }
         if ui.button("Exportar .chart...").clicked() {
             export_single(state, false);
             ui.close_menu();
@@ -293,7 +314,13 @@ pub fn render_menu(ui: &mut Ui, state: &mut AppState) {
             export_single(state, true);
             ui.close_menu();
         }
+        if ui.button("Exportar paquete ZIP...").clicked() {
+            export_zip(state);
+            ui.close_menu();
+        }
         if ui.button("Copiar JSON .beat").clicked() {
+            crate::tabs::tab_ui::finish_pending_edit(state);
+            state.capture_audio_settings();
             match serde_json::to_string_pretty(&convert_document_to_beat_file(&state.document)) {
                 Ok(json) => {
                     ui.output_mut(|out| out.copied_text = json);
@@ -301,10 +328,6 @@ pub fn render_menu(ui: &mut Ui, state: &mut AppState) {
                 }
                 Err(error) => state.set_status(error.to_string(), COLOR_ERROR),
             }
-            ui.close_menu();
-        }
-        if ui.button("Exportar paquete ZIP...").clicked() {
-            export_zip(state);
             ui.close_menu();
         }
         ui.separator();
@@ -324,16 +347,53 @@ pub fn render_menu(ui: &mut Ui, state: &mut AppState) {
             ui.close_menu();
         }
     });
-    if ui.button("Multipista").clicked() {
-        state.studio.mixer_open = true;
-    }
-    if ui.button("Sincronización").clicked() {
-        ui.ctx()
-            .data_mut(|data| data.insert_temp(egui::Id::new("show_sync_tools"), true));
-    }
-    if ui.button("Atajos").clicked() {
-        state.studio.help_open = true;
-    }
+}
+
+pub fn render_song_menu(ui: &mut Ui, state: &mut AppState) {
+    ui.menu_button("Canción", |ui| {
+        if ui.button("Metadatos Canción…").clicked() {
+            state.show_metadata_modal = true;
+            ui.close_menu();
+        }
+        if ui.button("Sincronización…").clicked() {
+            ui.ctx()
+                .data_mut(|data| data.insert_temp(egui::Id::new("show_sync_tools"), true));
+            ui.close_menu();
+        }
+        if ui.button("Multipista…").clicked() {
+            state.studio.mixer_open = true;
+            ui.close_menu();
+        }
+    });
+}
+
+pub fn render_analysis_menu(ui: &mut Ui, state: &mut AppState) {
+    ui.menu_button("Análisis", |ui| {
+        if ui.button("Validar Nivel").clicked() {
+            state.run_validation();
+            ui.close_menu();
+        }
+        if ui
+            .button("🎵 Auditar Melodía")
+            .on_hover_text("Audita la coherencia musical entre el audio de la canción y las notas colocadas (pitch, dirección y notas sostenidas)")
+            .clicked()
+        {
+            state.run_melody_audit();
+            ui.close_menu();
+        }
+        ui.separator();
+        if ui.button("Revisar chart con Gemini…").clicked() {
+            crate::gemini_review::open(state);
+            ui.close_menu();
+        }
+        if ui.button("Revisar con agente (MCP)…").clicked() {
+            crate::gemini_review::open_agent(state);
+            ui.close_menu();
+        }
+    });
+}
+
+pub fn render_view_menu(ui: &mut Ui, state: &mut AppState) {
     ui.menu_button("Vista", |ui| {
         ui.label("Escala de la interfaz");
         let current = (ui.ctx().zoom_factor() * 100.0).round() as u32;
@@ -343,15 +403,28 @@ pub fn render_menu(ui: &mut Ui, state: &mut AppState) {
                 ui.close_menu();
             }
         }
-    });
-    if ui.button("Pantalla completa").clicked() {
+        ui.separator();
         let full = ui.input(|i| i.viewport().fullscreen.unwrap_or(false));
-        ui.ctx()
-            .send_viewport_cmd(egui::ViewportCommand::Fullscreen(!full));
-    }
+        let fs_label = if full {
+            "Salir de pantalla completa (F11)"
+        } else {
+            "Pantalla completa (F11)"
+        };
+        if ui.button(fs_label).clicked() {
+            ui.ctx()
+                .send_viewport_cmd(egui::ViewportCommand::Fullscreen(!full));
+            ui.close_menu();
+        }
+        if ui.button("Atajos de teclado").clicked() {
+            state.studio.help_open = true;
+            ui.close_menu();
+        }
+    });
 }
 
 fn export_single(state: &mut AppState, beat: bool) {
+    crate::tabs::tab_ui::finish_pending_edit(state);
+    state.capture_audio_settings();
     let extension = if beat { "beat" } else { "chart" };
     if let Some(path) = rfd::FileDialog::new()
         .add_filter("Nivel", &[extension])
@@ -370,6 +443,8 @@ fn export_single(state: &mut AppState, beat: bool) {
     }
 }
 fn export_zip(state: &mut AppState) {
+    crate::tabs::tab_ui::finish_pending_edit(state);
+    state.capture_audio_settings();
     let Some(path) = rfd::FileDialog::new()
         .add_filter("Paquete Unity", &["zip"])
         .set_file_name("song.zip")
@@ -415,20 +490,23 @@ fn export_zip(state: &mut AppState) {
 }
 
 pub fn load_demo(state: &mut AppState, showcase: bool) {
+    crate::tabs::tab_ui::finish_pending_edit(state);
     if state.document.revision > 0 {
         if let Err(error) = save_recovery(state) {
             state.set_status(error, COLOR_ERROR);
             return;
         }
     }
-    let mut doc = ProjectDocument::default();
-    doc.title = if showcase {
-        "Showcase nativo"
-    } else {
-        "Ejemplo sincronizado"
-    }
-    .into();
-    doc.artist = "MusicGame2Ds".into();
+    let mut doc = ProjectDocument {
+        title: if showcase {
+            "Showcase nativo"
+        } else {
+            "Ejemplo sincronizado"
+        }
+        .into(),
+        artist: "MusicGame2Ds".into(),
+        ..Default::default()
+    };
     doc.tracks.clear();
     for instrument in if showcase {
         vec!["Single", "Bass", "Drums", "Keyboard"]
@@ -475,7 +553,14 @@ pub fn load_demo(state: &mut AppState, showcase: bool) {
 }
 
 pub fn render_transport(ui: &mut Ui, state: &mut AppState) {
-    ui.menu_button("Transporte", |ui| {
+    ui.menu_button("⚙", |ui| {
+        ui.horizontal(|ui| {
+            ui.label("Volumen:");
+            let mut vol = state.audio.volume;
+            if ui.add(egui::Slider::new(&mut vol, 0.0..=1.0)).changed() {
+                state.audio.set_volume(vol);
+            }
+        });
         ui.horizontal(|ui| {
             ui.label("Velocidad del audio:");
             let mut speed = state.audio.playback_speed;
@@ -554,22 +639,6 @@ pub fn render_transport(ui: &mut Ui, state: &mut AppState) {
 }
 
 pub fn shortcuts(ctx: &Context, state: &mut AppState) {
-    if ctx.wants_keyboard_input() {
-        return;
-    }
-    if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::S)) {
-        save_project(state, false);
-    }
-    if ctx.input(|i| !i.modifiers.any() && i.key_pressed(egui::Key::M)) {
-        state.audio.metronome_enabled = !state.audio.metronome_enabled;
-    }
-    if ctx.input(|i| !i.modifiers.any() && i.key_pressed(egui::Key::W)) {
-        state.audio.stop();
-    }
-    if ctx.input(|i| i.key_pressed(egui::Key::F11)) {
-        let full = ctx.input(|i| i.viewport().fullscreen.unwrap_or(false));
-        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(!full));
-    }
     let dropped = ctx.input(|i| {
         i.raw
             .dropped_files
@@ -577,11 +646,67 @@ pub fn shortcuts(ctx: &Context, state: &mut AppState) {
             .filter_map(|f| f.path.clone())
             .collect::<Vec<_>>()
     });
-    for path in dropped.iter().filter(|p| !is_audio(p)) {
-        open_path(state, path);
+    for path in dropped {
+        if path.is_dir() {
+            open_path(state, &path);
+        } else if is_audio(&path) {
+            load_audio(state, &path, editor_audio::player::stem_id_from_path(&path));
+        } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+            let ext_lower = ext.to_ascii_lowercase();
+            match ext_lower.as_str() {
+                "beatproj" | "beat" | "chart" => open_path(state, &path),
+                "png" | "jpg" | "jpeg" | "gif" => {
+                    let old = state.document.background_file.clone();
+                    let new = path.to_string_lossy().into_owned();
+                    state.history.execute(
+                        Command::SetBackgroundFile { old, new },
+                        &mut state.document,
+                    );
+                    state.set_status("Imagen de fondo actualizada.", COLOR_SUCCESS);
+                }
+                "ttf" | "otf" => {
+                    let old = state.document.font_file.clone();
+                    let new = path.to_string_lossy().into_owned();
+                    state
+                        .history
+                        .execute(Command::SetFontFile { old, new }, &mut state.document);
+                    state.set_status("Fuente actualizada.", COLOR_SUCCESS);
+                }
+                _ => {
+                    state.set_status(
+                        format!(
+                            "Formato no soportado al arrastrar: {}",
+                            path.file_name().unwrap_or_default().to_string_lossy()
+                        ),
+                        COLOR_WARNING,
+                    );
+                }
+            }
+        } else {
+            state.set_status("Archivo arrastrado sin extensión reconocida.", COLOR_WARNING);
+        }
     }
-    for path in dropped.iter().filter(|p| is_audio(p)) {
-        load_audio(state, path, editor_audio::player::stem_id_from_path(path));
+
+    if ctx.wants_keyboard_input() {
+        return;
+    }
+    if let Some(shift) =
+        ctx.input(|i| (i.modifiers.command && i.key_pressed(egui::Key::S)).then_some(i.modifiers.shift))
+    {
+        save_project(state, shift);
+    }
+    if ctx.input(|i| i.key_pressed(egui::Key::F11)) {
+        let full = ctx.input(|i| i.viewport().fullscreen.unwrap_or(false));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(!full));
+    }
+    if state.has_open_modal() {
+        return;
+    }
+    if ctx.input(|i| !i.modifiers.any() && i.key_pressed(egui::Key::M)) {
+        state.audio.metronome_enabled = !state.audio.metronome_enabled;
+    }
+    if ctx.input(|i| !i.modifiers.any() && i.key_pressed(egui::Key::W)) {
+        state.audio.stop();
     }
 }
 
@@ -592,7 +717,7 @@ pub fn render_windows(ctx: &Context, state: &mut AppState) {
         render_mixer(ctx, state);
     }
     if state.studio.help_open {
-        egui::Window::new("Atajos de Chart Studio nativo")
+        egui::Window::new("Atajos de teclado")
             .open(&mut state.studio.help_open)
             .resizable(true)
             .default_width(560.0)
@@ -609,7 +734,7 @@ pub fn render_windows(ctx: &Context, state: &mut AppState) {
                                 "Ctrl+C / X / V / D",
                                 "Copiar / cortar / pegar / duplicar notas",
                             ),
-                            ("1..5 / A,S,D,F,G", "Colocar notas en los cinco carriles"),
+                            ("1..5 / A S J K L", "Colocar notas en los cinco carriles (también A S D F G)"),
                             ("Flechas izquierda/derecha", "Mover notas de carril"),
                             ("Shift+izquierda/derecha", "Mover notas en el tiempo"),
                             ("Alt+izquierda/derecha", "Mover toda la pista de carril"),
@@ -617,6 +742,9 @@ pub fn render_windows(ctx: &Context, state: &mut AppState) {
                             ("Shift+arrastrar", "Seleccionar por recuadro"),
                             ("Rueda / Ctrl+rueda", "Mover cursor / zoom"),
                             ("Supr / Retroceso", "Borrar selección"),
+                            ("Q", "Cuantizar la selección a la cuadrícula"),
+                            ("Clic derecho", "Menú de edición de notas"),
+                            ("Arrastrar la cola", "Cambiar la duración del hold"),
                             ("M / F11", "Metrónomo / pantalla completa"),
                         ] {
                             ui.horizontal_wrapped(|ui| {
@@ -836,8 +964,10 @@ mod tests {
     fn recovery_replaces_complete_json_without_touching_user_session() {
         let dir = std::env::temp_dir().join(format!("beat-recovery-{}", uuid::Uuid::new_v4()));
         let path = dir.join("recovery.beatproj");
-        let mut document = ProjectDocument::default();
-        document.title = "Primera versión".into();
+        let mut document = ProjectDocument {
+            title: "Primera versión".into(),
+            ..Default::default()
+        };
         write_recovery(&document, &path).unwrap();
         document.title = "Segunda versión".into();
         document.increment_revision();

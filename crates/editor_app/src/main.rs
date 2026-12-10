@@ -95,7 +95,10 @@ impl LevelEditorApp {
             .map(|pair| &pair[1])
         {
             match editor_formats::importer::load_song_folder(std::path::Path::new(folder)) {
-                Ok(doc) => state.load_document(doc),
+                Ok(doc) => {
+                    state.load_document(doc);
+                    studio::load_folder_stems(&mut state);
+                }
                 Err(error) => state.set_status(
                     format!("No se pudo cargar la canción: {error}"),
                     theme::COLOR_ERROR,
@@ -140,7 +143,12 @@ impl LevelEditorApp {
 fn render_workspace(ctx: &egui::Context, state: &mut AppState) {
     // 3. Top Header Panel
     egui::TopBottomPanel::top("top_header_panel")
-        .frame(egui::Frame::none().fill(COLOR_PANEL).inner_margin(8.0))
+        .frame(
+            egui::Frame::none()
+                .fill(COLOR_PANEL)
+                .inner_margin(egui::Margin::symmetric(10.0, 6.0))
+                .stroke(egui::Stroke::new(1.0_f32, theme::COLOR_BORDER)),
+        )
         .show(ctx, |ui| {
             render_header(ui, state);
         });
@@ -163,17 +171,17 @@ fn render_workspace(ctx: &egui::Context, state: &mut AppState) {
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(
-                        egui::RichText::new(format!(
-                            "Pista: {} | Revisión: {}",
+                        egui::RichText::new(
                             state
                                 .document
                                 .active_track()
                                 .map(|t| t.name.as_str())
                                 .unwrap_or(""),
-                            state.document.revision
-                        ))
+                        )
+                        .small()
                         .color(COLOR_TEXT_MUTED),
-                    );
+                    )
+                    .on_hover_text(format!("Pista activa · revisión {}", state.document.revision));
                 });
             });
         });
@@ -209,7 +217,7 @@ impl eframe::App for LevelEditorApp {
         );
         self.state
             .audio
-            .update_metronome(meter.measure * 64 + meter.beat, meter.beat == 1);
+            .update_metronome(meter.measure.saturating_mul(128) + meter.beat, meter.beat == 1);
         studio::shortcuts(ctx, &mut self.state);
 
         self.state.live_sync.poll_frame(ctx);

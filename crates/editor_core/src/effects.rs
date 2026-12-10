@@ -38,39 +38,27 @@ impl FlashConfig {
         if self.is_empty() {
             return "bg.flash".to_string();
         }
-        if self.color.is_some()
-            && self.color2.is_none()
-            && self.color3.is_none()
-            && self.duration.is_none()
-            && self.alpha.is_none()
-            && self.speed.is_none()
-            && self.mode.is_none()
-            && self.decay.is_none()
-        {
-            return format!("bg.flash={}", self.color.as_ref().unwrap());
-        }
-        if self.color.is_some()
-            && self.color2.is_some()
-            && self.color3.is_none()
-            && self.alpha.is_none()
-            && self.speed.is_none()
-            && self.mode.is_none()
-            && self.decay.is_none()
-        {
-            if let Some(dur) = self.duration {
-                return format!(
-                    "bg.flash={},{},{:.2}",
-                    self.color.as_ref().unwrap(),
-                    self.color2.as_ref().unwrap(),
-                    dur
-                );
-            } else {
-                return format!(
-                    "bg.flash={},{}",
-                    self.color.as_ref().unwrap(),
-                    self.color2.as_ref().unwrap()
-                );
+        match (
+            &self.color,
+            &self.color2,
+            &self.color3,
+            self.duration,
+            self.alpha,
+            self.speed,
+            &self.mode,
+            &self.decay,
+        ) {
+            (Some(c), None, None, None, None, None, None, None) => {
+                return format!("bg.flash={c}");
             }
+            (Some(c1), Some(c2), None, dur, None, None, None, None) => {
+                return if let Some(dur) = dur {
+                    format!("bg.flash={c1},{c2},{dur:.2}")
+                } else {
+                    format!("bg.flash={c1},{c2}")
+                };
+            }
+            _ => {}
         }
         let mut parts = Vec::new();
         if let Some(ref c) = self.color {
@@ -123,13 +111,14 @@ impl ShakeConfig {
         if self.is_empty() {
             return "bg.shake".to_string();
         }
-        if self.intensity.is_some()
-            && self.duration.is_none()
-            && self.frequency.is_none()
-            && self.axis.is_none()
-            && self.decay.is_none()
-        {
-            return format!("bg.shake={:.2}", self.intensity.unwrap());
+        if let (Some(intensity), None, None, None, None) = (
+            self.intensity,
+            self.duration,
+            self.frequency,
+            &self.axis,
+            &self.decay,
+        ) {
+            return format!("bg.shake={intensity:.2}");
         }
         let mut parts = Vec::new();
         if let Some(i) = self.intensity {
@@ -151,27 +140,37 @@ impl ShakeConfig {
     }
 }
 
+fn strip_ascii_prefix<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
+    s.get(..prefix.len())
+        .filter(|p| p.eq_ignore_ascii_case(prefix))
+        .map(|_| &s[prefix.len()..])
+}
+
+fn unwrap_args_or_assign(s: &str) -> &str {
+    if let Some(inner) = s.strip_prefix('(').and_then(|rest| rest.strip_suffix(')')) {
+        inner.trim()
+    } else if let Some(rest) = s.strip_prefix(':').or_else(|| s.strip_prefix('=')) {
+        rest.trim()
+    } else {
+        s
+    }
+}
+
 pub fn parse_flash_config(raw: &str) -> FlashConfig {
     let mut config = FlashConfig::default();
-    let trimmed = raw.trim();
-    let mut s = trimmed;
-    if let Some(stripped) = s.strip_prefix("flash") {
-        s = stripped.trim();
-    } else if let Some(stripped) = s.strip_prefix("cam.flash") {
-        s = stripped.trim();
-    } else if let Some(stripped) = s.strip_prefix("bg.flash") {
-        s = stripped.trim();
+    let mut s = raw.trim();
+    for prefix in ["cam.flash", "bg.flash", "flash"] {
+        if let Some(stripped) = strip_ascii_prefix(s, prefix) {
+            s = stripped.trim();
+            break;
+        }
     }
 
     if s.is_empty() {
         return config;
     }
 
-    if s.starts_with('(') && s.ends_with(')') {
-        s = s[1..s.len() - 1].trim();
-    } else if s.starts_with(':') || s.starts_with('=') {
-        s = s[1..].trim();
-    }
+    s = unwrap_args_or_assign(s);
 
     if s.is_empty() {
         return config;
@@ -279,25 +278,19 @@ pub fn parse_flash_config(raw: &str) -> FlashConfig {
 
 pub fn parse_shake_config(raw: &str) -> ShakeConfig {
     let mut config = ShakeConfig::default();
-    let trimmed = raw.trim();
-    let mut s = trimmed;
-    if let Some(stripped) = s.strip_prefix("shake") {
-        s = stripped.trim();
-    } else if let Some(stripped) = s.strip_prefix("cam.shake") {
-        s = stripped.trim();
-    } else if let Some(stripped) = s.strip_prefix("bg.shake") {
-        s = stripped.trim();
+    let mut s = raw.trim();
+    for prefix in ["cam.shake", "bg.shake", "shake"] {
+        if let Some(stripped) = strip_ascii_prefix(s, prefix) {
+            s = stripped.trim();
+            break;
+        }
     }
 
     if s.is_empty() {
         return config;
     }
 
-    if s.starts_with('(') && s.ends_with(')') {
-        s = s[1..s.len() - 1].trim();
-    } else if s.starts_with(':') || s.starts_with('=') {
-        s = s[1..].trim();
-    }
+    s = unwrap_args_or_assign(s);
 
     if s.is_empty() {
         return config;
@@ -385,13 +378,14 @@ impl VignetteConfig {
         if self.is_empty() {
             return prefix.to_string();
         }
-        if self.intensity.is_some()
-            && self.duration.is_none()
-            && self.color.is_none()
-            && self.smoothness.is_none()
-            && self.decay.is_none()
-        {
-            return format!("{prefix}={:.2}", self.intensity.unwrap());
+        if let (Some(intensity), None, None, None, None) = (
+            self.intensity,
+            self.duration,
+            &self.color,
+            self.smoothness,
+            &self.decay,
+        ) {
+            return format!("{prefix}={intensity:.2}");
         }
         let mut parts = Vec::new();
         if let Some(i) = self.intensity {
@@ -425,14 +419,14 @@ impl VignetteConfig {
 pub struct NoiseConfig {
     pub intensity: Option<f32>,
     pub duration: Option<f32>,
-    pub mode: Option<String>, // "static", "grain", "scanlines", "glitch", "combined"
+    pub mode: Option<String>, // "static", "grain", "scanlines", "glitch", "combined", "film"
     pub color: Option<String>,
     pub color2: Option<String>,
     pub blend: Option<String>, // "mix", "bands", "alternate", "pulse"
     pub density: Option<f32>,  // 0.05..=1.0
     pub scale: Option<f32>,    // 0.25..=4.0
     pub speed: Option<f32>,    // 0.0..=60.0
-    pub bands: Option<f32>,    // 0.0..=1.0 (TV bands / scanline mix)
+    pub bands: Option<f32>,    // 0.0..=1.0 (TV bands / scanline mix; color-noise amount for "film")
     pub decay: Option<String>, // "smooth", "linear", "exp", "none"
 }
 
@@ -455,19 +449,20 @@ impl NoiseConfig {
         if self.is_empty() {
             return prefix.to_string();
         }
-        if self.intensity.is_some()
-            && self.duration.is_none()
-            && self.mode.is_none()
-            && self.color.is_none()
-            && self.color2.is_none()
-            && self.blend.is_none()
-            && self.density.is_none()
-            && self.scale.is_none()
-            && self.speed.is_none()
-            && self.bands.is_none()
-            && self.decay.is_none()
-        {
-            return format!("{prefix}={:.2}", self.intensity.unwrap());
+        if let (Some(intensity), None, None, None, None, None, None, None, None, None, None) = (
+            self.intensity,
+            self.duration,
+            &self.mode,
+            &self.color,
+            &self.color2,
+            &self.blend,
+            self.density,
+            self.scale,
+            self.speed,
+            self.bands,
+            &self.decay,
+        ) {
+            return format!("{prefix}={intensity:.2}");
         }
         let mut parts = Vec::new();
         if let Some(i) = self.intensity {
@@ -527,8 +522,8 @@ pub fn parse_vignette_config(raw: &str) -> VignetteConfig {
         "cam.vignette",
         "vignette",
     ] {
-        if s.len() >= prefix.len() && s[..prefix.len()].eq_ignore_ascii_case(prefix) {
-            s = s[prefix.len()..].trim();
+        if let Some(stripped) = strip_ascii_prefix(s, prefix) {
+            s = stripped.trim();
             break;
         }
     }
@@ -536,11 +531,7 @@ pub fn parse_vignette_config(raw: &str) -> VignetteConfig {
     if s.is_empty() {
         return config;
     }
-    if s.starts_with('(') && s.ends_with(')') {
-        s = s[1..s.len() - 1].trim();
-    } else if s.starts_with(':') || s.starts_with('=') {
-        s = s[1..].trim();
-    }
+    s = unwrap_args_or_assign(s);
     if s.is_empty() {
         return config;
     }
@@ -619,13 +610,13 @@ pub fn parse_noise_config(raw: &str) -> NoiseConfig {
         "bg.static",
         "static",
     ] {
-        if s.len() >= prefix.len() && s[..prefix.len()].eq_ignore_ascii_case(prefix) {
+        if let Some(stripped) = strip_ascii_prefix(s, prefix) {
             if prefix.contains("grain") {
                 config.mode = Some("grain".to_string());
             } else if prefix.contains("static") {
                 config.mode = Some("static".to_string());
             }
-            s = s[prefix.len()..].trim();
+            s = stripped.trim();
             break;
         }
     }
@@ -633,11 +624,7 @@ pub fn parse_noise_config(raw: &str) -> NoiseConfig {
     if s.is_empty() {
         return config;
     }
-    if s.starts_with('(') && s.ends_with(')') {
-        s = s[1..s.len() - 1].trim();
-    } else if s.starts_with(':') || s.starts_with('=') {
-        s = s[1..].trim();
-    }
+    s = unwrap_args_or_assign(s);
     if s.is_empty() {
         return config;
     }
@@ -676,7 +663,7 @@ pub fn parse_noise_config(raw: &str) -> NoiseConfig {
                     "speed" | "fps" | "rate" | "freq" => {
                         config.speed = v.parse::<f32>().ok();
                     }
-                    "bands" | "scanlines" | "lines" => {
+                    "bands" | "scanlines" | "lines" | "chroma" => {
                         config.bands = v.parse::<f32>().ok();
                     }
                     "decay" | "ease" => {
@@ -715,6 +702,7 @@ pub fn parse_noise_config(raw: &str) -> NoiseConfig {
                 || t.eq_ignore_ascii_case("scanlines")
                 || t.eq_ignore_ascii_case("glitch")
                 || t.eq_ignore_ascii_case("combined")
+                || t.eq_ignore_ascii_case("film")
             {
                 config.mode = Some(t.to_lowercase());
             } else {
@@ -769,156 +757,149 @@ pub enum LegacyEffect {
 /// Parses a raw event string from a .beat file into an `EffectCategory`
 pub fn parse_event_string(raw: &str) -> EffectCategory {
     let trimmed = raw.trim();
-    let lower = trimmed.to_lowercase();
 
     // Sections
-    if lower.starts_with("section ") {
-        let name = trimmed["section ".len()..].trim().to_string();
-        return EffectCategory::Section(name);
+    if let Some(name) = strip_ascii_prefix(trimmed, "section ") {
+        return EffectCategory::Section(name.trim().to_string());
     }
 
     // Background / Camera events (bg. or cam.)
-    if lower.starts_with("bg.") || lower.starts_with("cam.") {
-        let prefix_len = if lower.starts_with("bg.") { 3 } else { 4 };
-        let sub = &trimmed[prefix_len..];
-        let sub_lower = sub.to_lowercase();
-
-        if sub_lower == "flash" || sub_lower.starts_with("flash") {
+    if let Some(sub) = strip_ascii_prefix(trimmed, "bg.").or_else(|| strip_ascii_prefix(trimmed, "cam.")) {
+        if strip_ascii_prefix(sub, "flash").is_some() {
             let cfg = parse_flash_config(sub);
             return EffectCategory::Background(BgEffect::Flash(cfg));
         }
-        if sub_lower == "shake" || sub_lower.starts_with("shake") {
+        if strip_ascii_prefix(sub, "shake").is_some() {
             let cfg = parse_shake_config(sub);
             return EffectCategory::Background(BgEffect::Shake(cfg));
         }
-        if sub_lower == "vignette.stop" {
+        if sub.eq_ignore_ascii_case("vignette.stop") {
             return EffectCategory::Background(BgEffect::VignetteStop);
         }
-        if sub_lower == "vignette.start" || sub_lower.starts_with("vignette.start") {
+        if strip_ascii_prefix(sub, "vignette.start").is_some() {
             let cfg = parse_vignette_config(sub);
             return EffectCategory::Background(BgEffect::VignetteStart(cfg));
         }
-        if sub_lower == "vignette" || sub_lower.starts_with("vignette") {
+        if strip_ascii_prefix(sub, "vignette").is_some() {
             let cfg = parse_vignette_config(sub);
             return EffectCategory::Background(BgEffect::Vignette(cfg));
         }
-        if sub_lower == "noise.stop" || sub_lower == "grain.stop" || sub_lower == "static.stop" {
+        if sub.eq_ignore_ascii_case("noise.stop")
+            || sub.eq_ignore_ascii_case("grain.stop")
+            || sub.eq_ignore_ascii_case("static.stop")
+        {
             return EffectCategory::Background(BgEffect::NoiseStop);
         }
-        if sub_lower == "noise.start"
-            || sub_lower.starts_with("noise.start")
-            || sub_lower == "grain.start"
-            || sub_lower.starts_with("grain.start")
-            || sub_lower == "static.start"
-            || sub_lower.starts_with("static.start")
+        if strip_ascii_prefix(sub, "noise.start").is_some()
+            || strip_ascii_prefix(sub, "grain.start").is_some()
+            || strip_ascii_prefix(sub, "static.start").is_some()
         {
             let cfg = parse_noise_config(sub);
             return EffectCategory::Background(BgEffect::NoiseStart(cfg));
         }
-        if sub_lower == "noise"
-            || sub_lower.starts_with("noise")
-            || sub_lower == "grain"
-            || sub_lower.starts_with("grain")
-            || sub_lower == "static"
-            || sub_lower.starts_with("static")
+        if strip_ascii_prefix(sub, "noise").is_some()
+            || strip_ascii_prefix(sub, "grain").is_some()
+            || strip_ascii_prefix(sub, "static").is_some()
         {
             let cfg = parse_noise_config(sub);
             return EffectCategory::Background(BgEffect::Noise(cfg));
         }
-        if sub_lower == "zoom" {
+        if sub.eq_ignore_ascii_case("zoom") {
             return EffectCategory::Background(BgEffect::Zoom);
         }
-        if sub_lower == "bop" || sub_lower == "camerabop" || sub_lower == "fnfbop" {
+        if sub.eq_ignore_ascii_case("bop")
+            || sub.eq_ignore_ascii_case("camerabop")
+            || sub.eq_ignore_ascii_case("fnfbop")
+        {
             return EffectCategory::Background(BgEffect::Bop { multiplier: None });
         }
-        if sub_lower.starts_with("bop=") {
-            let val = sub["bop=".len()..].trim().parse::<f32>().ok();
+        if let Some(rest) = strip_ascii_prefix(sub, "bop=").or_else(|| strip_ascii_prefix(sub, "camerabop=")) {
+            let val = rest.trim().parse::<f32>().ok();
             return EffectCategory::Background(BgEffect::Bop { multiplier: val });
         }
-        if sub_lower.starts_with("camerabop=") {
-            let val = sub["camerabop=".len()..].trim().parse::<f32>().ok();
-            return EffectCategory::Background(BgEffect::Bop { multiplier: val });
-        }
-        if sub_lower == "bop.start" || sub_lower == "fnfbop.start" || sub_lower == "fnf.start" {
+        if sub.eq_ignore_ascii_case("bop.start")
+            || sub.eq_ignore_ascii_case("fnfbop.start")
+            || sub.eq_ignore_ascii_case("fnf.start")
+        {
             return EffectCategory::Background(BgEffect::BopStart { multiplier: None });
         }
-        if sub_lower.starts_with("bop.start=") {
-            let val = sub["bop.start=".len()..].trim().parse::<f32>().ok();
+        if let Some(rest) = strip_ascii_prefix(sub, "bop.start=") {
+            let val = rest.trim().parse::<f32>().ok();
             return EffectCategory::Background(BgEffect::BopStart { multiplier: val });
         }
-        if sub_lower == "bop.stop" || sub_lower == "fnfbop.stop" || sub_lower == "fnf.stop" {
+        if sub.eq_ignore_ascii_case("bop.stop")
+            || sub.eq_ignore_ascii_case("fnfbop.stop")
+            || sub.eq_ignore_ascii_case("fnf.stop")
+        {
             return EffectCategory::Background(BgEffect::BopStop);
         }
-        if sub_lower.starts_with("bop.interval=") {
-            let interval = sub["bop.interval=".len()..]
-                .trim()
-                .parse::<i32>()
-                .unwrap_or(4)
-                .clamp(1, 16);
+        if let Some(rest) = strip_ascii_prefix(sub, "bop.interval=") {
+            let interval = rest.trim().parse::<i32>().unwrap_or(4).clamp(1, 16);
             return EffectCategory::Background(BgEffect::BopInterval { interval });
         }
-        if sub_lower == "strobe" {
+        if sub.eq_ignore_ascii_case("strobe") {
             return EffectCategory::Background(BgEffect::Strobe);
         }
-        if sub_lower == "particles.burst" {
+        if sub.eq_ignore_ascii_case("particles.burst") {
             return EffectCategory::Background(BgEffect::ParticlesBurst);
         }
-        if sub_lower == "particles.start" {
+        if sub.eq_ignore_ascii_case("particles.start") {
             return EffectCategory::Background(BgEffect::ParticlesStart);
         }
-        if sub_lower == "particles.stop" {
+        if sub.eq_ignore_ascii_case("particles.stop") {
             return EffectCategory::Background(BgEffect::ParticlesStop);
         }
-        if sub_lower == "rain.start" {
+        if sub.eq_ignore_ascii_case("rain.start") {
             return EffectCategory::Background(BgEffect::RainStart);
         }
-        if sub_lower == "rain.stop" {
+        if sub.eq_ignore_ascii_case("rain.stop") {
             return EffectCategory::Background(BgEffect::RainStop);
         }
-        if sub_lower.starts_with("color=") {
-            let hex = sub["color=".len()..].trim().to_string();
-            return EffectCategory::Background(BgEffect::Color { hex });
+        if let Some(rest) = strip_ascii_prefix(sub, "color=") {
+            return EffectCategory::Background(BgEffect::Color {
+                hex: rest.trim().to_string(),
+            });
         }
 
         return EffectCategory::Unknown(trimmed.to_string());
     }
 
     // Elements events (el.)
-    if lower.starts_with("el.") {
-        let sub = &trimmed[3..];
-        let sub_lower = sub.to_lowercase();
-
-        if sub_lower == "pulse" {
+    if let Some(sub) = strip_ascii_prefix(trimmed, "el.") {
+        if sub.eq_ignore_ascii_case("pulse") {
             return EffectCategory::Element(ElEffect::Pulse);
         }
-        if sub_lower == "spin" {
+        if sub.eq_ignore_ascii_case("spin") {
             return EffectCategory::Element(ElEffect::Spin);
         }
-        if sub_lower == "flash" {
+        if sub.eq_ignore_ascii_case("flash") {
             return EffectCategory::Element(ElEffect::Flash);
         }
-        if sub_lower == "shake" {
+        if sub.eq_ignore_ascii_case("shake") {
             return EffectCategory::Element(ElEffect::Shake);
         }
-        if sub_lower.starts_with("color=") {
-            let hex = sub["color=".len()..].trim().to_string();
-            return EffectCategory::Element(ElEffect::Color { hex });
+        if let Some(rest) = strip_ascii_prefix(sub, "color=") {
+            return EffectCategory::Element(ElEffect::Color {
+                hex: rest.trim().to_string(),
+            });
         }
 
         return EffectCategory::Unknown(trimmed.to_string());
     }
 
     // Legacy events
-    if lower == "pulse" {
+    if trimmed.eq_ignore_ascii_case("pulse") {
         return EffectCategory::Legacy(LegacyEffect::Pulse);
     }
-    if lower.starts_with("color=") {
-        let hex = trimmed["color=".len()..].trim().to_string();
-        return EffectCategory::Legacy(LegacyEffect::ThemeColor { hex });
+    if let Some(rest) = strip_ascii_prefix(trimmed, "color=") {
+        return EffectCategory::Legacy(LegacyEffect::ThemeColor {
+            hex: rest.trim().to_string(),
+        });
     }
-    if lower.starts_with("elementcolor=") {
-        let hex = trimmed["elementcolor=".len()..].trim().to_string();
-        return EffectCategory::Legacy(LegacyEffect::ElementsColor { hex });
+    if let Some(rest) = strip_ascii_prefix(trimmed, "elementcolor=") {
+        return EffectCategory::Legacy(LegacyEffect::ElementsColor {
+            hex: rest.trim().to_string(),
+        });
     }
 
     EffectCategory::Unknown(trimmed.to_string())
@@ -1135,5 +1116,46 @@ mod tests {
                 decay: Some("smooth".to_string()),
             }))
         );
+    }
+
+    #[test]
+    fn test_utf8_and_uppercase_prefix_safety() {
+        assert_eq!(
+            parse_vignette_config("ññññññññññ"),
+            VignetteConfig {
+                decay: Some("ññññññññññ".to_string()),
+                ..Default::default()
+            }
+        );
+        assert_eq!(
+            parse_noise_config("⚡⚡⚡⚡⚡⚡⚡⚡⚡"),
+            NoiseConfig {
+                decay: Some("⚡⚡⚡⚡⚡⚡⚡⚡⚡".to_string()),
+                ..Default::default()
+            }
+        );
+        assert_eq!(parse_event_string("İ.FLASH=#FF0000"), EffectCategory::Unknown("İ.FLASH=#FF0000".to_string()));
+        assert_eq!(
+            parse_event_string("BG.FLASH=#FF0000"),
+            EffectCategory::Background(BgEffect::Flash(FlashConfig {
+                color: Some("#FF0000".to_string()),
+                ..Default::default()
+            }))
+        );
+        assert_eq!(
+            parse_event_string("CAM.SHAKE=0.75"),
+            EffectCategory::Background(BgEffect::Shake(ShakeConfig {
+                intensity: Some(0.75),
+                ..Default::default()
+            }))
+        );
+    }
+    #[test]
+    fn film_noise_mode_round_trips_with_chroma_alias() {
+        let cfg = parse_noise_config("bg.noise.start(mode=film,intensity=0.35,scale=1.50,chroma=0.25)");
+        assert_eq!(cfg.mode.as_deref(), Some("film"));
+        assert_eq!(cfg.bands, Some(0.25));
+        assert_eq!(parse_noise_config(&cfg.format_start_event()), cfg);
+        assert_eq!(parse_noise_config("bg.noise(0.4,film)").mode.as_deref(), Some("film"));
     }
 }

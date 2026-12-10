@@ -85,10 +85,9 @@ fn respond(line: &str) -> Option<Value> {
     let result = match method.unwrap() {
         "initialize" => {
             let requested = request["params"]["protocolVersion"].as_str();
-            let version = match requested {
-                Some(v @ ("2024-11-05" | "2025-03-26" | "2025-06-18" | "2025-11-25")) => v,
-                _ => "2025-11-25",
-            };
+            let version = requested
+                .filter(|v| matches!(*v, "2024-11-05" | "2025-03-26" | "2025-06-18" | "2025-11-25"))
+                .unwrap_or("2025-11-25");
             json!({
                 "protocolVersion": version,
                 "capabilities": {"tools": {}},

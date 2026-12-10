@@ -2,108 +2,71 @@ use crate::app_state::{AppState, EditorTab};
 use crate::theme::*;
 use editor_timing::format::{format_measure_beat_tick, format_time_minutes_seconds_ms};
 use editor_timing::snap::SnapDivision;
-use egui::{Color32, Ui};
+use egui::Ui;
 
 pub fn render_header(ui: &mut Ui, state: &mut AppState) {
-    ui.horizontal_wrapped(|ui| {
-        // App Logo / Title
+    // Row 1: application menus on the left, document actions on the right.
+    egui::menu::bar(ui, |ui| {
         ui.label(
-            egui::RichText::new("BEAT LEVEL EDITOR")
+            egui::RichText::new("BEAT EDITOR")
                 .strong()
                 .color(COLOR_ACCENT_TEAL),
         );
+        ui.add_space(6.0);
+        crate::studio::render_file_menu(ui, state);
+        crate::studio::render_song_menu(ui, state);
+        crate::studio::render_analysis_menu(ui, state);
+        crate::studio::render_view_menu(ui, state);
 
-        ui.separator();
-
-        crate::studio::render_menu(ui, state);
-
-        // File Menu
-        if ui.button("Abrir Canción...").clicked() {
-            if let Some(folder) = rfd::FileDialog::new()
-                .set_title("Seleccionar carpeta de la canción")
-                .pick_folder()
-            {
-                crate::studio::open_path(state, &folder);
-            }
-        }
-
-        if ui.button("Guardar Proyecto").clicked() {
-            crate::studio::save_project(state, false);
-        }
-
-        if ui.button("Abrir .beatproj").clicked() {
-            if let Some(path) = rfd::FileDialog::new()
-                .set_title("Abrir proyecto del editor")
-                .add_filter("Proyecto Beat (*.beatproj)", &["beatproj"])
-                .pick_file()
-            {
-                crate::studio::open_path(state, &path);
-            }
-        }
-
-        ui.separator();
-
-        // Export & Validate buttons
-        if ui
-            .button(
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let export = egui::Button::new(
                 egui::RichText::new("Exportar al Juego")
                     .strong()
-                    .color(Color32::from_rgb(0x50, 0xC8, 0x78)),
+                    .color(COLOR_BG),
             )
-            .clicked()
-        {
-            state.show_export_modal = true;
-        }
-
-        if ui.button("Validar Nivel").clicked() {
-            state.run_validation();
-        }
-
-        if ui
-            .button(
-                egui::RichText::new("🎵 Auditar Melodía")
-                    .color(Color32::from_rgb(0x01, 0xD9, 0xFA)),
-            )
-            .on_hover_text("Audita la coherencia musical entre el audio de la canción y las notas colocadas (pitch, dirección y notas sostenidas)")
-            .clicked()
-        {
-            state.run_melody_audit();
-        }
-
-        ui.separator();
-
-        // Undo / Redo
-        let can_undo = state.history.can_undo();
-        if ui
-            .add_enabled(can_undo, egui::Button::new("Deshacer"))
-            .clicked()
-        {
-            state.undo();
-            state.set_status("Acción deshecha.", COLOR_TEXT_MUTED);
-        }
-
-        let can_redo = state.history.can_redo();
-        if ui
-            .add_enabled(can_redo, egui::Button::new("Rehacer"))
-            .clicked()
-        {
-            state.redo();
-            state.set_status("Acción rehecha.", COLOR_TEXT_MUTED);
-        }
-
-        ui.separator();
-
-        // Song Metadata button
-        if ui.button("Metadatos Canción").clicked() {
-            state.show_metadata_modal = true;
-        }
+            .fill(COLOR_ACCENT_TEAL);
+            if ui
+                .add(export)
+                .on_hover_text("Exporta la carpeta de la canción lista para el juego.")
+                .clicked()
+            {
+                crate::tabs::tab_ui::finish_pending_edit(state);
+                state.show_export_modal = true;
+            }
+            render_unity_toggle(ui, state);
+            ui.separator();
+            let can_redo = state.history.can_redo();
+            if ui
+                .add_enabled(can_redo, egui::Button::new("Rehacer").frame(false))
+                .on_hover_text("Rehacer (Ctrl+Y)")
+                .clicked()
+            {
+                state.redo();
+                state.set_status("Acción rehecha.", COLOR_TEXT_MUTED);
+            }
+            let can_undo = state.history.can_undo();
+            if ui
+                .add_enabled(can_undo, egui::Button::new("Deshacer").frame(false))
+                .on_hover_text("Deshacer (Ctrl+Z)")
+                .clicked()
+            {
+                state.undo();
+                state.set_status("Acción deshecha.", COLOR_TEXT_MUTED);
+            }
+            if ui
+                .add(egui::Button::new("Guardar").frame(false))
+                .on_hover_text("Guardar proyecto (Ctrl+S)")
+                .clicked()
+            {
+                crate::studio::save_project(state, false);
+            }
+        });
     });
 
-    ui.add_space(4.0);
+    ui.add_space(6.0);
 
-    // Row 2: 4 Main Tabs & Transport Controls
+    // Row 2: tabs, transport and placement controls.
     ui.horizontal_wrapped(|ui| {
-        // Tab buttons
         let tabs = [
             EditorTab::Notas,
             EditorTab::UiEditor,
@@ -111,7 +74,6 @@ pub fn render_header(ui: &mut Ui, state: &mut AppState) {
             EditorTab::Lyrics,
             EditorTab::Previsualizacion,
         ];
-
         for tab in tabs {
             let is_active = state.active_tab == tab;
             let text = if is_active {
@@ -119,9 +81,8 @@ pub fn render_header(ui: &mut Ui, state: &mut AppState) {
                     .strong()
                     .color(COLOR_ACCENT_TEAL)
             } else {
-                egui::RichText::new(tab.name()).color(COLOR_TEXT_PRIMARY)
+                egui::RichText::new(tab.name()).color(COLOR_TEXT_MUTED)
             };
-
             if ui.selectable_label(is_active, text).clicked() {
                 state.active_tab = tab;
             }
@@ -129,48 +90,55 @@ pub fn render_header(ui: &mut Ui, state: &mut AppState) {
 
         ui.separator();
 
-        // Transport: Start, Play/Pause, Stop
-        if ui.button("|<").clicked() {
+        if ui
+            .add(egui::Button::new("⏮").frame(false))
+            .on_hover_text("Ir al inicio")
+            .clicked()
+        {
             state.audio.seek(0.0);
         }
-
-        let play_icon = if state.audio.is_playing {
-            "Pausar"
+        let (play_icon, play_hint) = if state.audio.is_playing {
+            ("⏸", "Pausar (Espacio)")
         } else {
-            "Reproducir"
+            ("⏵", "Reproducir (Espacio)")
         };
-        if ui.button(egui::RichText::new(play_icon).strong()).clicked() {
+        if ui
+            .add(egui::Button::new(egui::RichText::new(play_icon).color(COLOR_ACCENT_TEAL)).frame(false))
+            .on_hover_text(play_hint)
+            .clicked()
+        {
             state.audio.toggle_play_pause();
         }
-
-        if ui.button("Stop").clicked() {
+        if ui
+            .add(egui::Button::new("⏹").frame(false))
+            .on_hover_text("Detener")
+            .clicked()
+        {
             state.audio.stop();
         }
 
-        ui.separator();
-
-        // Time and Beat Display
         let cur_sec = state.audio.playhead_seconds;
         let cur_tick = state.timing.seconds_to_tick(cur_sec);
-        let time_str = format_time_minutes_seconds_ms(cur_sec);
-        let beat_str = editor_timing::meter::format_position(cur_tick,state.document.resolution,&state.document.time_signatures);
-
         ui.label(
-            egui::RichText::new(time_str)
+            egui::RichText::new(format_time_minutes_seconds_ms(cur_sec))
                 .monospace()
                 .color(COLOR_ACCENT_TEAL)
                 .strong(),
         );
-
+        let beat_str = editor_timing::meter::format_position(
+            cur_tick,
+            state.document.resolution,
+            &state.document.time_signatures,
+        );
         ui.label(
-            egui::RichText::new(format!("Compás: {beat_str}"))
+            egui::RichText::new(beat_str)
                 .monospace()
-                .color(COLOR_TEXT_PRIMARY),
+                .color(COLOR_TEXT_MUTED),
         )
-        .on_hover_text("Posición musical: compás, pulso y tick. Configura los compases en Sincronización.");
+        .on_hover_text("Posición musical: compás, pulso y tick. Configura los compases en Canción › Sincronización.");
 
         render_tempo_control(ui, state, cur_tick);
-        crate::studio::render_transport(ui,state);
+        crate::studio::render_transport(ui, state);
 
         ui.separator();
 
@@ -178,14 +146,12 @@ pub fn render_header(ui: &mut Ui, state: &mut AppState) {
         // Reserve the whole group before wrapping: changing from a short to a
         // longer note value must not push its combo beyond a narrow viewport.
         ui.allocate_ui_with_layout(
-            egui::vec2(250.0, ui.spacing().interact_size.y),
+            egui::vec2(170.0, ui.spacing().interact_size.y),
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| {
-                ui.label("Cuadrícula:").on_hover_text(
-                    "Subdivisión para colocar notas: 1/4 = un pulso, 1/8 = medio pulso, 1/16 = un cuarto de pulso. No cambia el BPM.",
-                );
+                ui.label(egui::RichText::new("Cuadrícula").color(COLOR_TEXT_MUTED));
                 egui::ComboBox::from_id_salt("snap_combo")
-                    .width(170.0)
+                    .width(90.0)
                     .selected_text(state.snap.label())
                     .show_ui(ui, |ui| {
                         for snap in SnapDivision::all() {
@@ -194,39 +160,61 @@ pub fn render_header(ui: &mut Ui, state: &mut AppState) {
                         }
                     })
                     .response
-                    .on_hover_text(state.snap.description());
+                    .on_hover_text(format!(
+                        "Subdivisión para colocar notas (1/4 = un pulso). No cambia el BPM.\n{}",
+                        state.snap.description()
+                    ));
             },
         );
 
-        ui.separator();
-
-        // Zoom slider
         ui.allocate_ui_with_layout(
-            egui::vec2(215.0,ui.spacing().interact_size.y),
+            egui::vec2(170.0, ui.spacing().interact_size.y),
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| {
-                ui.label("Zoom:");
-                ui.add(egui::Slider::new(&mut state.pixels_per_second, 2.0..=500.0).logarithmic(true));
-            },
-        );
-
-        // Volume slider
-        ui.separator();
-        ui.allocate_ui_with_layout(
-            egui::vec2(205.0,ui.spacing().interact_size.y),
-            egui::Layout::left_to_right(egui::Align::Center),
-            |ui| {
-                ui.label("Vol:");
-                let mut vol = state.audio.volume;
-                if ui.add(egui::Slider::new(&mut vol, 0.0..=1.0)).changed() {
-                    state.audio.set_volume(vol);
-                }
+                ui.label(egui::RichText::new("Zoom").color(COLOR_TEXT_MUTED));
+                ui.add(
+                    egui::Slider::new(&mut state.pixels_per_second, 2.0..=500.0)
+                        .logarithmic(true)
+                        .show_value(false),
+                )
+                .on_hover_text(format!("{:.0} px/s · Ctrl+rueda", state.pixels_per_second));
             },
         );
     });
 
-    ui.add_space(2.0);
-    ui.separator();
+    ui.add_space(4.0);
+}
+
+/// One global switch for the native Unity preview, shared by every tab.
+fn render_unity_toggle(ui: &mut Ui, state: &mut AppState) {
+    let running = state.live_sync.is_running();
+    let connected = running && state.live_sync.is_connected_unity;
+    let (dot, hint) = if connected {
+        (COLOR_SUCCESS, "Unity conectado. Clic para detener la vista real.")
+    } else if running {
+        (COLOR_WARNING, "Iniciando Unity… Clic para detener.")
+    } else if state.live_sync.last_error.is_some() {
+        (COLOR_ERROR, "Unity no pudo iniciar. Clic para reintentar.")
+    } else {
+        (COLOR_TEXT_MUTED, "Iniciar la vista real del juego en Unity.")
+    };
+    let mut text = egui::text::LayoutJob::default();
+    text.append("⏺ ", 0.0, egui::TextFormat { color: dot, ..Default::default() });
+    text.append("Unity", 0.0, egui::TextFormat { color: COLOR_TEXT_PRIMARY, ..Default::default() });
+    let mut hover = hint.to_owned();
+    if let Some(error) = &state.live_sync.last_error {
+        hover.push_str("\n");
+        hover.push_str(error);
+    }
+    if ui.button(text).on_hover_text(hover).clicked() {
+        if running {
+            state.live_sync.stop();
+        } else if let Err(error) = state.live_sync.start() {
+            state.live_sync.last_error = Some(error);
+        } else {
+            state.live_sync.last_error = None;
+        }
+    }
 }
 
 #[derive(Clone)]

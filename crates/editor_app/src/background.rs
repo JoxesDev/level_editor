@@ -225,7 +225,7 @@ fn read_gif_frames(path: &Path) -> Result<Vec<GifFrame>, String> {
             }
         }
         let (numerator, denominator) = frame.delay().numer_denom_ms();
-        let delay_ms = f64::from(numerator) / f64::from(denominator);
+        let delay_ms = f64::from(numerator) / f64::from(denominator.max(1));
         end_ms += if delay_ms < 20.0 { 100.0 } else { delay_ms };
         let mut image = frame.into_buffer();
         if image.dimensions() != (width, height) {
@@ -238,8 +238,12 @@ fn read_gif_frames(path: &Path) -> Result<Vec<GifFrame>, String> {
 
 fn gif_frame_at(frames: &[GifFrame], seconds: f32) -> Option<usize> {
     let end = frames.last()?.end_ms;
+    if !end.is_finite() || end <= 0.0 {
+        return (!frames.is_empty()).then_some(0);
+    }
     let milliseconds = (f64::from(seconds.max(0.0)) * 1000.0) % end;
-    Some(frames.partition_point(|frame| frame.end_ms <= milliseconds))
+    let idx = frames.partition_point(|frame| frame.end_ms <= milliseconds);
+    Some(idx.min(frames.len().saturating_sub(1)))
 }
 
 pub fn get_or_load_background_texture(
@@ -325,8 +329,10 @@ mod tests {
         assert_eq!(gif_frame_at(&animation, 0.38), Some(0));
 
         let ctx = egui::Context::default();
-        let mut document = ProjectDocument::default();
-        document.background_file = path.to_string_lossy().into_owned();
+        let document = ProjectDocument {
+            background_file: path.to_string_lossy().into_owned(),
+            ..Default::default()
+        };
         for (time, expected) in [
             (0.0, egui::Color32::RED),
             (0.2, egui::Color32::BLUE),

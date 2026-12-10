@@ -129,6 +129,7 @@ fn bpm_at_seconds(doc: &ProjectDocument, timing: &TimingEngine, t: f64) -> f32 {
 }
 
 /// Exact port of `BackgroundEffectManager.AddContinuousPreviewBop` in Unity C#.
+#[allow(clippy::too_many_arguments)]
 fn add_continuous_preview_bop(
     doc: &ProjectDocument,
     timing: &TimingEngine,
@@ -335,6 +336,7 @@ fn evaluate_flash_cfg(cfg: &editor_core::effects::FlashConfig, elapsed: f32) -> 
 
 /// Exact port of `BackgroundEffectManager.EvaluateShakeOffset` in Unity C#.
 /// Returns `(offset_x_world, offset_y_world, rotation_deg)`.
+#[allow(clippy::approx_constant)]
 fn evaluate_shake_cfg(cfg: &editor_core::effects::ShakeConfig, elapsed: f32) -> (f32, f32, f32) {
     const DEFAULT_SHAKE_MAGNITUDE: f32 = 0.15;
     const DEFAULT_SHAKE_DURATION: f32 = 0.35;
@@ -448,7 +450,7 @@ fn evaluate_noise_cfg(
     let scale = cfg.scale.unwrap_or(1.0).clamp(0.25, 4.0);
     let speed = cfg.speed.unwrap_or(24.0).clamp(0.0, 60.0);
     let default_bands = match mode.as_str() {
-        "grain" => 0.0,
+        "grain" | "film" => 0.0,
         "scanlines" => 0.75,
         "combined" => 0.55,
         "glitch" => 0.65,
@@ -613,8 +615,8 @@ pub fn evaluate_game_state(
                 BgEffect::ParticlesStart => is_particles_active = true,
                 BgEffect::ParticlesStop => is_particles_active = false,
                 BgEffect::ParticlesBurst => {
-                    if elapsed >= 0.0 && elapsed < 0.95 {
-                        burst_events.push((ev.tick as i64, elapsed));
+                    if (0.0..0.95).contains(&elapsed) {
+                        burst_events.push((ev.tick, elapsed));
                     }
                 }
                 BgEffect::Flash(cfg) => {
@@ -692,7 +694,7 @@ pub fn evaluate_game_state(
                     total_shake_rot += srot;
                 }
                 BgEffect::Zoom => {
-                    if elapsed >= 0.0 && elapsed < ZOOM_DURATION {
+                    if (0.0..ZOOM_DURATION).contains(&elapsed) {
                         cam_size =
                             CAM_ORIGINAL_SIZE - ZOOM_AMOUNT * triangle(elapsed / ZOOM_DURATION);
                     }
@@ -751,7 +753,7 @@ pub fn evaluate_game_state(
                             &mut hud_bop,
                         );
                     }
-                    bop_interval = (interval as i32).clamp(1, 16);
+                    bop_interval = interval.clamp(1, 16);
                     bop_segment_start = ev_time as f64;
                 }
             },
@@ -760,24 +762,24 @@ pub fn evaluate_game_state(
                     el_color = parse_hex_color(&hex, el_color);
                 }
                 ElEffect::Pulse => {
-                    if elapsed >= 0.0 && elapsed < EL_PULSE_DURATION {
+                    if (0.0..EL_PULSE_DURATION).contains(&elapsed) {
                         el_scale =
                             1.0 + (EL_PULSE_SCALE - 1.0) * triangle(elapsed / EL_PULSE_DURATION);
                     }
                 }
                 ElEffect::Spin => {
-                    if elapsed >= 0.0 && elapsed < EL_SPIN_DURATION {
+                    if (0.0..EL_SPIN_DURATION).contains(&elapsed) {
                         el_rotation_deg = EL_SPIN_DEGREES * triangle(elapsed / EL_SPIN_DURATION);
                     }
                 }
                 ElEffect::Flash => {
-                    if elapsed >= 0.0 && elapsed < EL_FLASH_DURATION {
+                    if (0.0..EL_FLASH_DURATION).contains(&elapsed) {
                         el_flash = (1.0 - elapsed / EL_FLASH_DURATION).clamp(0.0, 1.0);
                     }
                 }
                 ElEffect::Shake => {
-                    if elapsed >= 0.0 && elapsed < EL_SHAKE_DURATION {
-                        let (nx, ny) = preview_noise(ev.tick as i64, current_time as f64);
+                    if (0.0..EL_SHAKE_DURATION).contains(&elapsed) {
+                        let (nx, ny) = preview_noise(ev.tick, current_time as f64);
                         let mag = EL_SHAKE_MAGNITUDE * (1.0 - elapsed / EL_SHAKE_DURATION);
                         el_shake_offset = (nx * mag, ny * mag);
                     }
@@ -1119,15 +1121,31 @@ mod tests {
     #[test]
     fn screen_effects_and_particles_evaluate_independently_and_reset_after_seeking() {
         use editor_core::keyframes::{KeyframeClip, Property};
-        let mut doc = ProjectDocument::default();
-        doc.events = [Property::Blur, Property::Pixelate, Property::Letterbox, Property::Fisheye,
-            Property::Glitch, Property::Glow, Property::ParticlesStyle, Property::ParticlesOpacity]
-            .into_iter().map(|property| {
+        let doc = ProjectDocument {
+            events: [
+                Property::Blur,
+                Property::Pixelate,
+                Property::Letterbox,
+                Property::Fisheye,
+                Property::Glitch,
+                Property::Glow,
+                Property::ParticlesStyle,
+                Property::ParticlesOpacity,
+            ]
+            .into_iter()
+            .map(|property| {
                 let mut clip = KeyframeClip::new(property);
                 clip.keys.truncate(1);
-                clip.keys[0].value = if property == Property::ParticlesStyle { 3.0 } else { 0.7 };
+                clip.keys[0].value = if property == Property::ParticlesStyle {
+                    3.0
+                } else {
+                    0.7
+                };
                 ChartEvent::new(384, clip.event_name())
-            }).collect();
+            })
+            .collect(),
+            ..Default::default()
+        };
         let timing = TimingEngine::new(doc.resolution, doc.offset, &doc.bpm_changes);
         let active = evaluate_game_state(&doc, &timing, 2.0, 1.0);
         assert_eq!(active.screen_effects, [0.7; 6]);
@@ -1222,13 +1240,15 @@ mod tests {
 
     #[test]
     fn moved_events_replay_chronologically_when_scrubbing() {
-        let mut doc = ProjectDocument::default();
-        doc.events = vec![
-            ChartEvent::new(768, "bg.rain.stop"),
-            ChartEvent::new(384, "bg.color=#00ff00"),
-            ChartEvent::new(192, "bg.color=#ff0000"),
-            ChartEvent::new(0, "bg.rain.start"),
-        ];
+        let doc = ProjectDocument {
+            events: vec![
+                ChartEvent::new(768, "bg.rain.stop"),
+                ChartEvent::new(384, "bg.color=#00ff00"),
+                ChartEvent::new(192, "bg.color=#ff0000"),
+                ChartEvent::new(0, "bg.rain.start"),
+            ],
+            ..Default::default()
+        };
         let timing = TimingEngine::new(doc.resolution, doc.offset, &doc.bpm_changes);
 
         let after_color_change = evaluate_game_state(&doc, &timing, 1.5, 1.0);
@@ -1243,14 +1263,16 @@ mod tests {
 
     #[test]
     fn malformed_unicode_colors_keep_the_previous_color() {
-        let mut doc = ProjectDocument::default();
-        doc.theme_color = "#💙ab".to_string();
-        doc.elements_color = "#💙abcd".to_string();
-        doc.events = vec![
-            ChartEvent::new(0, "bg.color=#ff0000"),
-            ChartEvent::new(192, "bg.color=#💙ab"),
-            ChartEvent::new(192, "el.color=#💙abcd"),
-        ];
+        let doc = ProjectDocument {
+            theme_color: "#💙ab".to_string(),
+            elements_color: "#💙abcd".to_string(),
+            events: vec![
+                ChartEvent::new(0, "bg.color=#ff0000"),
+                ChartEvent::new(192, "bg.color=#💙ab"),
+                ChartEvent::new(192, "el.color=#💙abcd"),
+            ],
+            ..Default::default()
+        };
         let timing = TimingEngine::new(doc.resolution, doc.offset, &doc.bpm_changes);
 
         let state = evaluate_game_state(&doc, &timing, 1.0, 1.0);
@@ -1280,17 +1302,19 @@ mod tests {
 
     #[test]
     fn hold_crossing_bpm_change_keeps_unity_initial_bpm_duration() {
-        let mut doc = ProjectDocument::default();
-        doc.bpm_changes = vec![
-            BpmChange {
-                tick: 0,
-                bpm: 120.0,
-            },
-            BpmChange {
-                tick: 192,
-                bpm: 240.0,
-            },
-        ];
+        let mut doc = ProjectDocument {
+            bpm_changes: vec![
+                BpmChange {
+                    tick: 0,
+                    bpm: 120.0,
+                },
+                BpmChange {
+                    tick: 192,
+                    bpm: 240.0,
+                },
+            ],
+            ..Default::default()
+        };
         doc.tracks[0].notes = vec![Note::new_hold(0, 2, 384)];
         let timing = TimingEngine::new(doc.resolution, doc.offset, &doc.bpm_changes);
         let state = evaluate_game_state(&doc, &timing, 0.9, 1.0);
@@ -1304,11 +1328,13 @@ mod tests {
 
     #[test]
     fn test_complex_flash_color_blend() {
-        let mut doc = ProjectDocument::default();
-        doc.events = vec![ChartEvent::new(
-            0,
-            "bg.flash(color=#FF0000,color2=#00FF00,dur=1.0,alpha=1.0)",
-        )];
+        let doc = ProjectDocument {
+            events: vec![ChartEvent::new(
+                0,
+                "bg.flash(color=#FF0000,color2=#00FF00,dur=1.0,alpha=1.0)",
+            )],
+            ..Default::default()
+        };
         let timing = TimingEngine::new(doc.resolution, doc.offset, &doc.bpm_changes);
 
         // At t = 0.05, flash is active, close to red
@@ -1328,8 +1354,10 @@ mod tests {
 
     #[test]
     fn test_complex_shake_evaluation() {
-        let mut doc = ProjectDocument::default();
-        doc.events = vec![ChartEvent::new(0, "bg.shake(intensity=2.0,dur=0.5,axis=x)")];
+        let doc = ProjectDocument {
+            events: vec![ChartEvent::new(0, "bg.shake(intensity=2.0,dur=0.5,axis=x)")],
+            ..Default::default()
+        };
         let timing = TimingEngine::new(doc.resolution, doc.offset, &doc.bpm_changes);
 
         // At t = 0.1, horizontal shake is active, Y is zero
@@ -1344,15 +1372,17 @@ mod tests {
 
     #[test]
     fn unity_1_to_1_scale_parity_for_camera_and_element_effects() {
-        let mut doc = ProjectDocument::default();
-        doc.events = vec![
-            ChartEvent::new(0, "bg.flash"),
-            ChartEvent::new(0, "bg.zoom"),
-            ChartEvent::new(0, "el.pulse"),
-            ChartEvent::new(0, "el.spin"),
-            ChartEvent::new(0, "el.flash"),
-            ChartEvent::new(0, "el.shake"),
-        ];
+        let doc = ProjectDocument {
+            events: vec![
+                ChartEvent::new(0, "bg.flash"),
+                ChartEvent::new(0, "bg.zoom"),
+                ChartEvent::new(0, "el.pulse"),
+                ChartEvent::new(0, "el.spin"),
+                ChartEvent::new(0, "el.flash"),
+                ChartEvent::new(0, "el.shake"),
+            ],
+            ..Default::default()
+        };
         let timing = TimingEngine::new(doc.resolution, doc.offset, &doc.bpm_changes);
 
         // At t = 0.0: flash_alpha is exact 0.95 (no 0.7 damping), el_flash is 1.0

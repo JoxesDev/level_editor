@@ -65,6 +65,7 @@ fn paint_unity_diamond(
     paint_unity_diamond_rotated(painter, center, width, height, 0.0, color, name, alpha);
 }
 
+#[allow(clippy::too_many_arguments)]
 fn paint_unity_diamond_rotated(
     painter: &Painter,
     center: Pos2,
@@ -233,6 +234,7 @@ pub fn draw_hollow_receptor(
 }
 
 /// Receptor rendering with 1:1 Unity `ElementEffectReceiver` transforms (`el.pulse`, `el.spin`, `el.flash`).
+#[allow(clippy::too_many_arguments)]
 pub fn draw_hollow_receptor_with_effects(
     painter: &Painter,
     center: Pos2,
@@ -295,6 +297,7 @@ pub fn draw_hollow_receptor_with_effects(
 }
 
 /// Deterministic 1:1 world-scale rendering of Unity's `BackgroundParticles`, `bg.rain`, and `bg.particles.burst`.
+#[allow(clippy::too_many_arguments)]
 pub fn draw_unity_background_particles_and_rain(
     painter: &Painter,
     rect: Rect,
@@ -767,6 +770,101 @@ fn unity_noise_band_texture(painter: &Painter, is_glitch: bool) -> egui::Texture
     tex
 }
 
+/// Signed film grain: white pixels lighten, black pixels darken, so the average
+/// brightness is kept (zero-mean) like Unity's per-pixel pass. The canvas cannot
+/// read the pixels underneath, so the midtone weighting is not reproduced.
+fn film_grain_texture(painter: &Painter, smooth: bool) -> egui::TextureHandle {
+    let key = if smooth { "film-grain-smooth" } else { "film-grain-rough" };
+    let id = egui::Id::new(key);
+    if let Some(tex) = painter
+        .ctx()
+        .data(|data| data.get_temp::<egui::TextureHandle>(id))
+    {
+        return tex;
+    }
+    let size = 256usize;
+    let mut pixels = Vec::with_capacity(size * size);
+    for y in 0..size {
+        for x in 0..size {
+            let base = (x as u32)
+                .wrapping_mul(747_796_405)
+                .wrapping_add((y as u32).wrapping_mul(2_891_336_453));
+            let sum: f32 = [0x68E3_1DA4u32, 0xB529_7A4D, 0x1B56_C4E9]
+                .iter()
+                .map(|salt| (noise_hash_u32(base ^ salt) & 0xFFFF) as f32 / 65535.0)
+                .sum();
+            let g = sum * (2.0 / 3.0) - 1.0; // roughly gaussian in [-1, 1]
+            let a = (g.abs() * 2.2).min(1.0);
+            let a8 = (a * 255.0).round() as u8;
+            pixels.push(if g >= 0.0 {
+                Color32::from_white_alpha(a8)
+            } else {
+                Color32::from_black_alpha(a8)
+            });
+        }
+    }
+    let options = egui::TextureOptions {
+        wrap_mode: egui::TextureWrapMode::Repeat,
+        ..if smooth {
+            egui::TextureOptions::LINEAR
+        } else {
+            egui::TextureOptions::NEAREST
+        }
+    };
+    let tex = painter.ctx().load_texture(
+        key,
+        egui::ColorImage {
+            size: [size, size],
+            pixels,
+        },
+        options,
+    );
+    painter
+        .ctx()
+        .data_mut(|data| data.insert_temp(id, tex.clone()));
+    tex
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_film_grain(
+    painter: &Painter,
+    rect: Rect,
+    cur_time: f32,
+    alpha: f32,
+    tint: [f32; 3],
+    roughness: f32,
+    scale: f32,
+    speed: f32,
+) {
+    let fps = speed.clamp(0.0, 60.0);
+    let frame = if fps <= 0.05 {
+        1u32
+    } else {
+        (cur_time.max(0.0) * fps).floor() as u32
+    };
+    let h = noise_hash_u32(frame.wrapping_mul(1_664_525).wrapping_add(1_013_904_223));
+    // Same grain size as Unity: 1.5 px per unit of scale at 1080p.
+    let cell = (1.5 * scale.clamp(0.25, 4.0)).max(1.0) * (rect.height() / 1080.0);
+    let cell = cell.max(0.5);
+    let span = vec2(rect.width(), rect.height()) / (256.0 * cell);
+    let u = (h & 0xFFFF) as f32 / 65535.0;
+    let v = ((h >> 16) & 0xFFFF) as f32 / 65535.0;
+    let tex = film_grain_texture(painter, roughness < 0.5);
+    let strength = (alpha.clamp(0.0, 1.0) * 0.55).clamp(0.0, 1.0);
+    let tint = Color32::from_rgba_unmultiplied(
+        (tint[0].clamp(0.0, 1.0) * 255.0).round() as u8,
+        (tint[1].clamp(0.0, 1.0) * 255.0).round() as u8,
+        (tint[2].clamp(0.0, 1.0) * 255.0).round() as u8,
+        (strength * 255.0).round() as u8,
+    );
+    painter.image(
+        tex.id(),
+        rect,
+        Rect::from_min_size(Pos2::new(u, v), span),
+        tint,
+    );
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn draw_unity_noise(
     painter: &Painter,
@@ -784,6 +882,10 @@ pub fn draw_unity_noise(
     bands: f32,
 ) {
     if alpha <= 0.005 {
+        return;
+    }
+    if mode == "film" {
+        draw_film_grain(painter, rect, cur_time, alpha, color1, density, scale, speed);
         return;
     }
     let alpha = alpha.clamp(0.0, 1.0);
@@ -861,6 +963,7 @@ pub fn draw_unity_noise(
     let grain_weight = match mode {
         "scanlines" => 0.35,
         "glitch" => 0.65,
+        "film" => 0.5,
         _ => 1.0,
     };
     let primary_a = (alpha * density_gain * grain_weight * 0.58).clamp(0.0, 1.0);
@@ -870,6 +973,8 @@ pub fn draw_unity_noise(
         "scanlines" => bands.max(0.70),
         "glitch" | "combined" => bands.max(0.55),
         "static" => bands.max(0.35),
+        // For film, `bands` is the color-noise amount: no TV bands in the canvas approximation.
+        "film" => 0.0,
         _ => bands,
     };
     let band_a = (alpha * effective_bands * 0.62).clamp(0.0, 1.0);

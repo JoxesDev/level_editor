@@ -226,18 +226,18 @@ fn audio_frames(samples: &[f32], rate: u32, step: f32) -> Frames {
     }
     let mut pitch = vec![[0.0; FEATURES]; count];
     for i in 0..count {
-        for p in 0..PITCHES {
+        for (p, &val) in energy[i].iter().enumerate().take(PITCHES) {
             let midi = p + 28;
             let pc = midi % 12;
-            pitch[i][pc] += energy[i][p];
-            pitch[i][12 + pc] += energy[i][p] * if midi < 58 { 1.0 } else { 0.15 };
-            pitch[i][24 + pc] += energy[i][p] * if midi >= 58 { 1.0 } else { 0.15 };
+            pitch[i][pc] += val;
+            pitch[i][12 + pc] += val * if midi < 58 { 1.0 } else { 0.15 };
+            pitch[i][24 + pc] += val * if midi >= 58 { 1.0 } else { 0.15 };
         }
         for base in [0, 12, 24] {
             let mut values = pitch[i][base..base + 12].to_vec();
             let floor = percentile(&mut values, 0.30);
-            for p in base..base + 12 {
-                pitch[i][p] = (pitch[i][p] - floor).max(0.0);
+            for slot in pitch[i].iter_mut().skip(base).take(12) {
+                *slot = (*slot - floor).max(0.0);
             }
         }
         if strength[i] < 0.025 {
@@ -490,6 +490,7 @@ fn measure_boundaries(score: &MusicXmlScore, resolution: u32) -> Vec<i64> {
 // is silent. Unrestricted DTW then stretches those notes onto unrelated music.
 // First try a slowly varying local lag: silent windows carry no timing evidence,
 // and neighboring audible phrases establish the clock across them.
+#[allow(clippy::too_many_arguments)]
 fn local_performance_clock(
     score: &MusicXmlScore,
     timing: &TimingEngine,
@@ -540,9 +541,11 @@ fn local_performance_clock(
     for window in 1..centers.len() {
         let mut next = vec![f32::INFINITY; width];
         for j in 0..width {
-            for k in j.saturating_sub(max_change)..=(j + max_change).min(width - 1) {
+            let start = j.saturating_sub(max_change);
+            let end = (j + max_change).min(width - 1);
+            for (k, &prev_cost) in previous.iter().enumerate().take(end + 1).skip(start) {
                 let movement = (j as f32 - k as f32) * step;
-                let candidate = previous[k] + costs[window][j] + 0.35 * movement.powi(2);
+                let candidate = prev_cost + costs[window][j] + 0.35 * movement.powi(2);
                 if candidate < next[j] {
                     next[j] = candidate;
                     trace[window][j] = k;

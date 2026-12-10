@@ -1070,14 +1070,15 @@ mod tests {
             .unwrap();
         }
         if let Ok(path) = std::env::var("MUSICGAME_SYNC_DRAFT_PROJECT") {
-            let mut document = ProjectDocument::default();
-            document.title = "Sweet Child O Mine - guitarra revisada".into();
-            document.artist = "Guns N Roses".into();
-            document.audio_file = std::env::var("MUSICGAME_SYNC_SONG_AUDIO").unwrap();
-            document.offset = draft.adopted_offset.unwrap();
-            let (tempos, meters) = draft.adopted_timing.unwrap();
-            document.bpm_changes = tempos;
-            document.time_signatures = meters;
+            let mut document = ProjectDocument {
+                title: "Sweet Child O Mine - guitarra revisada".into(),
+                artist: "Guns N Roses".into(),
+                audio_file: std::env::var("MUSICGAME_SYNC_SONG_AUDIO").unwrap(),
+                offset: draft.adopted_offset.unwrap(),
+                bpm_changes: draft.adopted_timing.clone().unwrap().0,
+                time_signatures: draft.adopted_timing.unwrap().1,
+                ..Default::default()
+            };
             document.tracks[0].name = Instrument::Guitar.track_name().into();
             document.tracks[0].notes = draft.notes;
             document.audio_stems = vec![editor_core::document::AudioStemSettings {
@@ -1411,7 +1412,7 @@ mod tests {
         let notes = arrange(Instrument::Keyboard, groups, &timing, &[], &mut reduced);
         assert_eq!(reduced, 0);
         assert_eq!(notes.len(), 4);
-        for pair in notes.chunks_exact(2) {
+        for pair in notes.as_chunks::<2>().0 {
             assert_eq!(pair[0].tick, pair[1].tick);
             assert!(pair[0].lane < 2 && pair[1].lane >= 2);
             assert_eq!((pair[0].length, pair[1].length), (120, 120));

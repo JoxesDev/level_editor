@@ -49,6 +49,54 @@ pub fn import_lyrics(content: &str, mode: SyncMode) -> Result<LyricsDocument, St
     Ok(document)
 }
 
+/// Imports timed lyrics in any supported format, or falls back to plain untimed text
+/// (creating sequential phrases starting at `start_time`) for interactive bulk editing.
+pub fn import_or_plain_lyrics(
+    content: &str,
+    mode: SyncMode,
+    start_time: f32,
+) -> Result<LyricsDocument, String> {
+    match import_lyrics(content, mode) {
+        Ok(doc) => Ok(doc),
+        Err(err) => {
+            let trimmed = content.trim().trim_start_matches('\u{feff}');
+            let plain_lines: Vec<&str> = trimmed
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty())
+                .collect();
+            if plain_lines.is_empty()
+                || trimmed.starts_with('{')
+                || trimmed.lines().any(|line| line.starts_with("lines:"))
+            {
+                return Err(err);
+            }
+            let base = if start_time.is_finite() {
+                start_time.max(0.0)
+            } else {
+                0.0
+            };
+            let mut main = Vec::with_capacity(plain_lines.len());
+            for (i, line_text) in plain_lines.into_iter().enumerate() {
+                let t = base + (i as f32) * 2.5;
+                let dur = 2.2;
+                let mut line = LyricsLine::new(t, line_text);
+                if mode == SyncMode::Phrases {
+                    line.words
+                        .push(LyricsWord::new(t, dur, line.text.clone()));
+                } else {
+                    line.words = distribute_words_across_line(&line.text, t, dur);
+                }
+                main.push(line);
+            }
+            Ok(LyricsDocument {
+                main,
+                ..Default::default()
+            })
+        }
+    }
+}
+
 #[derive(Deserialize)]
 struct YamlLyrics {
     lines: Vec<YamlLine>,
@@ -120,7 +168,7 @@ fn convert_yaml_line(source: YamlLine, mode: SyncMode) -> Option<LyricsLine> {
     Some(line)
 }
 
-fn prepare_lines(lines: &mut Vec<LyricsLine>, mode: SyncMode) -> Result<(), String> {
+fn prepare_lines(lines: &mut [LyricsLine], mode: SyncMode) -> Result<(), String> {
     if lines.iter().any(|line| {
         !line.time.is_finite()
             || line

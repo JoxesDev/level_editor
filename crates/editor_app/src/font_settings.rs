@@ -139,6 +139,19 @@ pub fn render_picker(ui: &mut Ui, document: &ProjectDocument) -> Option<String> 
     changed
 }
 
+pub fn render_live_picker(ui: &mut Ui, state: &mut AppState) {
+    if let Some(new) = render_picker(ui, &state.document) {
+        if new != state.document.font_file {
+            crate::tabs::tab_ui::finish_pending_edit(state);
+            let old = state.document.font_file.clone();
+            state
+                .history
+                .execute(Command::SetFontFile { old, new }, &mut state.document);
+            state.set_status("Fuente de letras y HUD actualizada.", COLOR_SUCCESS);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -154,19 +167,6 @@ mod tests {
                 let sample = font_sample(path).unwrap();
                 assert!(sample.pixels.iter().any(|pixel| pixel.a() > 0));
             }
-        }
-    }
-}
-
-pub fn render_live_picker(ui: &mut Ui, state: &mut AppState) {
-    if let Some(new) = render_picker(ui, &state.document) {
-        if new != state.document.font_file {
-            crate::tabs::tab_ui::finish_pending_edit(state);
-            let old = state.document.font_file.clone();
-            state
-                .history
-                .execute(Command::SetFontFile { old, new }, &mut state.document);
-            state.set_status("Fuente de letras y HUD actualizada.", COLOR_SUCCESS);
         }
     }
 }

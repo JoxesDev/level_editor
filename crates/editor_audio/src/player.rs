@@ -140,7 +140,7 @@ impl AudioPlayer {
     ) -> Result<(), String> {
         let decoder = Decoder::new(BufReader::new(File::open(path).map_err(|e| e.to_string())?))
             .map_err(|e| e.to_string())?;
-        let duration = if decoded_duration > 0.0 {
+        let duration = if decoded_duration.is_finite() && decoded_duration > 0.0 {
             decoded_duration
         } else {
             decoder
@@ -167,13 +167,18 @@ impl AudioPlayer {
             stem.sink = None;
             stem.path = None;
             stem.duration_seconds = 0.0;
+            stem.muted = false;
             stem.solo = false;
+            stem.volume = 1.0;
         }
         self.recalculate_duration();
         self.refresh_mix();
     }
 
     pub fn set_decoded_stem_duration(&mut self, id: &str, decoded_duration: f32) {
+        if !decoded_duration.is_finite() || decoded_duration <= 0.0 {
+            return;
+        }
         if let Some(stem) = self.stems.iter_mut().find(|stem| stem.id == id) {
             stem.duration_seconds = decoded_duration;
             self.recalculate_duration();
@@ -254,6 +259,9 @@ impl AudioPlayer {
     pub fn play(&mut self) {
         if self.is_playing {
             return;
+        }
+        if self.duration_seconds > 0.0 && self.playhead_seconds >= self.duration_seconds {
+            self.playhead_seconds = 0.0;
         }
         self.restart_sinks();
         self.last_update = Instant::now();
@@ -362,6 +370,12 @@ impl AudioPlayer {
             return true;
         }
         false
+    }
+}
+
+impl Default for AudioPlayer {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

@@ -215,6 +215,13 @@ const ENTRIES: &[Entry] = &[
         parameter: Parameter::None,
     },
     Entry {
+        label: "Grano de película (continuo)",
+        code: "bg.noise.start(mode=film,intensity=0.35,scale=1.00,density=0.45,speed=24.0,chroma=0.00)",
+        category: Category::ScreenFilters,
+        help: "Grano tipo editor de foto/video, píxel a píxel y más visible en medios tonos. Detén con bg.noise.stop.",
+        parameter: Parameter::None,
+    },
+    Entry {
         label: "Ruido / Estática con duración",
         code: "bg.noise",
         category: Category::ScreenFilters,

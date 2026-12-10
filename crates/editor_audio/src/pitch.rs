@@ -42,7 +42,7 @@ pub fn midi_to_note_name(midi: f32) -> String {
         "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
     ];
     let rounded = midi.round() as i32;
-    if rounded < 0 || rounded > 127 {
+    if !(0..=127).contains(&rounded) {
         return format!("{midi:.1}");
     }
     let note_idx = (rounded % 12) as usize;
@@ -109,7 +109,7 @@ pub fn yin_pitch(
         if d_prime[tau] < threshold {
             // Find the local minimum in this valley
             let mut curr = tau;
-            while curr + 1 <= max_lag && d_prime[curr + 1] < d_prime[curr] {
+            while curr < max_lag && d_prime[curr + 1] < d_prime[curr] {
                 curr += 1;
             }
             best_tau = Some(curr);
@@ -123,9 +123,9 @@ pub fn yin_pitch(
         None => {
             let mut min_idx = min_lag;
             let mut min_val = d_prime[min_lag];
-            for tau in min_lag + 1..=max_lag {
-                if d_prime[tau] < min_val {
-                    min_val = d_prime[tau];
+            for (tau, &val) in d_prime.iter().enumerate().take(max_lag + 1).skip(min_lag + 1) {
+                if val < min_val {
+                    min_val = val;
                     min_idx = tau;
                 }
             }
@@ -315,7 +315,7 @@ pub fn audit_melody_vs_notes(
 
         let dt = n2.sec - n1.sec;
         // Only evaluate notes that are part of the same phrase (within 0.06s to 1.25s)
-        if dt >= 0.06 && dt <= 1.25 {
+        if (0.06..=1.25).contains(&dt) {
             if let (Some((f1, conf1)), Some((f2, conf2))) = (n1.pitch, n2.pitch) {
                 if conf1 >= 0.50 && conf2 >= 0.50 {
                     let midi1 = hz_to_midi(f1);
@@ -478,14 +478,19 @@ mod tests {
         let mut samples = vec![0.0_f32; sample_rate as usize * 3];
 
         // 0.0s to 1.0s: 261.63 Hz (C4)
-        for i in 0..sample_rate as usize {
+        for (i, sample) in samples.iter_mut().enumerate().take(sample_rate as usize) {
             let t = i as f32 / sample_rate as f32;
-            samples[i] = (2.0 * PI * 261.63 * t).sin();
+            *sample = (2.0 * PI * 261.63 * t).sin();
         }
         // 1.0s to 2.0s: 440.00 Hz (A4 - much higher pitch)
-        for i in sample_rate as usize..sample_rate as usize * 2 {
+        for (i, sample) in samples
+            .iter_mut()
+            .enumerate()
+            .take(sample_rate as usize * 2)
+            .skip(sample_rate as usize)
+        {
             let t = i as f32 / sample_rate as f32;
-            samples[i] = (2.0 * PI * 440.00 * t).sin();
+            *sample = (2.0 * PI * 440.00 * t).sin();
         }
 
         // Note 1 at t=0.1s on Lane 3 (right)
