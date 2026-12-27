@@ -12,13 +12,15 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Beat Editor" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- "black-translucent" leaves a gap at the bottom and a blur at the top since iOS 26. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/icon-192.png" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <div id="edge"></div>
     <div id="stage"><canvas id="editor"></canvas></div>
     <div id="loading" role="status">
       <img src="icons/icon-180.png" alt="" width="90" height="90" />

@@ -5,6 +5,7 @@ import * as jobs from "./jobs.js";
 import * as storage from "./storage.js";
 
 let songs = null;
+let reopening = false;
 
 // What the editor asks from the page. The Rust side is in
 // crates/editor_platform/src/web.rs and crates/editor_audio/src/web_engine.rs.
@@ -44,11 +45,44 @@ globalThis.EditorHost = {
   audioClock: audio.clock,
   crashed(message) {
     console.error(message);
-    files.sheet("El editor se ha detenido por un error. Al recargar vuelve la última copia guardada.", [
-      ["Recargar", () => location.reload(), true],
-    ]);
+    // Drawing without graphics also fails, and the page is about to reopen.
+    if (reopening || graphicsLost()) {
+      reopen();
+      return;
+    }
+    files.sheet(
+      `El editor se ha detenido por un error. Al recargar vuelve la última copia guardada. (${message.slice(0, 160)})`,
+      [["Recargar", () => location.reload(), true]],
+    );
   },
 };
+
+const canvas = document.querySelector("#editor");
+
+function graphicsLost() {
+  return (canvas.getContext("webgl2") ?? canvas.getContext("webgl"))?.isContextLost() ?? false;
+}
+
+/** iOS may take the graphics away from a page in the background for good. */
+async function reopen() {
+  if (reopening) return;
+  reopening = true;
+  try {
+    save_session();
+  } catch (error) {
+    console.error(error);
+  }
+  document.querySelector("#progress").textContent = "Recuperando tu sesión…";
+  document.querySelector("#loading").hidden = false;
+  await storage.flush(3000);
+  // A hidden page would lose its graphics again.
+  if (document.visibilityState === "hidden") {
+    await new Promise((resolve) =>
+      document.addEventListener("visibilitychange", resolve, { once: true }),
+    );
+  }
+  location.reload();
+}
 
 function followKeyboard() {
   const viewport = globalThis.visualViewport;
@@ -82,13 +116,16 @@ async function start() {
   try {
     await storage.restore(mount_file);
   } catch (error) {
-    // Private browsing may refuse storage; editing and exporting still work.
     console.error(error);
-    files.sheet("Este navegador no deja guardar datos. Exporta tu trabajo antes de cerrar.", [
-      ["Entendido", null, true],
-    ]);
+    // Starting empty would soon replace the level that could not be read.
+    await new Promise((resolve) =>
+      files.sheet(`No se pudieron abrir tus proyectos guardados. Siguen en el dispositivo. (${error})`, [
+        ["Reintentar", () => location.reload(), true],
+        ["Seguir sin ellos", resolve],
+      ]),
+    );
   }
-  await start_editor(document.querySelector("#editor"));
+  await start_editor(canvas);
   document.querySelector("#loading").hidden = true;
 
   // Without this, Safari may delete sites that are not used for a week.
@@ -96,8 +133,15 @@ async function start() {
   for (const event of ["pointerup", "touchend", "keydown"]) {
     addEventListener(event, audio.wake, { capture: true, passive: true });
   }
+  canvas.addEventListener("webglcontextlost", reopen);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") save_session();
+    if (document.visibilityState === "hidden") {
+      if (!reopening) save_session();
+      return;
+    }
+    // The old connection may be dead without saying so.
+    storage.reconnect();
+    if (graphicsLost()) reopen();
   });
   addEventListener("pagehide", save_session);
   followKeyboard();

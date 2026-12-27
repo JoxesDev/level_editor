@@ -1,0 +1,6133 @@
+{
+  "schema_version": 1,
+  "id": "44d2ee40-56e6-4e2c-97da-7767c677362f",
+  "revision": 0,
+  "title": "Sweet Child O Mine - guitarra revisada",
+  "artist": "Guns N Roses",
+  "audio_file": "C:\\Users\\josem\\Downloads\\Guns N  Roses - Sweet Child O  Mine.flac",
+  "background_file": "",
+  "font_file": "",
+  "cover_file": null,
+  "theme_color": "#00d2ff",
+  "elements_color": "#ffffff",
+  "resolution": 192,
+  "offset": 0.49997544,
+  "bpm_changes": [
+    {
+      "tick": 0,
+      "bpm": 126.002625
+    },
+    {
+      "tick": 2304,
+      "bpm": 125.975914
+    },
+    {
+      "tick": 3072,
+      "bpm": 125.95338
+    },
+    {
+      "tick": 4608,
+      "bpm": 126.056526
+    },
+    {
+      "tick": 5376,
+      "bpm": 126.3611
+    },
+    {
+      "tick": 6144,
+      "bpm": 126.88659
+    },
+    {
+      "tick": 6912,
+      "bpm": 127.37069
+    },
+    {
+      "tick": 7680,
+      "bpm": 127.55442
+    },
+    {
+      "tick": 8448,
+      "bpm": 127.38874
+    },
+    {
+      "tick": 9216,
+      "bpm": 126.92742
+    },
+    {
+      "tick": 9984,
+      "bpm": 126.41467
+    },
+    {
+      "tick": 10752,
+      "bpm": 126.059555
+    },
+    {
+      "tick": 11520,
+      "bpm": 125.74713
+    },
+    {
+      "tick": 12288,
+      "bpm": 125.2991
+    },
+    {
+      "tick": 13056,
+      "bpm": 124.79086
+    },
+    {
+      "tick": 13824,
+      "bpm": 124.50538
+    },
+    {
+      "tick": 14592,
+      "bpm": 124.54678
+    },
+    {
+      "tick": 15360,
+      "bpm": 124.91325
+    },
+    {
+      "tick": 16128,
+      "bpm": 125.45602
+    },
+    {
+      "tick": 16896,
+      "bpm": 125.854294
+    },
+    {
+      "tick": 17664,
+      "bpm": 126.01588
+    },
+    {
+      "tick": 19200,
+      "bpm": 125.9866
+    },
+    {
+      "tick": 20736,
+      "bpm": 126.058044
+    },
+    {
+      "tick": 21504,
+      "bpm": 126.360085
+    },
+    {
+      "tick": 22272,
+      "bpm": 126.88685
+    },
+    {
+      "tick": 23040,
+      "bpm": 127.37185
+    },
+    {
+      "tick": 23808,
+      "bpm": 127.551315
+    },
+    {
+      "tick": 24576,
+      "bpm": 127.37185
+    },
+    {
+      "tick": 25344,
+      "bpm": 126.88659
+    },
+    {
+      "tick": 26112,
+      "bpm": 126.36034
+    },
+    {
+      "tick": 26880,
+      "bpm": 126.05753
+    },
+    {
+      "tick": 27648,
+      "bpm": 125.96718
+    },
+    {
+      "tick": 29184,
+      "bpm": 126.02572
+    },
+    {
+      "tick": 30720,
+      "bpm": 125.862854
+    },
+    {
+      "tick": 31488,
+      "bpm": 125.48279
+    },
+    {
+      "tick": 32256,
+      "bpm": 124.960396
+    },
+    {
+      "tick": 33024,
+      "bpm": 124.58082
+    },
+    {
+      "tick": 33792,
+      "bpm": 124.41625
+    },
+    {
+      "tick": 34560,
+      "bpm": 124.37345
+    },
+    {
+      "tick": 36864,
+      "bpm": 124.49454
+    },
+    {
+      "tick": 37632,
+      "bpm": 124.780464
+    },
+    {
+      "tick": 38400,
+      "bpm": 125.27042
+    },
+    {
+      "tick": 39168,
+      "bpm": 125.734566
+    },
+    {
+      "tick": 39936,
+      "bpm": 125.98181
+    },
+    {
+      "tick": 40704,
+      "bpm": 126.06259
+    },
+    {
+      "tick": 43008,
+      "bpm": 126.00805
+    },
+    {
+      "tick": 43776,
+      "bpm": 125.80245
+    },
+    {
+      "tick": 44544,
+      "bpm": 125.37626
+    },
+    {
+      "tick": 45312,
+      "bpm": 124.86466
+    },
+    {
+      "tick": 46080,
+      "bpm": 124.53347
+    },
+    {
+      "tick": 46848,
+      "bpm": 124.40149
+    },
+    {
+      "tick": 47616,
+      "bpm": 124.37001
+    },
+    {
+      "tick": 49152,
+      "bpm": 124.40149
+    },
+    {
+      "tick": 49920,
+      "bpm": 124.53989
+    },
+    {
+      "tick": 50688,
+      "bpm": 124.88796
+    },
+    {
+      "tick": 51456,
+      "bpm": 125.42275
+    },
+    {
+      "tick": 52224,
+      "bpm": 125.847244
+    },
+    {
+      "tick": 52992,
+      "bpm": 125.95104
+    },
+    {
+      "tick": 53760,
+      "bpm": 125.707436
+    },
+    {
+      "tick": 54528,
+      "bpm": 125.19713
+    },
+    {
+      "tick": 55296,
+      "bpm": 124.716644
+    },
+    {
+      "tick": 56064,
+      "bpm": 124.46991
+    },
+    {
+      "tick": 56832,
+      "bpm": 124.41182
+    },
+    {
+      "tick": 57600,
+      "bpm": 124.439384
+    },
+    {
+      "tick": 58368,
+      "bpm": 124.47681
+    },
+    {
+      "tick": 59136,
+      "bpm": 124.44234
+    },
+    {
+      "tick": 59904,
+      "bpm": 124.24279
+    },
+    {
+      "tick": 60672,
+      "bpm": 123.80759
+    },
+    {
+      "tick": 61440,
+      "bpm": 123.28936
+    },
+    {
+      "tick": 62208,
+      "bpm": 122.992424
+    },
+    {
+      "tick": 62976,
+      "bpm": 123.02609
+    },
+    {
+      "tick": 63744,
+      "bpm": 123.38027
+    },
+    {
+      "tick": 64512,
+      "bpm": 123.91
+    },
+    {
+      "tick": 65280,
+      "bpm": 124.30072
+    },
+    {
+      "tick": 66048,
+      "bpm": 124.46696
+    },
+    {
+      "tick": 66816,
+      "bpm": 124.49552
+    },
+    {
+      "tick": 68352,
+      "bpm": 124.45612
+    },
+    {
+      "tick": 76800,
+      "bpm": 124.47681
+    },
+    {
+      "tick": 79104,
+      "bpm": 124.30072
+    },
+    {
+      "tick": 79872,
+      "bpm": 123.91
+    },
+    {
+      "tick": 80640,
+      "bpm": 123.38123
+    },
+    {
+      "tick": 81408,
+      "bpm": 123.02513
+    },
+    {
+      "tick": 82176,
+      "bpm": 122.993385
+    },
+    {
+      "tick": 82944,
+      "bpm": 123.28743
+    },
+    {
+      "tick": 83712,
+      "bpm": 123.80564
+    },
+    {
+      "tick": 84480,
+      "bpm": 124.24082
+    },
+    {
+      "tick": 85248,
+      "bpm": 124.44824
+    },
+    {
+      "tick": 86016,
+      "bpm": 124.49552
+    },
+    {
+      "tick": 87552,
+      "bpm": 124.46203
+    },
+    {
+      "tick": 89088,
+      "bpm": 124.42757
+    },
+    {
+      "tick": 89856,
+      "bpm": 124.40493
+    },
+    {
+      "tick": 91392,
+      "bpm": 124.44234
+    },
+    {
+      "tick": 92160,
+      "bpm": 124.64845
+    },
+    {
+      "tick": 92928,
+      "bpm": 125.08959
+    },
+    {
+      "tick": 93696,
+      "bpm": 125.6231
+    },
+    {
+      "tick": 94464,
+      "bpm": 125.93087
+    },
+    {
+      "tick": 95232,
+      "bpm": 125.8966
+    },
+    {
+      "tick": 96000,
+      "bpm": 125.52685
+    },
+    {
+      "tick": 96768,
+      "bpm": 124.98323
+    },
+    {
+      "tick": 97536,
+      "bpm": 124.58822
+    },
+    {
+      "tick": 98304,
+      "bpm": 124.422646
+    },
+    {
+      "tick": 99072,
+      "bpm": 124.39411
+    },
+    {
+      "tick": 100608,
+      "bpm": 124.434456
+    },
+    {
+      "tick": 102912,
+      "bpm": 124.405914
+    },
+    {
+      "tick": 104448,
+      "bpm": 124.46498
+    },
+    {
+      "tick": 105216,
+      "bpm": 124.70577
+    },
+    {
+      "tick": 105984,
+      "bpm": 125.17023
+    },
+    {
+      "tick": 106752,
+      "bpm": 125.664246
+    },
+    {
+      "tick": 107520,
+      "bpm": 125.94398
+    },
+    {
+      "tick": 108288,
+      "bpm": 126.00855
+    },
+    {
+      "tick": 109056,
+      "bpm": 125.946
+    },
+    {
+      "tick": 109824,
+      "bpm": 125.8694
+    },
+    {
+      "tick": 110592,
+      "bpm": 125.93793
+    },
+    {
+      "tick": 111360,
+      "bpm": 126.431946
+    },
+    {
+      "tick": 112128,
+      "bpm": 127.640594
+    },
+    {
+      "tick": 112896,
+      "bpm": 129.34099
+    },
+    {
+      "tick": 113664,
+      "bpm": 130.54114
+    },
+    {
+      "tick": 114432,
+      "bpm": 130.77776
+    },
+    {
+      "tick": 115200,
+      "bpm": 130.12427
+    },
+    {
+      "tick": 115968,
+      "bpm": 128.94019
+    },
+    {
+      "tick": 116736,
+      "bpm": 127.9875
+    },
+    {
+      "tick": 117504,
+      "bpm": 127.65302
+    },
+    {
+      "tick": 118272,
+      "bpm": 127.87928
+    },
+    {
+      "tick": 119040,
+      "bpm": 128.47047
+    },
+    {
+      "tick": 119808,
+      "bpm": 129.02269
+    },
+    {
+      "tick": 120576,
+      "bpm": 129.15407
+    },
+    {
+      "tick": 121344,
+      "bpm": 128.69753
+    },
+    {
+      "tick": 122112,
+      "bpm": 127.67375
+    },
+    {
+      "tick": 122880,
+      "bpm": 126.60496
+    },
+    {
+      "tick": 123648,
+      "bpm": 126.10352
+    },
+    {
+      "tick": 124416,
+      "bpm": 126.32837
+    },
+    {
+      "tick": 125184,
+      "bpm": 127.22967
+    },
+    {
+      "tick": 125952,
+      "bpm": 128.38658
+    },
+    {
+      "tick": 126720,
+      "bpm": 129.0714
+    },
+    {
+      "tick": 127488,
+      "bpm": 129.04175
+    },
+    {
+      "tick": 128256,
+      "bpm": 128.32793
+    },
+    {
+      "tick": 129024,
+      "bpm": 127.258484
+    },
+    {
+      "tick": 129792,
+      "bpm": 126.40147
+    },
+    {
+      "tick": 130560,
+      "bpm": 125.68232
+    },
+    {
+      "tick": 131328,
+      "bpm": 124.63067
+    },
+    {
+      "tick": 132096,
+      "bpm": 123.157104
+    },
+    {
+      "tick": 132864,
+      "bpm": 121.972824
+    },
+    {
+      "tick": 133632,
+      "bpm": 121.419174
+    },
+    {
+      "tick": 134400,
+      "bpm": 121.26565
+    },
+    {
+      "tick": 135936,
+      "bpm": 121.33675
+    },
+    {
+      "tick": 136704,
+      "bpm": 121.57309
+    },
+    {
+      "tick": 137472,
+      "bpm": 123.01134
+    }
+  ],
+  "time_signatures": [
+    {
+      "tick": 0,
+      "numerator": 4,
+      "denominator_power": 2
+    },
+    {
+      "tick": 137472,
+      "numerator": 12,
+      "denominator_power": 2
+    }
+  ],
+  "song_metadata": {
+    "album": "",
+    "genre": "",
+    "year": "",
+    "charter": "",
+    "difficulty": 0,
+    "preview_start": 0.0,
+    "preview_end": 0.0,
+    "player2": "",
+    "media_type": "",
+    "custom_properties": {}
+  },
+  "audio_stems": [
+    {
+      "id": "guitar",
+      "path": "C:\\Users\\josem\\Downloads\\Guns N Roses - Sweet Child O Mine-Gb major-126bpm-441hz\\Guns N Roses - Sweet Child O Mine-Lead Guitars-Gb major-126bpm-441hz.mp3",
+      "volume": 1.0,
+      "muted": true,
+      "solo": false
+    }
+  ],
+  "events": [
+    {
+      "id": "73e7d19b-533e-4eb1-b206-2b1694faeddf",
+      "tick": 0,
+      "event_name": "section Intro"
+    }
+  ],
+  "tracks": [
+    {
+      "id": "4e22d6c4-568a-4af7-bf7b-b965c09dc58f",
+      "name": "ExpertSingle",
+      "notes": [
+        {
+          "id": "a80ea344-59c5-4cd8-949d-7a1214b636e8",
+          "tick": 0,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "519a25f8-c97f-495e-b34c-0b2e14358d51",
+          "tick": 96,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "4161a0b5-dad1-4198-86bb-0b7e4f851141",
+          "tick": 192,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "e27c6325-bf11-4236-800e-18b923ac9123",
+          "tick": 288,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "c5b442d7-dc52-4cb5-84b5-d899f1ff4777",
+          "tick": 384,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "e90e1a5e-5029-4f0b-b9cc-3f6755adf0ea",
+          "tick": 480,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "3dcd44ee-f471-4137-9322-9d487c9eed53",
+          "tick": 576,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "93b3c895-a35d-410a-a6af-129f8360e169",
+          "tick": 672,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "1f7b5ac2-ed10-48f0-947d-633371edb706",
+          "tick": 768,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "bb86b1b4-5aa1-4005-a785-15243e5c7706",
+          "tick": 864,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "45cd6fe9-9309-49fa-bcdd-efe99f922b1b",
+          "tick": 960,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "8d43df55-b123-496c-811b-b09dc9a9bd53",
+          "tick": 1056,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "e8501b8c-68ae-4bed-8071-64726b634d92",
+          "tick": 1152,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "9a558cb9-9ef2-41f4-b972-ce1c051bb312",
+          "tick": 1248,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "7af64e61-793b-4b5d-b6fa-ad569c9fab4a",
+          "tick": 1344,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "cf77e740-36bd-4f94-bf17-2477c3e73450",
+          "tick": 1440,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "c565ef95-0575-4a17-a2ab-aeff7c4999ca",
+          "tick": 1536,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "52a3e753-a0df-4b89-8842-63cecde1cf04",
+          "tick": 1632,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "8d58c9da-45c3-4240-81ec-f20fd0200343",
+          "tick": 1728,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "d57f095d-d3d7-4db5-8b51-27196dae4634",
+          "tick": 1824,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "39569d20-e6ac-4507-842c-e4ef338f40b3",
+          "tick": 1920,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "cc22f6cf-5737-42ff-9d03-1eaf28945733",
+          "tick": 2016,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "d9abea6c-83f7-4609-a650-63d75839b4b3",
+          "tick": 2112,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "7ed81c1a-afbc-4911-88c6-a41581ec81c8",
+          "tick": 2208,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "24cae560-5eb8-4c97-8463-5635c3b8ca59",
+          "tick": 2304,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "406ecfbc-3240-4c00-ad9c-deb707f7be74",
+          "tick": 2400,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "0c26e2a7-913e-4fb0-acd7-198fcfc5d1c2",
+          "tick": 2496,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "86b08f53-b301-494b-b096-29f1f6d896c6",
+          "tick": 2592,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "98747b32-b64f-49fc-bded-65b0726cb895",
+          "tick": 2688,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "7ba5a76d-f1f8-4ac9-bcd5-80805b72812f",
+          "tick": 2784,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "be670178-1323-4158-99fa-841c66ae03d0",
+          "tick": 2880,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "da6af6d1-72b5-49fe-bbbf-514535f69dda",
+          "tick": 2976,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "6fc0ba9b-ea52-4672-b9d6-29fdee86cc51",
+          "tick": 3072,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "9bff9e32-dfff-436a-ab5f-97e54fb19154",
+          "tick": 3168,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "d84746e1-9115-4c20-9ee2-595d24ff6d2c",
+          "tick": 3264,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "f373f4d4-3811-4964-a4d3-87d9ad2772fc",
+          "tick": 3360,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "4c409b5f-2ab7-44a6-8749-72b7ab0c5331",
+          "tick": 3456,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "9e48cb81-64ca-4a50-8b3c-638b99181e20",
+          "tick": 3552,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "aa790771-4d4e-45ab-b3ae-04294731353c",
+          "tick": 3648,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "1e16e537-4750-4caf-8bf8-87fd337bc090",
+          "tick": 3744,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "10d836ad-37b1-4acb-a474-73e4c234f667",
+          "tick": 3840,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "82189ced-1e95-4e8c-8837-31fd77ee70f6",
+          "tick": 3936,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "c07c9e76-8e7e-4b14-b3f2-d10bbd85bbdd",
+          "tick": 4032,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "12b62689-a33e-4ae5-b54a-e5e93d4ddb6b",
+          "tick": 4128,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "7290f1cd-1aa2-4fde-aab2-b2b427fa707b",
+          "tick": 4224,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "52e207f6-b615-4177-b707-ddf1e9ebc482",
+          "tick": 4320,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "91bd32a8-4c05-41b5-8b49-3f8aa58232f7",
+          "tick": 4416,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "ab5960be-3adf-4368-82ea-1fcfc019af9d",
+          "tick": 4512,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "d6b240d6-3ee2-4b19-823e-5b072b135bfa",
+          "tick": 4608,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "740fbb4c-751e-4647-9b3f-3e2ddc2496de",
+          "tick": 4704,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "9da10cc9-457b-49cd-8a53-59d56b464baa",
+          "tick": 4800,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "33b021ea-0c78-49bc-a4bc-122599938f58",
+          "tick": 4896,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "ad005075-4235-4ea5-bcdc-1b327eac21cd",
+          "tick": 4992,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "3c7ab9f4-97a2-4f75-a48c-2254ef1120fb",
+          "tick": 5088,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "0e4a0f3c-af2e-4f61-9f1b-24c07c8fcd37",
+          "tick": 5184,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "3ed036ef-e5c9-4d18-98cf-765e5f1a8033",
+          "tick": 5280,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "fede5d5a-74ae-4ff4-99a9-53b3375c9e98",
+          "tick": 5376,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "8576ea74-4e03-4cd2-b545-e37b6e11d743",
+          "tick": 5472,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "8ca0386d-3f99-4af1-941f-5ab04941debe",
+          "tick": 5568,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "2c233227-7a74-415c-bcd4-8cff9b11ab1d",
+          "tick": 5664,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "13aeb367-fef5-46f2-a8b9-c0d9478dba02",
+          "tick": 5760,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "6da8975a-56f3-47c2-9932-c7ca14c407ea",
+          "tick": 5856,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "0e1fb64b-a4c2-437a-9c84-198ef6072c03",
+          "tick": 5952,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "aca45a73-2dc8-4f1e-b52d-e10e6e189955",
+          "tick": 6048,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "499ce050-ebfc-4ddc-bbc0-8b553cf33b43",
+          "tick": 6144,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "83fcc415-dcbb-473e-b7d2-3b6ea490ce8f",
+          "tick": 6240,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "b5e1b753-e5af-4bc4-bc35-76cdf5e06f4f",
+          "tick": 6336,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "44ed585c-32e0-48b7-ad7c-43381c0e730b",
+          "tick": 6432,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "c19475fe-e1f9-44b3-b552-75ada64141a0",
+          "tick": 6432,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "c4efcd69-7d80-404b-8026-386f45f55008",
+          "tick": 6528,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "bbdf34c9-4a8d-457d-b980-6125e4674dbc",
+          "tick": 6624,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "d1d63a60-38fa-4e8e-ba82-e9252115c18f",
+          "tick": 6624,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "ba0d11f1-be50-4227-b94d-35ca65b87f97",
+          "tick": 6720,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "5481126b-4a6a-4019-a72c-b04023e12de7",
+          "tick": 6720,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "7edccca7-0f24-4ff2-8054-33254a439bf3",
+          "tick": 6816,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "fc25c662-48bd-46a0-bdb4-6d844e18aedb",
+          "tick": 6816,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "3301d425-4145-4d17-9730-e890e96a2df0",
+          "tick": 6912,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "4be2477e-0fdc-4f31-9306-c7cd884a9255",
+          "tick": 6912,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "df9c648f-130f-4dc5-8458-a9c6fc2680b6",
+          "tick": 7008,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "fdb577a7-6318-460a-8443-760674d8c928",
+          "tick": 7104,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "ea012da5-9f8b-4603-a749-df6e2106176a",
+          "tick": 7104,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "9cb2bb6d-9cd3-4423-8034-5fab0d12eebe",
+          "tick": 7200,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "af8d8e60-a3b6-4a3d-93bb-be4ac45787b2",
+          "tick": 7200,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "106afc26-d64f-4c10-a338-9fdacc5af936",
+          "tick": 7296,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "2696cd84-3e69-4528-ba71-8e6f82766f3e",
+          "tick": 7296,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "4e2b526e-e1b2-4050-82ad-14c1e948e8b1",
+          "tick": 7392,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "ea6822b1-123e-403e-8742-9cb012b7af9d",
+          "tick": 7392,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "e07e877c-acd3-49a5-94b8-9e7151f26634",
+          "tick": 7488,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "954403c0-24b0-4910-8dd7-e849d9abde24",
+          "tick": 7488,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "1f4d75ef-c288-4ab8-8784-bd83adac7e60",
+          "tick": 7584,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "4bd94e79-ad7a-4e30-ad54-31cba90703f4",
+          "tick": 7584,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "b3e486ba-88a6-4fa1-a6e0-74593d890552",
+          "tick": 7680,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "9d501b47-c417-44e7-9a62-ada98754a056",
+          "tick": 7680,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "f6f146c4-20ad-46bb-8222-8458cd040137",
+          "tick": 7776,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "e8bcd30c-628f-41aa-b422-afd3cb9b38c9",
+          "tick": 7872,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "94142f17-0f40-4a2b-a881-447e8ec84939",
+          "tick": 7968,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "46abcbe6-a1ae-4d25-82ce-65973227ffaa",
+          "tick": 7968,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "c50221d9-92e3-4412-8d80-9292073933b5",
+          "tick": 8064,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "846da246-ad71-4dfc-84c5-90a9dde9d43f",
+          "tick": 8160,
+          "lane": 3,
+          "length": 96
+        },
+        {
+          "id": "c02b64d4-20d0-4a4e-81c4-774ede3e279d",
+          "tick": 8256,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "cf7dd694-2a0a-4cb7-92a1-38089de6ace9",
+          "tick": 8352,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "122f704b-3f7b-41bf-9abb-556052ffcee9",
+          "tick": 8352,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "33a7b384-7dae-4ff3-a2d4-70d2959de4d7",
+          "tick": 8448,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "d7753c52-7d25-4c70-9ff6-649f0a26d081",
+          "tick": 8448,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "f1c68326-f5ea-476c-a621-19599ae25f85",
+          "tick": 8544,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "c9be04e6-26b7-4cd4-9dcc-e32158b5f16b",
+          "tick": 8544,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "ca94a8a0-096d-425d-aef7-686a3156dec0",
+          "tick": 8640,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "9a609ab8-fa77-4c8f-ac05-53ee845ac5d9",
+          "tick": 8640,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "7411cc66-0981-400f-b28a-d28217104434",
+          "tick": 8736,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "05ea912d-23a8-4aee-9166-f0eea7d45d4e",
+          "tick": 8736,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "c5acc9bf-7adc-49fa-9ea6-b9562f69be47",
+          "tick": 8832,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "8d67bbe5-37ca-49e2-ba02-22de7d36da2e",
+          "tick": 8928,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "32959701-4f77-4954-bc70-81e841261944",
+          "tick": 8928,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "e3b2af01-5996-45b6-9ee9-5cba8ab75c94",
+          "tick": 9024,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "5e948dcf-f194-462b-9098-7a8653ad096f",
+          "tick": 9024,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "7e468f24-f73f-49ee-9e2c-81a44dc10769",
+          "tick": 9120,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "eb381b31-a278-4683-a863-dcbf38d83a0d",
+          "tick": 9120,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "e057db20-953f-43f3-806d-0668add60a11",
+          "tick": 9216,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "b6597014-8e9b-405c-aee9-74613a7d34e4",
+          "tick": 9312,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "8a500c76-8157-4e19-90a2-9047199ff0fb",
+          "tick": 9408,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "57b25eb3-b017-4761-971c-3b1ff3e53bc1",
+          "tick": 9504,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "96f203b3-c150-4fdc-9900-36329831b15e",
+          "tick": 9504,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "3d03dea0-e757-430e-83e6-46dd50b88078",
+          "tick": 9600,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "19a8fb63-51ae-492a-8861-9cb0f24366b8",
+          "tick": 9696,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "0d6875cb-947d-4868-8b5d-995054255bd0",
+          "tick": 9792,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "0705322c-9176-492e-a274-27f178ab2b5d",
+          "tick": 9888,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "40a0654a-3b44-49ab-8a71-d3957a3f8ef1",
+          "tick": 9888,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "29972144-499a-46cb-a840-e95af3936756",
+          "tick": 9984,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "bb27adca-767e-4e05-9074-93a42b7337bc",
+          "tick": 9984,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "dc9fe779-4c9f-457b-901e-d18c8aaad5de",
+          "tick": 10080,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "e0fe004d-f17d-4095-bf99-c03e90e4b42f",
+          "tick": 10176,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "d495c788-de8b-4c9c-9771-bdb7d20bf9d7",
+          "tick": 10272,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "9cdfbb25-1a18-4a3c-9a05-de60a513aef5",
+          "tick": 10272,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "0718a2ae-38a6-4327-a9fe-3cc89953a22e",
+          "tick": 10368,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "0fa7d8d1-306e-4cb5-9638-ba17f72eb3b4",
+          "tick": 10464,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "010c484a-0549-4af6-843f-c3ae2d36bcda",
+          "tick": 10560,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "c835f369-5324-4e4f-8685-205c52daedc3",
+          "tick": 10656,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "264426c1-3638-402d-8ca9-018b0948f8bb",
+          "tick": 10656,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "c6d94659-12a7-40eb-8def-3d2770e63b9e",
+          "tick": 10752,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "37aabde8-27ab-4ebb-950b-dfb698070c13",
+          "tick": 10848,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "283ec24d-3150-40e0-992c-81435140523e",
+          "tick": 10848,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "42b0e160-1c77-48c2-ad8c-7854ae0ec790",
+          "tick": 10944,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "5689db55-c77b-42f2-bd66-e346709b4458",
+          "tick": 10944,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "b84cd625-83aa-4f41-bd30-8278e40f5bd3",
+          "tick": 11040,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "215af46f-d66a-4689-ac8f-70a2dfb89743",
+          "tick": 11040,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "fd55b2c1-0bb4-40cd-b050-9a21565145ff",
+          "tick": 11136,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "478d9a76-5abf-4606-834a-1933077279a0",
+          "tick": 11232,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "761aaf11-76ee-4302-9c0e-fc77c6fe7a93",
+          "tick": 11232,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "775b1eb3-04bd-4254-afd8-f4ed896bd52b",
+          "tick": 11328,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "81d782ed-889b-4655-ae59-3121977bf10d",
+          "tick": 11328,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "74d186ea-2a42-4e41-b76f-ca63cf613b6f",
+          "tick": 11424,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "dcf4e584-1864-4d69-9568-81cce9b1a916",
+          "tick": 11520,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "50c337dc-9dea-4a7e-a051-5c58915cb96c",
+          "tick": 11616,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "8d50e64d-139f-46a3-b18b-0b458b278977",
+          "tick": 11712,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "554a11d2-2e36-4b1c-84cd-849e71fb9d92",
+          "tick": 11808,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "53d7881b-2513-491c-bc9f-1e36554047b6",
+          "tick": 11808,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "c9d91d0b-8cb9-4c26-9493-0f6633258a0e",
+          "tick": 11904,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "357f97b8-39bf-42d4-be26-ba8f2b113494",
+          "tick": 12000,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "dd5a5248-617f-4169-a4a3-958ae02b927c",
+          "tick": 12096,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "8e0a90a1-6fa8-4cc7-98b5-9429639bd7b0",
+          "tick": 12192,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "82650089-9b3b-4e4b-8c1b-4d959b4500ad",
+          "tick": 12288,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "c9deb124-9016-4324-844c-c67ab1aceb24",
+          "tick": 12384,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "7a2f1ecd-9151-4430-bee6-d67352547d97",
+          "tick": 12480,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "cccc3866-d20c-4bbf-b377-64d76990480d",
+          "tick": 12576,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "12b2eb9d-a11b-4825-b5c5-0e37ab3196d9",
+          "tick": 12672,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "d79a0753-cf26-45b7-8213-70169a9c0f56",
+          "tick": 12768,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "4b9ba2b7-f870-431f-b8ac-7df9dce313da",
+          "tick": 12864,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "b4a21e21-0a37-4fc5-ae3b-908c09ee0475",
+          "tick": 12960,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "dfd929c0-7d01-42c2-81b5-2ba0edd9a184",
+          "tick": 13056,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "3bf25f63-0ada-4755-b8cb-2edff75cc14b",
+          "tick": 13152,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "d4ccd4f2-04c8-4786-bd5a-7b02aba79961",
+          "tick": 13248,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "8cf3522a-b23c-41ea-a3e4-47d839b47a38",
+          "tick": 13344,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "725509c4-e673-480f-addd-f116ed6f6c71",
+          "tick": 13440,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "37126cd8-5f9b-4a94-a5d8-159c38b3e698",
+          "tick": 13536,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "8c635276-73e8-4b38-b261-7794ef5e39b5",
+          "tick": 13632,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "87599cb5-f5c2-416f-97f5-b573ebd9cade",
+          "tick": 13728,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "a34a7b86-fd5b-40ae-a33f-79cfd56a3f5d",
+          "tick": 13824,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "46ef6f2f-45fb-404d-8292-47224e51fdbc",
+          "tick": 13920,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "09daa130-5259-4572-9e77-746ac6e6d5e1",
+          "tick": 14016,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "4c38e0ef-8d27-462d-b28d-523b9ba1a8e4",
+          "tick": 14112,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "444c18ec-b58c-408d-970d-a8725f3aca13",
+          "tick": 14208,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "104ea0b2-ee99-43ba-8293-4d222915f37c",
+          "tick": 14304,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "650b383c-52d0-48a3-a14d-145b0b9ce321",
+          "tick": 14400,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "63951f68-3284-48ba-b01c-3f92a8a5718d",
+          "tick": 14496,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "41089ed2-ec31-46ec-939c-9302db4e1899",
+          "tick": 14592,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "02bcd1ff-a61c-4875-8477-3b99cbacd2e8",
+          "tick": 14688,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "6eda6b4b-7495-4296-a6f5-73d85ac680d9",
+          "tick": 14784,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "bc5bbdda-a03f-45c6-89be-2e39cb9f866a",
+          "tick": 14880,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "33779b2f-9584-425c-b59f-f9cb132e957b",
+          "tick": 14976,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "d3993fec-2dd0-4170-bcfe-762f56ee7fee",
+          "tick": 15072,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "2e27c9a9-72c5-4db7-9142-28ac4d907bb4",
+          "tick": 15168,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "49cbb2cd-bb29-49e3-9dde-2d30df8edc6f",
+          "tick": 15264,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "7461dcd8-4a40-479b-a0cf-f52c910e74fc",
+          "tick": 15360,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "cd533afa-8841-4b2e-8d2e-1da126a4dad0",
+          "tick": 15456,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "bdbf0e73-5aa0-4071-917b-fe1b72ff7ac2",
+          "tick": 15552,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "b2ae628b-ed1d-468d-b4b2-db54f66fadd5",
+          "tick": 15648,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "092d1b72-298e-45a3-8b6f-ccfcb1010801",
+          "tick": 15744,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "a766e2db-6720-409a-b0b4-2ffbb3218437",
+          "tick": 15840,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "1395d395-2cd4-4d53-a231-a137ce6e68d1",
+          "tick": 15936,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "2943991a-209e-4b90-ae5d-32cccc843019",
+          "tick": 16032,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "fef63338-ceb0-4560-82bd-f4735c245025",
+          "tick": 16128,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "a1711cc0-c261-421a-9452-876901ae6ad1",
+          "tick": 16224,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "a9bb9a91-998d-4572-af1d-1f289ed694e2",
+          "tick": 16320,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "c00b3542-d3eb-472f-89e5-7c2d7e568f6d",
+          "tick": 16416,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "b15455d1-4a38-4e52-afc9-14e33cb34b5c",
+          "tick": 16512,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "3355f2c1-f7ad-4a20-b9a2-ddc617a0a22d",
+          "tick": 16608,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "71d80e85-05cc-4c30-bdb5-641446595dbe",
+          "tick": 16704,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "b1094d41-644e-4d74-a09d-cfec9eda5a9d",
+          "tick": 16800,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "ab0f08f4-ebc5-4385-b841-87ceb99561bd",
+          "tick": 16896,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "96a60b41-b50c-4233-aadc-1ed9afc4323d",
+          "tick": 16992,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "6f7df8c3-7f91-4c77-ac12-c612bcba1e9e",
+          "tick": 17088,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "92736948-6c41-4814-9913-5e20cb2e340a",
+          "tick": 17184,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "03083d79-ec60-418f-8a2e-165d1d8f7216",
+          "tick": 17280,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "88a2bb0e-9206-400e-8987-b5a3e1dd87ee",
+          "tick": 17376,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "754b345b-1880-43f3-ab05-72cd547e758f",
+          "tick": 17472,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "e0f4b9f8-763e-488e-b6e7-5f8ee37bb209",
+          "tick": 17568,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "dc1db822-353a-41e8-a7dc-ed33016c7603",
+          "tick": 17664,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "74bd8c01-fa1c-43b8-b1d8-3e513db6668f",
+          "tick": 17760,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "e68d8537-1988-47ce-b1b9-9ffbb49c43bf",
+          "tick": 17856,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "e4c689d8-65ef-43a1-b82e-4f45b91e46f7",
+          "tick": 17952,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "3e5a3262-ed62-4683-96ba-9b675bab66f4",
+          "tick": 18048,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "be62d1b9-97eb-4fba-a914-a5b7e72dfdb1",
+          "tick": 18144,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "adbfd235-d416-4e85-9e27-cc06b33e7081",
+          "tick": 18240,
+          "lane": 3,
+          "length": 96
+        },
+        {
+          "id": "7d05a908-af17-4959-9a7a-1f374f6430b7",
+          "tick": 18336,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "20816efb-ca20-4b30-9ef2-4f1ef562460b",
+          "tick": 18384,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "1e5a508f-75c8-4de6-a628-2c77db3dc163",
+          "tick": 18432,
+          "lane": 3,
+          "length": 1679
+        },
+        {
+          "id": "4c88f935-40fe-4379-8497-cdd5a044480b",
+          "tick": 20160,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "e5dc610f-7422-47af-8519-3c5f82a38b48",
+          "tick": 29376,
+          "lane": 0,
+          "length": 160
+        },
+        {
+          "id": "1f5966ae-4922-45a6-a04c-d8fc688b9221",
+          "tick": 29568,
+          "lane": 0,
+          "length": 256
+        },
+        {
+          "id": "300837f6-f01f-4cd8-ae98-2998440fb4c2",
+          "tick": 29856,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "3e5b36e9-c1a8-4013-b349-503a24b1e2b4",
+          "tick": 29952,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "4eb323f9-03a1-418d-a2e6-b4483640bd9f",
+          "tick": 30720,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "7223a779-22b8-4063-9635-26544abef2f9",
+          "tick": 30816,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "b6ae3ef4-21bb-4ab1-b466-12e22729f858",
+          "tick": 30912,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "589cc99c-2b31-4a58-8da4-6c7cf18fa133",
+          "tick": 31008,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "ad508dd1-c0d1-4431-8434-e295cd4906cb",
+          "tick": 31104,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "79894e65-851a-4ed7-80bf-ec481fa7c877",
+          "tick": 31200,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "0b04bfcd-3628-48de-8bdf-95ebfa0286e8",
+          "tick": 31296,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "b3787ce3-4c33-4f37-974d-01b54394b08e",
+          "tick": 31392,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "0985891f-f7b8-4c0c-b563-af8f6dd80889",
+          "tick": 31488,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "92226867-0d87-4c79-bf85-c3edd4fd7814",
+          "tick": 31584,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "8cce53ea-230b-4708-a877-82e0df5346a0",
+          "tick": 31680,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "5197f10d-2a58-46a0-ad5a-b707a8b5d570",
+          "tick": 31776,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "8ad779f6-4f9b-4196-97e1-7ada10730fbf",
+          "tick": 31872,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "c548d682-5f99-4523-9a45-e573ee787edb",
+          "tick": 31968,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "1c6ecf91-c9aa-4a40-952f-754e1640ad92",
+          "tick": 32064,
+          "lane": 3,
+          "length": 192
+        },
+        {
+          "id": "7b199b1e-6d51-4f76-96b4-8628d88f55b6",
+          "tick": 32256,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "dd0e1b43-b419-494e-b82e-388fa9306448",
+          "tick": 32352,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "cdc36d62-b704-469b-a5a0-8af3edabc037",
+          "tick": 32448,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "5a71aaf4-b17f-4f3c-b8f7-82031a1957bc",
+          "tick": 32544,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "faa34e66-2799-4437-a1f1-a64199771f6e",
+          "tick": 32640,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "7c523b5b-0cbd-4dd8-915b-94c1f7a0606b",
+          "tick": 32736,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "f14dd147-bc05-40c3-8830-95154fb1f6db",
+          "tick": 32832,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "e04f0294-9836-4731-817a-d739d7da45c8",
+          "tick": 32928,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "1865b387-6e62-4344-a699-9b4b5399be49",
+          "tick": 33024,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "43453f7f-d510-4acc-8516-591fe8c54894",
+          "tick": 33120,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "f0644b7c-a496-49b7-852e-27d1259015d8",
+          "tick": 33216,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "cda2822b-0d15-49ef-9125-b5de55344683",
+          "tick": 33312,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "7273e20d-242a-4cdb-bbf7-a5798292c462",
+          "tick": 33408,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "d0feb82a-176f-4c16-a250-291eaed4e5d3",
+          "tick": 33504,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "8b025eec-9b5b-4468-8513-d7bf540fb850",
+          "tick": 33600,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "99c24d3d-0583-44b2-8757-d322aa48d656",
+          "tick": 33696,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "41545f3b-53e6-4328-9cc4-7fa5fd2bab2a",
+          "tick": 33792,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "9cbb1392-5d5b-45ad-b503-e46fcc4b3fc3",
+          "tick": 33888,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "2db47b3a-8ee4-4a08-84ff-5a25ba4a9bf7",
+          "tick": 33984,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "6c09f926-cd12-498c-89cb-129638ee923c",
+          "tick": 34080,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "f1c48f3c-a5e2-4821-bfd7-2e66e395db51",
+          "tick": 34176,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "5ba9871c-83a4-483b-8ae8-78cfd45fb38f",
+          "tick": 34272,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "503a601d-98f7-42e8-89ff-e11596a3e106",
+          "tick": 34368,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "81ac8877-2895-4266-b87c-8803e82d93cc",
+          "tick": 34464,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "cf6ccec0-1d50-40a6-89a0-97011c5e4ced",
+          "tick": 34560,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "a98f3a5d-7fa8-4391-9bfe-007dd3115599",
+          "tick": 34656,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "13649913-9bc9-4d42-9b8b-4f9ad6a40c22",
+          "tick": 34752,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "b5aa19c2-beb7-4180-adc4-bc4d731d93c5",
+          "tick": 34848,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "c9b653aa-8539-4f41-8808-0dc2050f8369",
+          "tick": 34944,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "af59f8f5-c465-4ba4-b3c9-39961d59d519",
+          "tick": 35040,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "961eabd4-4fad-464b-afef-5aef3bcf9c70",
+          "tick": 35136,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "338ac69e-8b4e-43ea-9a92-4ce27f263a2f",
+          "tick": 35232,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "3c2975a7-1be8-40eb-8989-9178b0b793cb",
+          "tick": 35328,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "4484ffc0-51ec-4f27-b27a-07c7d3c1e74a",
+          "tick": 35424,
+          "lane": 4,
+          "length": 1313
+        },
+        {
+          "id": "bcb4c7bc-0737-41ab-b308-5725860ecd18",
+          "tick": 36768,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "c2b2dcd0-8ba7-45bf-9821-caae769178cf",
+          "tick": 36864,
+          "lane": 1,
+          "length": 257
+        },
+        {
+          "id": "3c39ec9d-582d-4e81-bfae-c8514a08c3dd",
+          "tick": 37152,
+          "lane": 0,
+          "length": 384
+        },
+        {
+          "id": "971323d0-54f5-4676-af04-b018ffeb7c7e",
+          "tick": 37536,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "d2139228-d8ac-4796-a2e0-951a997d6826",
+          "tick": 37632,
+          "lane": 1,
+          "length": 257
+        },
+        {
+          "id": "ccd11d3f-5387-4361-8c4e-ec3d848678df",
+          "tick": 37920,
+          "lane": 0,
+          "length": 384
+        },
+        {
+          "id": "9519ac15-6b27-4a07-bc29-c22930cafbd1",
+          "tick": 38304,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "50fbdccb-2ec7-4c7e-95c5-dc4aeab6533a",
+          "tick": 38400,
+          "lane": 1,
+          "length": 257
+        },
+        {
+          "id": "d714eb92-48df-4866-9b46-95d1f7c62ed5",
+          "tick": 38688,
+          "lane": 0,
+          "length": 384
+        },
+        {
+          "id": "95312dde-b610-4341-be3c-995dd9d11454",
+          "tick": 39072,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "543689de-d415-4dcb-a170-b7340882aa3d",
+          "tick": 39168,
+          "lane": 1,
+          "length": 257
+        },
+        {
+          "id": "322f66d7-6b00-43dc-bf23-0a49b8d64444",
+          "tick": 39456,
+          "lane": 0,
+          "length": 384
+        },
+        {
+          "id": "d2867628-fd8c-43c5-b658-83e92b273286",
+          "tick": 39840,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "7f5e275c-45a4-468d-a1e0-1470e954f82e",
+          "tick": 39936,
+          "lane": 1,
+          "length": 480
+        },
+        {
+          "id": "a9141ed3-dbe1-4188-85ad-2a96cdfdbac0",
+          "tick": 40416,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "bdc2b493-a6d3-4f3f-8e17-3ca7e9c4f158",
+          "tick": 40512,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "30f7e890-0112-4ef5-860a-f0f2e0418820",
+          "tick": 40608,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "6430e258-fff0-4cf6-8a99-21b15fdff06d",
+          "tick": 40704,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "315b0c4d-d9ec-4374-8818-78fe883b9928",
+          "tick": 40800,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "21dd7f32-372f-48e5-b112-fafd9bc50f26",
+          "tick": 40896,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "600cc1e8-6ae4-4e49-92f2-7b5f118ced91",
+          "tick": 40992,
+          "lane": 3,
+          "length": 208
+        },
+        {
+          "id": "24b9ff3a-9400-4e94-abb9-2fcf17dd26f9",
+          "tick": 41232,
+          "lane": 2,
+          "length": 144
+        },
+        {
+          "id": "dcb8aaa6-1d4d-4461-8513-45c6bb0528b5",
+          "tick": 41376,
+          "lane": 1,
+          "length": 672
+        },
+        {
+          "id": "88734250-0d07-4660-b863-8c0022bf2132",
+          "tick": 42048,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "d589f7b3-3623-4328-b974-7182ca999a66",
+          "tick": 42144,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "cd4d56aa-930b-4229-ad1a-a483c00d702d",
+          "tick": 42240,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "1d24cccf-6f78-40d0-a90a-677f1fd60e99",
+          "tick": 42336,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "94e3b961-4e28-40b4-a797-897486ae72ad",
+          "tick": 42432,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "9b5ec870-ab83-43a2-a5d3-f7519f39cdf6",
+          "tick": 42528,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "ee04cd85-53a8-418c-9a1c-d21be0bc43fc",
+          "tick": 42624,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "91980181-16cd-4d4c-9ac0-9bd5413336d1",
+          "tick": 42720,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "7d5cb0a9-bb1d-489a-9c42-a30d6ecef955",
+          "tick": 42816,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "10a6c328-abd4-4730-b601-25595212789c",
+          "tick": 42912,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "b3732b47-3ac0-4deb-bb40-e3daa1aef1bd",
+          "tick": 43008,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "66f1b9d8-406f-4892-b3c3-f0ff535af9ee",
+          "tick": 43104,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "13cfd60f-9f8f-4149-b22f-2b761e8d51ff",
+          "tick": 43200,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "5fccf3c1-719d-4d4c-8807-0626db3b04b2",
+          "tick": 54336,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "17ae0851-75dd-4322-8a80-5282f8e7543b",
+          "tick": 54432,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "4c99c48a-c8de-42a9-ac3b-87b6315206c3",
+          "tick": 54528,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "a0901bb8-6568-4afc-934e-ff109f1925bb",
+          "tick": 54624,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "38879bc2-a8c2-4656-ae9f-628e3f55bd1e",
+          "tick": 54720,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "fd4e217a-fabb-411e-bad6-f41c067901e6",
+          "tick": 54816,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "68504ff1-9d0b-4004-b78a-9ef922ca9f76",
+          "tick": 54912,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "d4cef8b7-1205-4775-9e14-c5f452850adf",
+          "tick": 55296,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "987964d6-b883-45ed-9192-9d52b05c405b",
+          "tick": 55392,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "23c43776-735e-4ba1-9cc8-07232a7f2d0a",
+          "tick": 55488,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "c479f2b7-ae31-4227-8648-b4e4994fe4d2",
+          "tick": 55584,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "7d2c7084-23b2-41e4-85b7-37d967d3409b",
+          "tick": 55680,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "b66f99f3-07df-4424-b59a-2eaebd5979fc",
+          "tick": 55776,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "acedfa7b-c65b-47ab-99f5-35771ff918e6",
+          "tick": 55872,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "65bf5429-ace7-4128-a33e-b33b8bbc9a8d",
+          "tick": 55968,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "aef462b5-c577-45ca-8750-6fea6b22233c",
+          "tick": 56064,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "e685feef-1bdf-415e-a1ed-8c9722849daa",
+          "tick": 56160,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "47a35475-3ae5-4ade-85dd-3126da24932c",
+          "tick": 56256,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "21a3d931-77d6-4aef-a492-80e15a6e885c",
+          "tick": 56352,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "62986120-b4ed-41ed-be88-8761e85d90e3",
+          "tick": 56448,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "d9c7bfeb-cb9c-4602-af40-3f32ee33da09",
+          "tick": 56544,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "183ba20e-4b36-4788-a5c7-05829488d769",
+          "tick": 56640,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "a01ce5d8-a981-459c-abb4-427609e1f280",
+          "tick": 56736,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "188a132b-11ea-43ab-8b52-770cb0a9788e",
+          "tick": 56832,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "8f2970e1-0ebe-44e1-bb87-dc5837b17de0",
+          "tick": 56928,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "c943f316-231d-48b4-8a05-0352d05aefcc",
+          "tick": 57024,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "e8590f85-a0b5-4073-adf2-3aefb5bc0098",
+          "tick": 57120,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "a8f8fee2-3aaa-49c5-9d4a-49855c02236c",
+          "tick": 57216,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "d3bd280c-8cf7-40c0-8e95-1f7203576c86",
+          "tick": 57312,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "d9cbb89d-b3b9-490a-86c5-d10b16d59671",
+          "tick": 57408,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "f2bc6929-95da-412f-9c33-12452ccc016e",
+          "tick": 57504,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "d037f9a9-16e4-4f4b-8425-cb348eb497fa",
+          "tick": 57600,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "6d58ea88-5ad7-422e-9ccf-d6c8956b229d",
+          "tick": 57696,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "e8e25bf4-3c93-4278-a00c-1a6be430126f",
+          "tick": 57792,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "bc44779e-0e7d-467b-be87-b75a308f1c88",
+          "tick": 57888,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "5b905552-a960-4df7-a4fb-384364602f77",
+          "tick": 57984,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "9089aa10-11db-4cb0-85db-b50c30399cba",
+          "tick": 58080,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "393a2894-75f9-4fa5-a50a-42c229bfd9ae",
+          "tick": 58176,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "6204b9b7-f2ec-4421-b66c-c365b8361fc6",
+          "tick": 58272,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "db361704-539a-4ea2-8c66-827a2d0445c5",
+          "tick": 58368,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "699b1d21-eb78-4078-aa29-4ed7ccd8a057",
+          "tick": 58464,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "d42f6a18-5b46-4646-b842-1845998e89cb",
+          "tick": 58560,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "8f66c685-be5d-408e-9a78-d0880ae5dc6d",
+          "tick": 58656,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "49247dc5-391d-4a96-a4ba-b95ced1fb5b5",
+          "tick": 58752,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "4e58b03a-7e64-4aa6-91b4-36749f5255c3",
+          "tick": 58848,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "11b83a41-b8ae-487f-b94d-cf1ccfd3c433",
+          "tick": 58944,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "78fcf1e0-67cc-4442-aaf1-c5f62b360eb7",
+          "tick": 59040,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "3a57fdf6-f070-47a8-9c93-0e91c8885b35",
+          "tick": 59136,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "788395ca-4caf-468b-ae57-d1f615516a8b",
+          "tick": 59232,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "fd4a2a09-c1f4-46e0-abe5-cee47f92b06b",
+          "tick": 59328,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "7cd00656-8cde-481e-aaed-3854aa81aa45",
+          "tick": 59424,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "63c9c40f-a3a9-4da4-9e58-d14fbc3a30d4",
+          "tick": 59520,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "281b7843-1898-44ba-ac0b-230207d15f4c",
+          "tick": 59616,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "a60fb7ab-8043-4a90-8f9d-a00c75cf1506",
+          "tick": 59712,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "1c2d4693-2432-4398-b5a6-332e365cd958",
+          "tick": 59808,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "20393283-0e0a-4b80-8212-bac28038b7dd",
+          "tick": 59904,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "7c5c7e1d-4959-4744-9e05-786ef7917cdd",
+          "tick": 60000,
+          "lane": 1,
+          "length": 1346
+        },
+        {
+          "id": "e8b4edc9-db6f-48fd-b7bf-0fd5422906cc",
+          "tick": 60000,
+          "lane": 3,
+          "length": 1315
+        },
+        {
+          "id": "2f393483-e86f-42e1-bf15-6f4a03285364",
+          "tick": 61344,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "638d3d01-df1b-4e24-8d3e-58f97559bb2a",
+          "tick": 61440,
+          "lane": 1,
+          "length": 225
+        },
+        {
+          "id": "bf79fb01-c547-4def-89ec-7e2881b2ae08",
+          "tick": 61696,
+          "lane": 0,
+          "length": 416
+        },
+        {
+          "id": "ad9439b3-8ff1-4444-bf60-851192930a34",
+          "tick": 62112,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "104f9142-bf83-4bb2-8837-8f3bea9069ba",
+          "tick": 62208,
+          "lane": 1,
+          "length": 257
+        },
+        {
+          "id": "c445a222-421e-4e02-8248-713b3eb71444",
+          "tick": 62496,
+          "lane": 0,
+          "length": 384
+        },
+        {
+          "id": "0592baab-bef9-4fe2-ac17-fd3c0b7cbe02",
+          "tick": 62880,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "ba0ec92c-a740-4d1c-b0e4-6c2841314b16",
+          "tick": 62976,
+          "lane": 1,
+          "length": 257
+        },
+        {
+          "id": "04877ee6-abbd-4c17-b141-7515573c8ef3",
+          "tick": 63264,
+          "lane": 0,
+          "length": 384
+        },
+        {
+          "id": "93063f55-83dc-4fd3-93da-6c917e733bdb",
+          "tick": 63648,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "c4a73b93-b875-49f3-b87c-18c96ded56c2",
+          "tick": 63744,
+          "lane": 1,
+          "length": 225
+        },
+        {
+          "id": "0090a736-6755-4c57-af9e-f50ec11989a9",
+          "tick": 64000,
+          "lane": 0,
+          "length": 416
+        },
+        {
+          "id": "3beab6ab-584d-4ab5-90ef-463322a06580",
+          "tick": 64416,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "4dfd8cfe-7ad2-4787-98e0-28018605b191",
+          "tick": 64512,
+          "lane": 1,
+          "length": 672
+        },
+        {
+          "id": "7bf5e61d-189d-4fb1-93d8-bdb959eba97c",
+          "tick": 65184,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "6c0a3d80-1814-4f7b-8af7-e03fa2188a3b",
+          "tick": 65280,
+          "lane": 1,
+          "length": 353
+        },
+        {
+          "id": "cba83aa9-a57a-4967-be58-f1cc93ff1050",
+          "tick": 65664,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "574e0096-6f0f-4737-b7c2-376f666be2fa",
+          "tick": 65760,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "6ac30d1d-9abc-4591-8e93-c506b86527fb",
+          "tick": 65856,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "1b055357-9204-46e1-bf69-54e3fdbd3736",
+          "tick": 66528,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "85d29a03-1948-4524-aaca-0437f4877d89",
+          "tick": 66624,
+          "lane": 2,
+          "length": 144
+        },
+        {
+          "id": "3b41d6e9-2787-44e8-98c2-a627ac5f57ca",
+          "tick": 66768,
+          "lane": 1,
+          "length": 720
+        },
+        {
+          "id": "811cc295-1f1c-4dc0-9e8d-f4d1afbf40ef",
+          "tick": 67488,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "ee6b1df1-64ad-4be0-93c8-7d75cd9ec6ff",
+          "tick": 67584,
+          "lane": 1,
+          "length": 225
+        },
+        {
+          "id": "ea981354-5108-458f-bf9d-c701476b16f8",
+          "tick": 67840,
+          "lane": 0,
+          "length": 416
+        },
+        {
+          "id": "c1d84ac1-3fd9-47d7-8259-28d8b1b4fa29",
+          "tick": 68256,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "2febeb7f-bf35-4f8b-a806-bc238913fcb4",
+          "tick": 68352,
+          "lane": 1,
+          "length": 161
+        },
+        {
+          "id": "94374138-c85f-47bf-9091-60cffe8dc7f6",
+          "tick": 68544,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "04388e6f-d29d-468d-b751-d660d29a9c4c",
+          "tick": 68640,
+          "lane": 3,
+          "length": 161
+        },
+        {
+          "id": "bd374e8f-5dcc-470d-b6b3-8e2d9c4a3b98",
+          "tick": 68832,
+          "lane": 4,
+          "length": 161
+        },
+        {
+          "id": "f5211a94-3113-4555-8cb9-dba29a69a9ba",
+          "tick": 69024,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "f5949dae-3383-4241-8b53-87207a93b1ed",
+          "tick": 69120,
+          "lane": 3,
+          "length": 257
+        },
+        {
+          "id": "6d30acf9-56da-4601-9501-6c21d0845fee",
+          "tick": 69408,
+          "lane": 4,
+          "length": 353
+        },
+        {
+          "id": "2c244468-6fa8-4d05-87c3-05345f76304f",
+          "tick": 69792,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "d046737c-617e-4968-96f2-85b99f8a5717",
+          "tick": 69888,
+          "lane": 4,
+          "length": 113
+        },
+        {
+          "id": "106d17e2-4225-43ca-8b86-b3a1b0d0aeb1",
+          "tick": 70032,
+          "lane": 3,
+          "length": 113
+        },
+        {
+          "id": "5e54d0a3-c4f1-43cb-a8c8-df90528bde46",
+          "tick": 70176,
+          "lane": 3,
+          "length": 129
+        },
+        {
+          "id": "97653764-212c-43a3-a4c6-1b03188059c1",
+          "tick": 70336,
+          "lane": 2,
+          "length": 161
+        },
+        {
+          "id": "f117fd42-205c-47f4-a0be-196cf59f18f7",
+          "tick": 70528,
+          "lane": 2,
+          "length": 128
+        },
+        {
+          "id": "53408713-5384-42f1-a8d8-ad5e7d0ef5b0",
+          "tick": 70656,
+          "lane": 1,
+          "length": 161
+        },
+        {
+          "id": "77c3ed5e-7438-4742-a21d-0cea258dde58",
+          "tick": 70848,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "afe8d291-f048-463f-b7c4-555366db43c5",
+          "tick": 70944,
+          "lane": 1,
+          "length": 288
+        },
+        {
+          "id": "bee06646-ea79-4857-b29e-fcdb6b509c45",
+          "tick": 71232,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "0f279725-7a32-45d6-8244-fd9496147083",
+          "tick": 71296,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "18e79f36-62c9-48c1-8cc0-4ae4e4d1b4c2",
+          "tick": 71360,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "e08a153b-47f1-4f6f-be62-62f27b8a700e",
+          "tick": 71424,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "8994b144-4d34-4a68-9f58-c4547467869a",
+          "tick": 71488,
+          "lane": 3,
+          "length": 97
+        },
+        {
+          "id": "2267c857-6190-49ca-83c1-97373a2f560b",
+          "tick": 71616,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "a84258f4-0364-47c5-bc16-54bcbd17ddea",
+          "tick": 71680,
+          "lane": 3,
+          "length": 241
+        },
+        {
+          "id": "50430b8c-8a59-43c8-9e6e-f057f6abfd2e",
+          "tick": 71952,
+          "lane": 2,
+          "length": 113
+        },
+        {
+          "id": "f3cc24da-2564-4484-bb92-abda9a13e0e1",
+          "tick": 72096,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "8c937a9a-e84a-40cb-8bd8-38c6de95b33f",
+          "tick": 72192,
+          "lane": 3,
+          "length": 97
+        },
+        {
+          "id": "b3acc3d3-b968-4e59-a2d6-6e03025a9bd7",
+          "tick": 72320,
+          "lane": 4,
+          "length": 1377
+        },
+        {
+          "id": "9f044428-be81-4861-b133-647d44db0086",
+          "tick": 73728,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "bad62848-e5b5-420b-a688-3c41b18e7ca0",
+          "tick": 73920,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "b711cd66-91f6-428d-9f16-0ad2af304371",
+          "tick": 74016,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "ca731690-a239-4f3c-abf1-35a4dda8c972",
+          "tick": 82272,
+          "lane": 0,
+          "length": 123
+        },
+        {
+          "id": "d9d7fee3-cbaa-4f9a-a928-0e81429b8a04",
+          "tick": 82560,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "57632fac-707e-4687-b5d9-956f62d8e8dc",
+          "tick": 82752,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "fbdfbf55-81d0-4ca6-abb9-927d6fad4078",
+          "tick": 85968,
+          "lane": 4,
+          "length": 721
+        },
+        {
+          "id": "a874798a-eea7-4a00-8457-9b969e379982",
+          "tick": 86720,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "d7b00f5d-77f0-4109-8ef4-feef17fa1364",
+          "tick": 86784,
+          "lane": 2,
+          "length": 209
+        },
+        {
+          "id": "35b29167-4900-41e0-9b28-b4323e73e566",
+          "tick": 87024,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "f8dd5f59-f1de-49f5-9b0a-ef9772e4391b",
+          "tick": 87072,
+          "lane": 3,
+          "length": 353
+        },
+        {
+          "id": "4d64ce1a-b808-4d21-8944-8a0045e00a0b",
+          "tick": 87456,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "8014e144-9094-4a42-80dd-5b886506c361",
+          "tick": 87552,
+          "lane": 3,
+          "length": 161
+        },
+        {
+          "id": "57392aaa-4e85-4397-bbf5-6f712097c9ab",
+          "tick": 87744,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "a0d733da-fe46-4c4f-8c73-72e97284663e",
+          "tick": 87792,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "91b2ed30-6ad5-47bb-8896-24ae4a4b96ab",
+          "tick": 87840,
+          "lane": 2,
+          "length": 113
+        },
+        {
+          "id": "3f008db5-e13c-4ba3-b44b-6bb58f2fe6a9",
+          "tick": 87984,
+          "lane": 4,
+          "length": 113
+        },
+        {
+          "id": "05c31ede-606d-4c37-b836-f0a4a0893ed3",
+          "tick": 88128,
+          "lane": 3,
+          "length": 161
+        },
+        {
+          "id": "4532a492-8bc5-42a1-9c42-c5449b6a932e",
+          "tick": 88320,
+          "lane": 2,
+          "length": 192
+        },
+        {
+          "id": "95d0c0cd-6979-479c-a747-015a7d392330",
+          "tick": 88512,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "521256cc-d344-496c-a565-0fe80080edd5",
+          "tick": 88576,
+          "lane": 1,
+          "length": 97
+        },
+        {
+          "id": "df932e87-323c-45c5-be8c-327c128a313c",
+          "tick": 88704,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "6a9751f5-ae10-403d-8613-57e9504dd5c8",
+          "tick": 88800,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "d6bf6e4d-1ea8-4ef2-9996-89dfb073415a",
+          "tick": 88896,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "b2826e15-1601-426f-99ae-cedc457bffcb",
+          "tick": 88992,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "7d1ca5ca-ce1f-47cd-81fb-e5f9b9548d8b",
+          "tick": 89040,
+          "lane": 1,
+          "length": 480
+        },
+        {
+          "id": "31795e18-8ddc-486f-b825-13d03d8981a2",
+          "tick": 89520,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "554a205f-905b-4be2-b0b1-4cefb7edad6d",
+          "tick": 89568,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "6548624c-7db6-484d-bd1f-366e9a20bd8a",
+          "tick": 89664,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "e741df56-5f94-4081-8381-9f5fd8595bc4",
+          "tick": 89712,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "cc556244-2258-4835-8f6e-9f9697751807",
+          "tick": 89808,
+          "lane": 2,
+          "length": 288
+        },
+        {
+          "id": "11fa4ae5-64de-456a-8f3d-6f57bf091e3d",
+          "tick": 90096,
+          "lane": 1,
+          "length": 208
+        },
+        {
+          "id": "6f49649a-ba38-4706-8dc7-aa52a1880f39",
+          "tick": 90304,
+          "lane": 3,
+          "length": 289
+        },
+        {
+          "id": "c9f3d76a-7a4f-44e4-a44a-de7b684ae30f",
+          "tick": 90624,
+          "lane": 2,
+          "length": 192
+        },
+        {
+          "id": "c95797c3-fbcf-4983-bcca-241999c81264",
+          "tick": 90816,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "3a1c51fb-84ef-479e-9b5e-e9022f76847f",
+          "tick": 90912,
+          "lane": 1,
+          "length": 384
+        },
+        {
+          "id": "ed9c2b57-16f7-4ed5-8745-b9ecf34c10a4",
+          "tick": 91296,
+          "lane": 3,
+          "length": 257
+        },
+        {
+          "id": "89390587-cf46-4dda-bb75-3d48e0527abb",
+          "tick": 91584,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "31eceefd-e0d2-4c6c-8ce1-5e2bf122e467",
+          "tick": 91648,
+          "lane": 4,
+          "length": 193
+        },
+        {
+          "id": "cd2a7034-e9c0-4f52-a577-7c9728db951e",
+          "tick": 91872,
+          "lane": 3,
+          "length": 192
+        },
+        {
+          "id": "25886f70-1a56-4a78-bfd9-6a31f828777e",
+          "tick": 92064,
+          "lane": 1,
+          "length": 257
+        },
+        {
+          "id": "cc50ac6a-3bc1-49d8-bde4-fdd60c5dbb68",
+          "tick": 92352,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "a7921d6b-7ea6-4847-8b0e-dd7f85cd4ca3",
+          "tick": 92448,
+          "lane": 0,
+          "length": 353
+        },
+        {
+          "id": "c072a0f4-0dfa-4b7f-86b2-f5aabc14d126",
+          "tick": 92832,
+          "lane": 1,
+          "length": 256
+        },
+        {
+          "id": "7aa58b56-bfc5-46c9-97cd-1696e95f3778",
+          "tick": 93120,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "27c936ab-e1cc-4df5-a4bc-58153faf7bb0",
+          "tick": 93216,
+          "lane": 0,
+          "length": 161
+        },
+        {
+          "id": "a1f05e6d-3157-4d44-8769-95e685aef4b3",
+          "tick": 93408,
+          "lane": 0,
+          "length": 257
+        },
+        {
+          "id": "998ca5e5-230f-4ab9-973e-6af308cf56b8",
+          "tick": 93696,
+          "lane": 1,
+          "length": 288
+        },
+        {
+          "id": "9b352d8a-ffc2-4d2c-8985-b389d711fd34",
+          "tick": 93984,
+          "lane": 2,
+          "length": 353
+        },
+        {
+          "id": "f45c1f5f-9fcf-4e58-8e28-83a7be5f05a9",
+          "tick": 94368,
+          "lane": 2,
+          "length": 288
+        },
+        {
+          "id": "789e8b18-c45f-4f15-80e5-37f287d93f12",
+          "tick": 94656,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "68cbb116-7301-430a-8d46-1ab78ac55fac",
+          "tick": 94752,
+          "lane": 0,
+          "length": 160
+        },
+        {
+          "id": "fc4367a2-c7e1-42cf-a79c-d6ae15b27363",
+          "tick": 94944,
+          "lane": 0,
+          "length": 128
+        },
+        {
+          "id": "37447dbf-9a9e-4e32-acca-26dbf5afab93",
+          "tick": 95104,
+          "lane": 1,
+          "length": 128
+        },
+        {
+          "id": "504452c6-5a5e-41bf-9063-9af0b2b0b4de",
+          "tick": 95232,
+          "lane": 2,
+          "length": 640
+        },
+        {
+          "id": "6d2b543f-5c2a-45e3-a0af-9fdfca50142a",
+          "tick": 95904,
+          "lane": 3,
+          "length": 385
+        },
+        {
+          "id": "e78ab141-672b-457e-ab46-c57e240e4a84",
+          "tick": 96288,
+          "lane": 1,
+          "length": 193
+        },
+        {
+          "id": "495686e7-b918-49be-acd6-f21334d5a613",
+          "tick": 96512,
+          "lane": 1,
+          "length": 225
+        },
+        {
+          "id": "d58e7622-9c1b-46ab-93e3-b7c08856cf89",
+          "tick": 96768,
+          "lane": 0,
+          "length": 257
+        },
+        {
+          "id": "b0ecebeb-697f-4d5c-ab31-fea65447da99",
+          "tick": 97056,
+          "lane": 1,
+          "length": 193
+        },
+        {
+          "id": "67143f85-d4ac-42f9-9ae1-93e26a18f6aa",
+          "tick": 97280,
+          "lane": 1,
+          "length": 161
+        },
+        {
+          "id": "58143d7e-0593-4e81-beba-e85a01ec401c",
+          "tick": 97472,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "1caed3d6-108d-4353-a929-f01be1357d33",
+          "tick": 97536,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "77cd9c7c-9509-4ed4-af0b-aa86486f51b0",
+          "tick": 97632,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "86313c33-5a4f-4e24-9204-121197bbece4",
+          "tick": 97680,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "ec699e9f-5b77-4f23-a7cb-a9949db6a922",
+          "tick": 97728,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "724343e6-ba52-40c8-8323-65d8fe032213",
+          "tick": 97776,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "d81280c5-9336-481c-ad6c-41dc3461e6f5",
+          "tick": 97824,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "5282725e-15bb-4b27-8df8-cb7506f4d889",
+          "tick": 97872,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "a6c2af9f-d3bb-49b7-a8f4-d0648b4127d0",
+          "tick": 97920,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "2b85bc1d-2feb-40d7-b082-fc0818303ec6",
+          "tick": 97968,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "48542c71-56b5-47aa-9674-0116b9bd286d",
+          "tick": 98016,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "094709e7-c650-43bd-aced-c3b2d2deb2e5",
+          "tick": 98064,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "14a69b1f-764f-4a3a-8444-7988aa8a59c6",
+          "tick": 98112,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "4d55ec84-fffc-4061-958c-13682e8557a4",
+          "tick": 98160,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "3c534b13-04b3-4eb6-b6a8-b6cb1bd8e47b",
+          "tick": 98208,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "2c8b524a-9673-472e-a7fa-0b59556807c7",
+          "tick": 98256,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "1550c450-b421-4f13-b502-4cbe227f7061",
+          "tick": 98304,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "a82e361e-0c8f-4fcb-8ee1-a3aca034788a",
+          "tick": 98352,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "36adab75-9c57-43b0-8e22-e9c8e4ea4bfa",
+          "tick": 98400,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "f56fde83-e025-45ad-9bd0-c4c67b34e9f4",
+          "tick": 98448,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "0a3861a7-ec66-4454-8677-560b74db7a77",
+          "tick": 98496,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "657c0b03-c8ad-424e-983c-d5ce5926ed9c",
+          "tick": 98544,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "8ba5fb49-57ab-4d19-a73d-dd41044926ab",
+          "tick": 98592,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "c6b4d0b8-c6a7-47fd-99b7-dec7dc4aeb85",
+          "tick": 98640,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "934989db-ede5-419c-b122-62e1e0f45fdf",
+          "tick": 98688,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "0a8ba3d3-083a-4458-9e2c-099e502510db",
+          "tick": 98688,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "e974c665-40c0-4d97-871a-bff4ef1bf23f",
+          "tick": 98752,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "8ad7717c-dffc-4d16-8443-3f02e2461de4",
+          "tick": 98816,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "f030ce1d-fbba-47d5-a6c8-316f1babe15b",
+          "tick": 98880,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "10de1148-b55c-48c2-996d-7800f32b2aa8",
+          "tick": 98928,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "9954bc0d-31a6-44e8-89aa-6348272fb478",
+          "tick": 98976,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "ba8b7c52-da90-4cbe-b4f7-9dd765024619",
+          "tick": 99120,
+          "lane": 4,
+          "length": 113
+        },
+        {
+          "id": "5ae101b6-0758-401e-8608-caad6f6be849",
+          "tick": 99264,
+          "lane": 4,
+          "length": 209
+        },
+        {
+          "id": "3a849b5d-5025-4c69-97aa-a7155ae4dce5",
+          "tick": 99504,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "87716998-267f-430f-8a3e-22a15fa8c441",
+          "tick": 99552,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "bb49afb7-4e13-406d-84ac-df6ffd8e935e",
+          "tick": 99648,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "a2451d3e-259a-4002-b626-5f58a2c8f365",
+          "tick": 99648,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "08e9d760-1b6b-43a6-b508-4d1b92a81230",
+          "tick": 99712,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "f81b2710-3d3c-4a51-9c20-59b023940f83",
+          "tick": 99776,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "e13958a3-7e95-47e7-b7bf-9a5689368824",
+          "tick": 99840,
+          "lane": 1,
+          "length": 192
+        },
+        {
+          "id": "67795a09-57c7-4fb1-aa4c-5c94a0a1251e",
+          "tick": 99840,
+          "lane": 2,
+          "length": 161
+        },
+        {
+          "id": "845f9aa7-f8f1-4ca7-8c13-897314d69706",
+          "tick": 100032,
+          "lane": 4,
+          "length": 353
+        },
+        {
+          "id": "957effae-675a-4e54-80ed-ffc3621bf7f7",
+          "tick": 100416,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "06efa078-bb99-46f5-9bfc-ca8d36c915dc",
+          "tick": 100464,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "eae8dafa-f37e-4ef2-bdc3-54361591fcab",
+          "tick": 100512,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "7915d778-06bd-470b-a3b3-f10fb99d7242",
+          "tick": 100560,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "18334862-6d7b-4dde-900b-f108c526d7aa",
+          "tick": 100608,
+          "lane": 4,
+          "length": 161
+        },
+        {
+          "id": "68de8061-0ab0-41d6-ab2f-e43362407596",
+          "tick": 100800,
+          "lane": 4,
+          "length": 305
+        },
+        {
+          "id": "9490b2a1-aa06-4ca1-90ff-e83f3eba886e",
+          "tick": 101136,
+          "lane": 3,
+          "length": 161
+        },
+        {
+          "id": "9d277348-2a1b-4ac7-bdff-9dd1f7aff936",
+          "tick": 101328,
+          "lane": 4,
+          "length": 161
+        },
+        {
+          "id": "825c99bc-aa2e-4a1a-b0f9-db3cfe35882c",
+          "tick": 101520,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "8036457f-30f3-4be4-9501-783b8226e54c",
+          "tick": 101568,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "8eeb2daa-4c15-4868-a1d3-61025e3adb41",
+          "tick": 101664,
+          "lane": 3,
+          "length": 96
+        },
+        {
+          "id": "98d7e29f-d54b-4250-9712-7299fb782153",
+          "tick": 101952,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "84bb696b-edb9-4f40-8b9d-8f3a42c9c8f1",
+          "tick": 102016,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "9d147d5d-264e-4242-847a-bb1fc8fb7554",
+          "tick": 102080,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "d49e4cd5-a049-4c9e-995d-bd541c7ab751",
+          "tick": 102144,
+          "lane": 1,
+          "length": 113
+        },
+        {
+          "id": "b819ac68-3a3f-4d69-96f5-a7eb4a95ce2a",
+          "tick": 102144,
+          "lane": 3,
+          "length": 113
+        },
+        {
+          "id": "eba8fcbe-ca85-4461-baa6-ed6d91d89b37",
+          "tick": 102288,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "ebe20750-e145-4d12-ab7b-7722e66579f3",
+          "tick": 102288,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "4af5393e-9ff6-4eee-aad7-b55a23dfebc5",
+          "tick": 102336,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "8a302d7b-4b5b-4536-a092-357adf05c848",
+          "tick": 102400,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "f24dfeff-f706-431f-bd41-1c4690bada59",
+          "tick": 102464,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "40222140-6072-46f4-ac27-364dfa642d2a",
+          "tick": 102528,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "999a8adb-7fa2-4ceb-981a-25e9958893fa",
+          "tick": 102624,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "88d696b2-aa2c-427e-a9d1-7632973ea30d",
+          "tick": 102720,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "7f4e600a-ab5f-4fac-98eb-df808336206f",
+          "tick": 102784,
+          "lane": 2,
+          "length": 128
+        },
+        {
+          "id": "b2bc01cc-6916-46fd-b39e-a67da7e367bd",
+          "tick": 102912,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "a3b337e9-b733-42ba-a277-4f59fa13cfbe",
+          "tick": 103008,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "e80bbb10-206c-48e6-828e-bf8b9340f246",
+          "tick": 103056,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "84dd7dc9-9d3b-4686-86e7-13b5ccbb6a71",
+          "tick": 103104,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "a4ffccfa-5146-4ca9-a616-bb19a5aeb9c7",
+          "tick": 103152,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "87cdcce1-56ee-4ec7-88df-8ed4c1a36578",
+          "tick": 103200,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "4f6726af-dc32-4499-9ddd-934407dc6f00",
+          "tick": 103248,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "c5c62efc-043b-49cd-ae5c-dcdd1f93c78a",
+          "tick": 103296,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "f9ba334c-9a4f-4490-b653-c78ef56f0a7d",
+          "tick": 103344,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "dcb3c506-3fdb-4e86-a09d-21e1dab62ed1",
+          "tick": 103392,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "6340490d-0304-4b8e-8499-a2438b54c300",
+          "tick": 103440,
+          "lane": 1,
+          "length": 144
+        },
+        {
+          "id": "2e3c1395-3537-4c47-97f3-a196c382ce0d",
+          "tick": 103584,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "82cd25b3-4c04-48d7-a06a-014ad94a8fc8",
+          "tick": 103680,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "60c27d8b-4c29-48a7-8e9b-22e5dd138050",
+          "tick": 103728,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "0c5cb6e3-72a6-4c0b-805c-647b9cb7d899",
+          "tick": 103776,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "c29a0b3a-e004-41c7-a966-0113d4d4ee72",
+          "tick": 103872,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "36095d65-c792-410e-8ef3-bcdd0bd62a29",
+          "tick": 103968,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "848db483-365a-46f8-9b18-22a14b199842",
+          "tick": 104064,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "e6d0da72-667a-42c1-a3b3-3b71a76cee6f",
+          "tick": 104112,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "f96c4fad-3d65-4ee3-9204-fc50e1535d6f",
+          "tick": 104160,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "aaadb61b-bbd4-4aae-9b7b-fcda115235a4",
+          "tick": 104256,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "ddb1e57c-609f-4239-ae03-760af7fd4d22",
+          "tick": 104256,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "5d830c06-c91c-47bb-b176-52bc8c917158",
+          "tick": 104304,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "0a1e49c0-8e52-4f44-affe-6a06ae080755",
+          "tick": 104352,
+          "lane": 2,
+          "length": 161
+        },
+        {
+          "id": "f6c345f2-8772-4f2b-bc30-6c53b907c41f",
+          "tick": 104544,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "b0e688e7-0e99-4d36-9c4b-0f37b996acb0",
+          "tick": 104592,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "1705af86-bedd-4050-b80f-911f3b98ae99",
+          "tick": 104640,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "837a05c1-450a-4bd7-a352-bd8983832509",
+          "tick": 104688,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "0b4bb85a-8227-404e-b1e4-92e6565f8078",
+          "tick": 104736,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "1b776148-c8ba-433a-8200-b8be0e705f9d",
+          "tick": 104784,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "a2af3910-748b-4597-b271-e72312083d85",
+          "tick": 104832,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "2c3ac3d8-7d90-4500-8b51-f04e56bdfb49",
+          "tick": 104928,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "e4197698-fd2c-49e2-b9a9-1d7cdca1e9df",
+          "tick": 104976,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "74e5a0f3-3bb7-4d51-a25d-343d51ccad20",
+          "tick": 105024,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "37193110-059b-43bf-8af8-8569c8aa8854",
+          "tick": 105072,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "b13e7ab5-aa97-413e-a5b2-cc1a8dd99cfc",
+          "tick": 105216,
+          "lane": 1,
+          "length": 128
+        },
+        {
+          "id": "18357453-8ab4-42d0-8d24-c894f316508a",
+          "tick": 105344,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "5993af60-2f4c-4e03-9441-86de006e2a5a",
+          "tick": 105408,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "bb87f55f-01ae-4a5f-83c1-dd2c4ac6ac45",
+          "tick": 105456,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "39a5dd1c-23f1-40b7-ac94-bc90e0ba67dc",
+          "tick": 105504,
+          "lane": 1,
+          "length": 257
+        },
+        {
+          "id": "7a2f1b35-31ca-4819-b623-af000849f911",
+          "tick": 105792,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "003bdaf9-930a-4910-afc7-2bbe6c0e8d41",
+          "tick": 105792,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "7376f5bf-29a5-4838-8db8-e3e1e41b942a",
+          "tick": 105856,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "615abf22-c2cc-4ddb-8f50-c66fe32e8210",
+          "tick": 105920,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "2b6588a9-ce5e-48ec-a5cb-0cda7df6be00",
+          "tick": 105984,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "f83f43bf-1501-4f23-be20-1728f5459ff2",
+          "tick": 106080,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "ecd25e63-e17a-4d75-9bee-3a05fa96709a",
+          "tick": 106128,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "dc1cf4ff-ae20-44f2-a25e-4319e7d7c853",
+          "tick": 106224,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "58059007-6824-418e-9936-7729a348b981",
+          "tick": 106272,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "70134c18-444d-402f-9d0f-38ab011f6b0c",
+          "tick": 106320,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "143670db-cb11-43a1-817c-f1acfc394fc4",
+          "tick": 106368,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "c7d6df7a-7c19-4ea5-8f0e-f94e21bc92a2",
+          "tick": 106416,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "2f6bd1ae-ca80-4dd2-b46c-b007624ae55c",
+          "tick": 106512,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "3b511a1c-2c95-4a96-9be2-60d13883f741",
+          "tick": 106560,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "1590ac80-a626-426f-af61-e9eeec7052e2",
+          "tick": 106608,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "01712f75-a512-4abc-af8f-ab074befe5ed",
+          "tick": 106656,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "b88d1593-4c81-4ab3-8abb-b5574cf33419",
+          "tick": 106704,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "67f0ecd8-2658-40c3-86ea-3fd25311fd69",
+          "tick": 106752,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "b24c4b14-ce28-481c-8b85-0b0a09f8ff61",
+          "tick": 106800,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "570cb2ed-5c82-4012-8546-20d6160fdba2",
+          "tick": 106848,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "e0de62af-d4cd-4ac7-beff-92071937095f",
+          "tick": 106896,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "6f600a8a-4a11-4387-bc48-e510287c98a6",
+          "tick": 106944,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "1f096a36-076a-4efc-bc13-6a1b89d61228",
+          "tick": 106992,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "a941824c-1216-46a5-b6c9-bb72d038022e",
+          "tick": 107040,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "5a51fced-0868-46d9-9ebb-88b37cb39b25",
+          "tick": 107088,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "362fc89e-7865-4525-b7ff-ea983553d395",
+          "tick": 107136,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "32ede555-c8b1-467c-afec-020db31c07a4",
+          "tick": 107184,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "8378f689-6c5d-46c2-b4c8-4a7554327c82",
+          "tick": 107232,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "94461e29-bc4e-44b5-bfc4-0e7fad054117",
+          "tick": 107280,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "b14278b2-e438-4e6e-91e9-a779e485e053",
+          "tick": 107328,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "63516b44-c125-4db9-93b2-2be53b87a243",
+          "tick": 107376,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "f4c1e54b-558f-41d0-a99e-b898f6e17657",
+          "tick": 107424,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "0ac391b1-3104-4ed9-a78e-436687cac90a",
+          "tick": 107472,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "44a0f0aa-07fb-4ed5-b370-d8933095d98e",
+          "tick": 107520,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "7e96fc54-e0c0-439b-8059-ae512ad17a72",
+          "tick": 107568,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "1e0cf092-710a-46c7-a675-a0aa1671caf2",
+          "tick": 107616,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "4b412d04-0383-401f-9d2f-60c9723e256f",
+          "tick": 107664,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "e8143e49-2735-4f46-ae1d-e5a47fc03b78",
+          "tick": 107712,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "a85349f8-8fd5-46a7-947a-4f0deed12db2",
+          "tick": 107760,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "dd18a3b2-d324-4dca-8cb7-915986c06117",
+          "tick": 107808,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "5c61cd6b-8cd4-4c69-a3f4-5b30d79be64f",
+          "tick": 107856,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "116a246d-ccfe-40a8-8764-3485098c1311",
+          "tick": 107904,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "ba4d9b22-978d-4c50-afd4-898f5172650d",
+          "tick": 107952,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "5d5d0bf0-94dd-4f69-92d9-62da205cd02e",
+          "tick": 108000,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "e5fa574e-01ab-4ec3-ad94-2c7b71f94ee0",
+          "tick": 108048,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "e5fdccee-8be5-45ca-809f-24737e4d70ed",
+          "tick": 108144,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "b62bc19c-fe54-4239-b207-fb201c299a65",
+          "tick": 108192,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "02ea1c5c-b162-4209-a2ed-dba021494414",
+          "tick": 108240,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "0c65f21a-fe65-449b-9057-412c1d3cb87e",
+          "tick": 108288,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "1ce6be72-f9fa-45a6-b84e-959a0f3da84d",
+          "tick": 108336,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "9c0b8fd4-dcf0-43ff-80cd-d148b679f482",
+          "tick": 108384,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "c2bbb60b-276c-4233-a79e-bb5c530e370f",
+          "tick": 108432,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "08c11398-4c1e-4daa-bac2-ff40d944f117",
+          "tick": 108480,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "f602b5b9-8748-4dd6-b3f4-99a9adc3e034",
+          "tick": 108480,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "239cc95a-0a61-4083-ab80-da2d0464e472",
+          "tick": 108528,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "306b8db2-b5e1-445a-a15d-4778b421eff8",
+          "tick": 108576,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "407685e0-e3a1-4c27-8d64-495c4c0fe5e1",
+          "tick": 108624,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "0bd81a16-a520-4fc7-9eab-5eb03dd5640a",
+          "tick": 108624,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "269d6051-241c-406c-b238-da8d181d527c",
+          "tick": 108672,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "8981c039-eeda-4b33-a44c-16cb5fcab0c4",
+          "tick": 108720,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "a6e7e38b-bc3e-4fa1-be22-50c51588a505",
+          "tick": 108768,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "987b6e97-0086-4ecf-b682-6f5f52ca0734",
+          "tick": 108816,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "68636597-9177-43b6-9b35-cb1e0ad4d12f",
+          "tick": 108816,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "a308313a-712d-4889-9289-d45ceab6368a",
+          "tick": 108864,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "4e116d10-adb2-415e-8b89-efac0cf5e0a4",
+          "tick": 108912,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "d12d3f90-5898-40c7-9a3c-497db51941c8",
+          "tick": 108960,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "9d36bf47-1a74-44be-999d-031cd64024a6",
+          "tick": 109008,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "4a34c376-9e84-4188-a8f3-d60ff7996444",
+          "tick": 109008,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "db1933cb-7379-40b7-aa13-5624e36253e8",
+          "tick": 109056,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "aecd9e56-0462-41d0-a9d4-f4d7ca17c342",
+          "tick": 109104,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "fad614a8-2031-4d72-9e79-c2b47fde109d",
+          "tick": 109152,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "440ccac5-de06-4016-9df6-72b83025ca24",
+          "tick": 109152,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "3b8ca0f4-1050-4411-8a02-ba6d812e8243",
+          "tick": 109200,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "c82c19cd-4442-434b-b007-48496f5ff5e0",
+          "tick": 109248,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "3a90fa72-dbb2-482b-8fa4-33894b15ac0e",
+          "tick": 109296,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "ee4f5bb5-3e0f-45ec-9892-494c069c744a",
+          "tick": 109344,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "4862a6dd-da2a-481c-9fd4-020776ddd100",
+          "tick": 109392,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "5e2a2879-5055-4ab1-bcfa-d0eab64b46d8",
+          "tick": 109392,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "3a3f5662-ae59-4555-8675-189759c4fb08",
+          "tick": 109440,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "3b37f34b-ce8f-42b4-ab79-acc94b16968a",
+          "tick": 109488,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "4635ffbf-837a-4c28-b126-4ab536b3d13a",
+          "tick": 109536,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "d2f262e9-6180-42f3-8717-351c0f896510",
+          "tick": 109536,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "d3822202-3e60-47f9-90aa-d662486da99a",
+          "tick": 109584,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "cf5c2f76-03db-40eb-a6fe-672cd3659a0e",
+          "tick": 109632,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "aa8bd3c7-43f0-48c2-acab-fa168589b3d5",
+          "tick": 109632,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "7c772a2d-18f8-4c54-b8bf-8f01e4179348",
+          "tick": 109680,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "1a734ab2-1c2b-4eca-ad2e-83b003568003",
+          "tick": 109728,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "8c659f01-1d3d-49ad-91f8-bfb1fa31d059",
+          "tick": 109776,
+          "lane": 2,
+          "length": 497
+        },
+        {
+          "id": "b21ba5b3-1d30-42bb-8135-9d5210ac85f3",
+          "tick": 110304,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "facf447e-7169-44da-8f43-45e5625e843f",
+          "tick": 110352,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "eb67f714-0359-4a4f-b502-bebd143d6f17",
+          "tick": 110400,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "595646e4-375a-47ab-aac1-f4d670914dfb",
+          "tick": 110424,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "3d03077f-47f2-4ad7-af9a-b9196e664634",
+          "tick": 110448,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "e381d474-b47a-4655-8c01-fc74b6b9a36b",
+          "tick": 110496,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "71d8e253-b83d-4920-a752-0a253e0f03e6",
+          "tick": 110520,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "dcb01cd5-6c2b-48f9-8a6a-7c674e3a280b",
+          "tick": 110568,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "50ef4e99-0391-457a-9871-aa77e9cf2b77",
+          "tick": 110592,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "e3b32254-5da7-4a59-a918-c6efb7f6873d",
+          "tick": 110640,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "59fcaba5-e2af-419c-8b48-45d6618486ce",
+          "tick": 110688,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "6444b476-c3ad-4315-af90-ed3a17190804",
+          "tick": 110736,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "0624c896-eeac-49ce-82d9-24c0215a65c8",
+          "tick": 110784,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "0fa49925-1403-4ba9-9a78-5e17dee767b5",
+          "tick": 110832,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "e831b3b6-a347-45a9-b530-271d68d095a6",
+          "tick": 110880,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "a590b31e-f558-4cd9-8898-eef2329a7a2f",
+          "tick": 110880,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "10644457-4645-4a16-8aa2-69103cf49595",
+          "tick": 110928,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "20bd4c99-c5cf-41e7-a55f-779f2d270396",
+          "tick": 110976,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "cbc89dc3-dce2-4246-b04d-07243543604b",
+          "tick": 111024,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "80e12073-17e2-4e2f-bde9-b8ee688be4f1",
+          "tick": 111072,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "5f358fe4-3b38-4467-a99d-dcbe9371872c",
+          "tick": 111168,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "b59f6e3f-ce32-499e-81c3-d5f72190256b",
+          "tick": 111168,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "cd12e650-1d2c-4b4c-b43e-21128424ccbc",
+          "tick": 111216,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "4f681c5e-5b97-49e9-9ca3-13ca142098ba",
+          "tick": 111264,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "2812488c-994a-4045-afc4-c9976b0466c0",
+          "tick": 111312,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "ad965666-5196-4581-985b-8daee3a11152",
+          "tick": 111360,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "064cf216-eff7-44c5-8d09-8538f661e2b9",
+          "tick": 111600,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "d2252d9a-0218-4327-951b-4fe7217b340e",
+          "tick": 113904,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "c7ce58a3-844c-4355-8b82-6af73298f252",
+          "tick": 114336,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "ded06952-504c-44e8-9d56-7e1294690de3",
+          "tick": 114384,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "8d4a4830-925b-4c90-a0a6-613eb85b52d7",
+          "tick": 114432,
+          "lane": 1,
+          "length": 255
+        },
+        {
+          "id": "591a7738-ba45-48ba-84b2-f4bb8736cd74",
+          "tick": 114720,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "d6c7f39d-4d25-4c53-ade4-56099c2d4bef",
+          "tick": 114720,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "90f6819c-7668-40e5-88d0-db694a4257e9",
+          "tick": 115680,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "6f838f30-8836-44f4-829f-257cd06219fd",
+          "tick": 115680,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "efebcfc4-c8af-4314-8d6d-6da27554c1d7",
+          "tick": 115776,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "f61e81a7-f1a1-4fdc-b765-cab317196a43",
+          "tick": 115872,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "4746b4d4-e259-4cab-9b1d-37bbe0860107",
+          "tick": 115968,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "03ad74c1-271f-42c8-840e-8d3e6abf3d34",
+          "tick": 116064,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "e5c71036-177d-4103-8627-afa5b487b6f3",
+          "tick": 116256,
+          "lane": 2,
+          "length": 213
+        },
+        {
+          "id": "9823395c-a4cb-4875-a64e-39a6ecdb581e",
+          "tick": 117312,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "3ac79da4-0c3b-4990-8b8b-8f8d3518174f",
+          "tick": 117376,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "d38ffdfc-1c8f-4290-b54f-fa7ec9fa5ef7",
+          "tick": 117440,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "e256163b-1d32-4730-a044-84d9e46b72a3",
+          "tick": 117504,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "8ae92640-6f23-475d-b985-98952d2881d0",
+          "tick": 117552,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "88965782-f848-48b2-ad74-81156e67fa9d",
+          "tick": 118272,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "7212363b-3b0b-4214-961c-d21dc6f57e22",
+          "tick": 118320,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "4965789d-4997-450d-b980-a1908a81bd9a",
+          "tick": 118368,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "5ad22d90-2904-49e1-ad04-366b6bef1ece",
+          "tick": 118416,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "bf8780b2-f976-4e85-b3d1-4def3ce389e8",
+          "tick": 118464,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "c941446b-cd19-4678-a05f-776eaa1ae8e4",
+          "tick": 118512,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "10fa7626-d22b-424c-9ae0-76bf7f9a594a",
+          "tick": 119712,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "5dc57504-5b01-47a0-a0e0-6b4094e6b25d",
+          "tick": 119760,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "bf3cce2e-e861-483f-9dc0-6dc07b4afc07",
+          "tick": 119808,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "fa646745-2a0a-4757-9938-1e60c8f08be8",
+          "tick": 119856,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "698bb6b5-75b1-415f-b3cf-55365422dff1",
+          "tick": 119904,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "639cbf58-70d1-49b1-a15a-9c3fa4f51c1a",
+          "tick": 119952,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "572a9ff5-17ab-4ecb-b0ea-41003defdcdc",
+          "tick": 119952,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "159562fc-c94d-45b1-b87b-cd0910347797",
+          "tick": 120000,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "51691633-ad9c-4bc8-91e8-bb690d49c73a",
+          "tick": 120048,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "5612d407-8720-4d34-b4e7-0e87b49e46c7",
+          "tick": 120048,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "5fb57cf9-439d-4567-86f9-07b6b0daac0e",
+          "tick": 120096,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "80ba33a8-6a8b-4be3-82c9-c0304510add5",
+          "tick": 120144,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "aac527de-590c-4e8f-a142-18177f4e88d1",
+          "tick": 120192,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "cd1c9610-3684-41a5-b308-808709405d91",
+          "tick": 120192,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "9d807eb7-3c8d-4a09-9fad-c574805bce83",
+          "tick": 120240,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "09ac99e8-0db3-4a9f-8c9d-212ee7b22bc4",
+          "tick": 120288,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "18e66fbf-a5a5-413b-b40f-0514d2f253ca",
+          "tick": 120336,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "03b432f4-96c2-4343-b6eb-94580586f420",
+          "tick": 120336,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "73e242e3-6da8-40dc-840d-8a7b8f871c4c",
+          "tick": 120384,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "d4056ecb-e530-4b5e-a266-d20ef9357032",
+          "tick": 120432,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "26f2f9fb-775b-404d-8062-4542b226ffef",
+          "tick": 120480,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "13f83158-81e8-442c-adcc-0a2db9696ed4",
+          "tick": 120480,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "1306d69e-60d7-468c-84b2-8ba6b6a595e7",
+          "tick": 120528,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "b5de2abe-168e-427f-bd3c-266144a8c00f",
+          "tick": 120576,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "f53c8cc5-9107-4995-a77a-7a24911675df",
+          "tick": 120672,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "2a806d09-89d5-4a3a-bf38-1f34c13b01b6",
+          "tick": 120720,
+          "lane": 1,
+          "length": 112
+        },
+        {
+          "id": "124bf19b-ea09-4ea3-b06f-9526b7f3381d",
+          "tick": 120864,
+          "lane": 0,
+          "length": 256
+        },
+        {
+          "id": "6a5e1005-09ae-411b-a9dd-c30c7183fd79",
+          "tick": 121152,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "3c1583ea-b7ae-43a8-8c8f-5225d809ccd6",
+          "tick": 121248,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "65f617d8-21b7-4eae-9a4f-42d652252bde",
+          "tick": 121344,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "75365fac-e4d1-4ee4-beb7-db7fde6e455b",
+          "tick": 121440,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "06c03d4f-ff2b-4d9b-89e4-2c7dc0d75caa",
+          "tick": 121536,
+          "lane": 1,
+          "length": 192
+        },
+        {
+          "id": "2e762d6d-d813-4be3-bd49-0c09bb9e9341",
+          "tick": 122048,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "4016c2c5-abcf-4138-8374-5525d8a9cb51",
+          "tick": 122112,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "04843c72-42aa-4b1a-97c4-73cbd117a3c1",
+          "tick": 122208,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "94229fdd-1d66-4cf6-94f2-0ad432c04758",
+          "tick": 122208,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "5ad3174b-c6c6-47de-a942-668c6a7456fb",
+          "tick": 122304,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "8ed9e2f6-7768-4881-91a0-5c6f32c2c5c8",
+          "tick": 122368,
+          "lane": 2,
+          "length": 192
+        },
+        {
+          "id": "8a4bb988-4d68-4c18-8142-1d79da96f37f",
+          "tick": 122592,
+          "lane": 0,
+          "length": 128
+        },
+        {
+          "id": "e28861d9-fd87-499e-81ca-f0e4a319a7fa",
+          "tick": 122592,
+          "lane": 2,
+          "length": 128
+        },
+        {
+          "id": "75ab2307-09a1-42de-b532-ae278298aab7",
+          "tick": 122752,
+          "lane": 0,
+          "length": 96
+        },
+        {
+          "id": "b65aa462-15e0-454c-ae94-c153486b7175",
+          "tick": 122752,
+          "lane": 2,
+          "length": 128
+        },
+        {
+          "id": "9bb3da6c-bf9c-4aa6-981c-c593f9e56b10",
+          "tick": 122880,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "6b35552f-4f24-4ace-b8f8-8b73fcfa6f22",
+          "tick": 122944,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "c1c9c337-dd70-47dc-9780-0ab4453f8d43",
+          "tick": 123008,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "3699ed4a-05dc-42ca-88a0-e5e0f6c4adf9",
+          "tick": 123264,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "f0a39ae2-9e16-44a3-a078-9b584f517b47",
+          "tick": 123360,
+          "lane": 4,
+          "length": 160
+        },
+        {
+          "id": "e8af8fa9-fb59-4bf4-b769-973fc1acfec4",
+          "tick": 123552,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "4094dbd6-f201-4bb8-bc19-01ba25b363c9",
+          "tick": 123648,
+          "lane": 4,
+          "length": 256
+        },
+        {
+          "id": "9d2f164f-6edc-4794-9ff9-bf778f9860e3",
+          "tick": 123936,
+          "lane": 4,
+          "length": 128
+        },
+        {
+          "id": "d97a3234-0b27-4643-bd17-a1d50335ab49",
+          "tick": 124096,
+          "lane": 4,
+          "length": 144
+        },
+        {
+          "id": "95159bc3-e7e9-4bdb-b938-825c07851dec",
+          "tick": 124272,
+          "lane": 4,
+          "length": 112
+        },
+        {
+          "id": "f8bae79e-1251-4586-90e8-5dd762cc2c51",
+          "tick": 124416,
+          "lane": 4,
+          "length": 96
+        },
+        {
+          "id": "f6ce6479-6de1-4faf-80bf-ce144142f5bc",
+          "tick": 124544,
+          "lane": 4,
+          "length": 96
+        },
+        {
+          "id": "b59aa04d-adbb-4b9b-85df-b13db3267598",
+          "tick": 124672,
+          "lane": 4,
+          "length": 256
+        },
+        {
+          "id": "2d69298f-8064-466e-9595-f5d2838921ba",
+          "tick": 124928,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "266c826c-5771-4f0e-86bc-726e634d0985",
+          "tick": 125136,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "011dd680-7aff-4922-a098-c62c85000605",
+          "tick": 125184,
+          "lane": 3,
+          "length": 112
+        },
+        {
+          "id": "533a41c3-bb28-45e5-8cd0-9ebd16e29596",
+          "tick": 125328,
+          "lane": 4,
+          "length": 112
+        },
+        {
+          "id": "a0120a8c-daf9-4741-a1d1-460e670aa508",
+          "tick": 125472,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "78726dd1-4a84-4909-9291-2cec89af4345",
+          "tick": 125592,
+          "lane": 4,
+          "length": 200
+        },
+        {
+          "id": "5f811a9f-0539-47a2-a5b8-56902e611bb6",
+          "tick": 125824,
+          "lane": 4,
+          "length": 144
+        },
+        {
+          "id": "b70d6d1a-bb55-4097-a0d8-9cf319605481",
+          "tick": 126000,
+          "lane": 4,
+          "length": 192
+        },
+        {
+          "id": "8b93d81a-bea9-4a2a-89bb-1ebb3045f4c7",
+          "tick": 126480,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "5849591c-3133-4c63-ba61-fc289a47f405",
+          "tick": 126528,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "369ba42d-a1bd-4edd-91db-6a7f7c9d1874",
+          "tick": 126656,
+          "lane": 2,
+          "length": 255
+        },
+        {
+          "id": "aa796c3f-8c00-476b-8c1e-8473a5ca3f26",
+          "tick": 126912,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "00e7eca9-1020-4227-8bc0-e2588f530b4c",
+          "tick": 126960,
+          "lane": 1,
+          "length": 336
+        },
+        {
+          "id": "0a6491d6-a7b9-41df-9320-eb961dcba49c",
+          "tick": 127296,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "2458b275-aa5a-4aeb-bcde-61dcf737deae",
+          "tick": 127360,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "59c9e242-c6e0-4747-8386-1dba2789e7ba",
+          "tick": 127424,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "6d93ada5-d857-4d40-9907-dcaf1ce6422c",
+          "tick": 127488,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "3254ac22-958c-4e6f-b9f0-0247d3ac608b",
+          "tick": 127584,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "0f03a3f2-5d1b-4760-b13f-0833e4c09192",
+          "tick": 127632,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "e50618bd-40a2-4288-8bd1-110984a21195",
+          "tick": 127680,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "9d9e88f6-1ac8-473e-8264-d25878e86f1b",
+          "tick": 127728,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "9bb76884-1c2d-4b1f-a21f-ccf0009e79b0",
+          "tick": 127728,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "fbb32c64-1ea1-4d93-ab8d-e9b018603464",
+          "tick": 127776,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "ac83a043-e847-42c7-ae5a-e026328c2bed",
+          "tick": 127824,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "4cac57cb-7733-4826-b420-e4a231fdbb1f",
+          "tick": 127872,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "9dc3d1a9-a514-4ed2-bb73-844576c4f463",
+          "tick": 127920,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "aa6da3ca-c588-4e12-8c16-08d05b1c656e",
+          "tick": 127920,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "1a28f503-ff20-4c03-ba41-34c060eaf956",
+          "tick": 127968,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "0dfd9f98-bdbb-498f-b8d0-3aff2fe290aa",
+          "tick": 128016,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "4de5d3ac-921f-4652-968d-4df0e7e8eabe",
+          "tick": 128064,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "6266670f-c338-4ea4-b389-96fe75d4e889",
+          "tick": 128088,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "201ee937-d376-426c-9e00-bb8ed34600eb",
+          "tick": 128112,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "ca496d17-7d2d-48e2-b5c5-afe949d8ee9a",
+          "tick": 128160,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "780d6764-8caf-47aa-9823-0e723acc753b",
+          "tick": 128184,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "99135a74-7fb8-4343-afb1-2cbbe587fd64",
+          "tick": 128232,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "ee9cfdbd-b90a-473d-8c0d-12c56cf494a1",
+          "tick": 128256,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "b6f4143f-248e-4e69-9076-c5fdac721960",
+          "tick": 128304,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "9359f516-8042-48de-9c1e-8742de1ec01d",
+          "tick": 128352,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "ce495c7f-47ee-4448-a668-cfcc16be4e78",
+          "tick": 128400,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "15679b3f-6d78-4f9a-a4cd-2cd1525a37e7",
+          "tick": 128400,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "e967aceb-5c4f-4efe-b0ec-16adf8b677d3",
+          "tick": 128448,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "2c1ced74-1201-455e-ab5c-3b3e1b3604e8",
+          "tick": 128496,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "655a1862-abb5-4778-a649-08eb11514b1f",
+          "tick": 128496,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "23508a73-25f5-4acc-af3d-e32423ed9e9e",
+          "tick": 128544,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "4ba03411-399c-4c61-899f-2e070a6b1ff7",
+          "tick": 128592,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "efb9bde6-e919-4478-83db-6f59b70adbdf",
+          "tick": 128640,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "a33c9ad2-3090-48a8-b23b-4eee47821a4c",
+          "tick": 128640,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "1428a55b-eff5-415c-a49d-393bd6d5d2b5",
+          "tick": 128704,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "d1e5f52b-7c7a-4994-8407-dc05182cc979",
+          "tick": 128768,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "50611b2f-6a15-4508-92ec-8f6cee2b25ee",
+          "tick": 128832,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "6ccc50e6-fbc1-47ee-a74e-95a147cd2596",
+          "tick": 128832,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "9d2cf7d7-6e4c-40ea-b2d3-49b729ba911f",
+          "tick": 128880,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "7d0ad7e9-fc90-4bcd-a140-0abfa06a1c11",
+          "tick": 128928,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "e93ce934-b990-43dd-9223-b03a881482c5",
+          "tick": 128976,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "5823d351-3c13-4b17-b20f-6086bb7560a9",
+          "tick": 129024,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "aafdd591-ddb8-418f-88ee-99f4d3fc1610",
+          "tick": 129024,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "2d877708-7c27-43be-9be4-27120feb0692",
+          "tick": 129088,
+          "lane": 3,
+          "length": 144
+        },
+        {
+          "id": "ca78b90c-589d-4b7e-9f30-6df64943d730",
+          "tick": 129264,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "0d009b7b-cb9e-454c-81fe-66c48566ff7d",
+          "tick": 129312,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "717c8959-1815-4fac-a033-dca944c77969",
+          "tick": 129360,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "ab6515c7-89a1-42bf-97b5-617fec5330b5",
+          "tick": 129456,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "85d0c79b-6e55-4c6d-89c7-10a53870374f",
+          "tick": 129504,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "08c5bdd0-3959-489c-a9d3-9c29b92fb20e",
+          "tick": 129552,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "8283f86b-1ad1-4e52-803a-8ccdce94c85d",
+          "tick": 129600,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "d4bef051-0ba5-4022-abe8-2f3a284afc1e",
+          "tick": 129648,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "3e59de2a-a90c-4580-968d-767b37422aee",
+          "tick": 129696,
+          "lane": 1,
+          "length": 708
+        },
+        {
+          "id": "0ea67142-d650-4da2-8ed3-e45139f7df61",
+          "tick": 130432,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "a204dc99-2009-459c-9af7-fa0c2eb3752c",
+          "tick": 130496,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "2b544307-68f9-4117-8bcf-aaee36dd7319",
+          "tick": 130560,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "68478b9e-3985-45b6-904f-8d0e1e33eff0",
+          "tick": 130608,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "f2ff8c88-94a2-4dd2-b6d2-b4b7e7b37364",
+          "tick": 130704,
+          "lane": 2,
+          "length": 112
+        },
+        {
+          "id": "46b252a8-0c66-4a58-b2fa-72ddbea2322e",
+          "tick": 130816,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "112d036a-196d-4d69-9ca8-e730b7e293e4",
+          "tick": 130880,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "d260900d-3d75-4726-ae98-ae10b8e1bb67",
+          "tick": 130944,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "c7cd2108-dc5e-429a-ba40-46e748ec38a5",
+          "tick": 131040,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "baa937ea-79f4-4396-bbd3-37f7ece8ce61",
+          "tick": 131136,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "d88f3669-f8de-41f9-95c0-7b4c57ea6827",
+          "tick": 131232,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "19735d92-679f-4c12-b0ee-51b351b581ff",
+          "tick": 131328,
+          "lane": 3,
+          "length": 97
+        },
+        {
+          "id": "dd18b4e2-74e7-441c-be72-5b0d4da1d30c",
+          "tick": 131456,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "b2d28f06-d58a-42b9-ba06-9acd0f79f236",
+          "tick": 131520,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "96d4a070-43eb-41c7-8300-cdb50ba4ecce",
+          "tick": 131616,
+          "lane": 2,
+          "length": 113
+        },
+        {
+          "id": "cac8b43b-870c-4a1e-88b3-fe591ae31204",
+          "tick": 131760,
+          "lane": 4,
+          "length": 0
+        },
+        {
+          "id": "7fa7fcbf-8fdd-4180-8228-82da42e468a8",
+          "tick": 131808,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "48198241-b491-4597-90b0-5a39fc191554",
+          "tick": 131904,
+          "lane": 2,
+          "length": 96
+        },
+        {
+          "id": "523b7b42-29a7-4359-845b-33816152812c",
+          "tick": 132000,
+          "lane": 1,
+          "length": 96
+        },
+        {
+          "id": "9f26c496-7204-40c2-9297-13f0c3be56d6",
+          "tick": 132096,
+          "lane": 4,
+          "length": 113
+        },
+        {
+          "id": "ff39f204-623f-4b55-a039-0884e3501a22",
+          "tick": 132240,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "2fb474aa-c466-4411-881c-ad5ccfedcc89",
+          "tick": 132352,
+          "lane": 2,
+          "length": 128
+        },
+        {
+          "id": "0db1758c-cf28-4942-87ee-da2d6ab39ab6",
+          "tick": 132480,
+          "lane": 1,
+          "length": 97
+        },
+        {
+          "id": "fd884ab4-5018-4fd8-ac40-9e92c7c12af8",
+          "tick": 132608,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "3a09c449-a4b9-4a20-8be8-be13ab614845",
+          "tick": 132720,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "ccd1bea0-eff4-4732-82e7-fe78a668c337",
+          "tick": 132816,
+          "lane": 1,
+          "length": 308
+        },
+        {
+          "id": "c8cefd72-7f1b-4be2-85e8-0fa187dddcfd",
+          "tick": 132816,
+          "lane": 2,
+          "length": 308
+        },
+        {
+          "id": "5bf9444f-772a-4f59-aff2-cd7e1d955156",
+          "tick": 133152,
+          "lane": 0,
+          "length": 312
+        },
+        {
+          "id": "daa6a647-c322-40f5-a801-77366b74be4c",
+          "tick": 133152,
+          "lane": 2,
+          "length": 281
+        },
+        {
+          "id": "d9f65db4-dfe4-422a-a087-3d7f1a207baa",
+          "tick": 133464,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "d9fe47eb-d898-4165-a580-652ebe235a6b",
+          "tick": 133488,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "3f1f73da-c440-4dc8-adcb-0fb03bfc0324",
+          "tick": 133536,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "60015109-b857-49f2-908d-7e04055c6de6",
+          "tick": 133560,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "40b35329-962c-4f3c-ab39-26aa1824d4d5",
+          "tick": 133608,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "5b553131-180a-46d6-945d-c3363107a506",
+          "tick": 133632,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "3102b935-d770-4a3c-a045-e376f5c929c0",
+          "tick": 133696,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "2116be0b-5a07-4a9d-9ceb-3aea558b5490",
+          "tick": 133760,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "71d1916b-789f-425c-a44c-fe91f3c6fcef",
+          "tick": 133824,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "3a90ecb3-b6c5-4732-94ec-7231146c0b65",
+          "tick": 133824,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "b0f5a9ea-b172-49a2-836d-80a905e2a8b4",
+          "tick": 133872,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "9e1a9c37-20b4-4b4b-b8bb-34d61605a126",
+          "tick": 133920,
+          "lane": 2,
+          "length": 0
+        },
+        {
+          "id": "3d9f640d-c12c-4893-bee2-d43003b427c9",
+          "tick": 133968,
+          "lane": 3,
+          "length": 0
+        },
+        {
+          "id": "35e717d0-52b9-4e4c-ba56-11dbc135f0f5",
+          "tick": 134016,
+          "lane": 3,
+          "length": 96
+        },
+        {
+          "id": "5f081d18-49e7-49a4-a94c-fe4d375214c7",
+          "tick": 134400,
+          "lane": 0,
+          "length": 546
+        },
+        {
+          "id": "f0d24731-1b4b-41d6-820f-113b88b0b96a",
+          "tick": 134400,
+          "lane": 2,
+          "length": 576
+        },
+        {
+          "id": "84248e86-f5aa-4299-a4c3-d7aac4355410",
+          "tick": 134976,
+          "lane": 1,
+          "length": 114
+        },
+        {
+          "id": "70befdda-6956-4648-b177-25f2a5c3c3a8",
+          "tick": 135120,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "d2d35d7d-9595-4b62-9d72-df6502fb6d6b",
+          "tick": 135168,
+          "lane": 1,
+          "length": 258
+        },
+        {
+          "id": "925af7c5-81dc-4131-9ac6-b57b10d36569",
+          "tick": 135456,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "c31560c8-7aa3-44a8-90cd-bdfdd031b888",
+          "tick": 135504,
+          "lane": 0,
+          "length": 274
+        },
+        {
+          "id": "836cb566-6645-41cf-882a-49b20f071673",
+          "tick": 135808,
+          "lane": 0,
+          "length": 0
+        },
+        {
+          "id": "e1e3c128-989b-4f2e-aad1-2a57a7fdcf86",
+          "tick": 135872,
+          "lane": 1,
+          "length": 417
+        },
+        {
+          "id": "2a05ea8c-399b-428a-813c-493fc7da1ec4",
+          "tick": 136320,
+          "lane": 1,
+          "length": 0
+        },
+        {
+          "id": "10b3ace5-8422-41aa-b2a6-49ea722f58c6",
+          "tick": 136368,
+          "lane": 0,
+          "length": 306
+        },
+        {
+          "id": "2f8e658c-bc62-401c-aa6d-eb65f1bf2022",
+          "tick": 136704,
+          "lane": 1,
+          "length": 354
+        },
+        {
+          "id": "779aa55a-9dca-4633-a17f-10c72fa3ae3b",
+          "tick": 137088,
+          "lane": 0,
+          "length": 354
+        },
+        {
+          "id": "f97903ea-0536-4075-bfd9-c1ff86efd756",
+          "tick": 137472,
+          "lane": 1,
+          "length": 432
+        }
+      ],
+      "star_power_phrases": []
+    }
+  ],
+  "active_track_index": 0,
+  "lyrics": {
+    "main": [],
+    "translation": null,
+    "romanization": null
+  },
+  "unknown_fields": {}
+}

@@ -474,19 +474,25 @@ pub fn draw_notes_highway(
         } else {
             Color32::from_rgb(211, 132, 239)
         };
-        let galley = painter.layout_no_wrap(
-            editor_core::keyframes::KeyframeClip::parse(&event.event_name)
-                .map(|clip| {
-                    if clip.keys.len() > 1 {
-                        format!("Animación: {}", clip.target.label())
-                    } else {
-                        clip.target.label().to_owned()
-                    }
-                })
-                .unwrap_or_else(|| event.event_name.clone()),
-            egui::FontId::proportional(11.0),
-            Color32::WHITE,
-        );
+        let label = editor_core::keyframes::KeyframeClip::parse(&event.event_name)
+            .map(|clip| {
+                if clip.keys.len() > 1 {
+                    format!("Animación: {}", clip.target.label())
+                } else {
+                    clip.target.label().to_owned()
+                }
+            })
+            .unwrap_or_else(|| event.event_name.clone());
+        let font = egui::FontId::proportional(11.0);
+        let mut galley = painter.layout_no_wrap(label.clone(), font.clone(), Color32::WHITE);
+        // Phones leave little room beside the track: drop the prefix, then shorten.
+        let room = rect.right() - x - 16.0;
+        if galley.size().x > room {
+            let short = label.strip_prefix("section ").unwrap_or(&label).to_owned();
+            let mut job = egui::text::LayoutJob::simple_singleline(short, font, Color32::WHITE);
+            job.wrap = egui::text::TextWrapping::truncate_at_width(room.max(24.0));
+            galley = painter.layout_job(job);
+        }
         let badge = Rect::from_min_size(Pos2::new(x, y - 10.0), vec2(galley.size().x + 12.0, 20.0));
         painter.rect_filled(badge, 3.0, Color32::from_rgb(23, 27, 40));
         painter.rect_stroke(

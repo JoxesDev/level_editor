@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ClockOffset, readOffset } from "../audio.js";
 import { acceptFor, placeFor } from "../files.js";
-import { classify, songsIn } from "../storage.js";
+import { classify, newerBackup, songsIn, within } from "../storage.js";
 
 test("only the open song is loaded and only unnamed songs are dropped", () => {
   const paths = [
@@ -58,4 +58,20 @@ test("phones may choose any file unless only images are wanted", () => {
 test("chosen files stay inside their own folder", () => {
   assert.equal(placeFor("Canción.ZIP", "id"), "/tmp/id/Canción.ZIP");
   assert.equal(placeFor("../../data/x.mp3", "id"), "/songs/id/.._.._data_x.mp3");
+});
+
+test("the open level comes back from the newest copy", () => {
+  const level = "/data/recovery.beatproj";
+  const text = JSON.stringify({ [level]: { text: "nivel", modified: 20 } });
+  const [[path, bytes, modified]] = newerBackup(text, new Map([[level, 10]]));
+  assert.deepEqual([path, new TextDecoder().decode(bytes), modified], [level, "nivel", 20]);
+  assert.equal(newerBackup(text, new Map()).length, 1);
+  assert.deepEqual(newerBackup(text, new Map([[level, 20]])), []);
+  assert.deepEqual(newerBackup(null, new Map()), []);
+  assert.deepEqual(newerBackup("{", new Map()), []);
+});
+
+test("a database that never answers is given up", async () => {
+  await assert.rejects(within(20, new Promise(() => {})));
+  assert.equal(await within(1000, Promise.resolve(3)), 3);
 });
