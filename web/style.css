@@ -87,7 +87,8 @@ body {
   overflow-wrap: anywhere;
 }
 
-.sheet button {
+.sheet button,
+#update button {
   min-height: 46px;
   border: 0;
   border-radius: 10px;
@@ -96,12 +97,40 @@ body {
   font: inherit;
 }
 
-.sheet button.main {
+.sheet button.main,
+#update button.main {
   background: #55d6be;
   color: #101215;
   font-weight: 600;
 }
 
-#loading[hidden] {
+#update,
+#checking {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 24px));
+  padding: 14px;
+  border: 1px solid #3a404a;
+  border-radius: 14px;
+  background: #262a31;
+  text-align: center;
+}
+
+#update p,
+#checking p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+#loading[hidden],
+#update[hidden],
+#checking[hidden] {
   display: none;
 }

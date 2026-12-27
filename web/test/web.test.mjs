@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ClockOffset, readOffset } from "../audio.js";
 import { acceptFor, placeFor } from "../files.js";
+import { ready } from "../updates.js";
 import { classify, newerBackup, songsIn, within } from "../storage.js";
 
 test("only the open song is loaded and only unnamed songs are dropped", () => {
@@ -74,4 +75,21 @@ test("the open level comes back from the newest copy", () => {
 test("a database that never answers is given up", async () => {
   await assert.rejects(within(20, new Promise(() => {})));
   assert.equal(await within(1000, Promise.resolve(3)), 3);
+});
+
+test("a version is offered only once it is complete", async () => {
+  const worker = (state) => Object.assign(new EventTarget(), { state });
+  const change = (item, state) => {
+    item.state = state;
+    item.dispatchEvent(new Event("statechange"));
+  };
+  const good = worker("installing");
+  const bad = worker("installing");
+  const results = Promise.all([ready(good), ready(bad), ready(worker("installed"))]);
+  change(good, "installed");
+  change(bad, "redundant");
+  const [first, second, third] = await results;
+  assert.equal(first, good);
+  assert.equal(second, null);
+  assert.equal(third.state, "installed");
 });

@@ -3,6 +3,7 @@ import * as audio from "./audio.js";
 import * as files from "./files.js";
 import * as jobs from "./jobs.js";
 import * as storage from "./storage.js";
+import * as updates from "./updates.js";
 
 let songs = null;
 let reopening = false;
@@ -36,6 +37,7 @@ globalThis.EditorHost = {
   takePicked: files.takePicked,
   deliverFile: files.deliver,
   isTouch: files.isTouch,
+  checkUpdates,
   audioOpen: audio.open,
   audioStem: audio.stem,
   audioRelease: audio.release,
@@ -63,8 +65,11 @@ function graphicsLost() {
   return (canvas.getContext("webgl2") ?? canvas.getContext("webgl"))?.isContextLost() ?? false;
 }
 
-/** iOS may take the graphics away from a page in the background for good. */
-async function reopen() {
+/**
+ * Saves and loads the page again. iOS may take the graphics away from a page in
+ * the background for good, and a new version needs a new page.
+ */
+async function reopen(message = "Recuperando tu sesión…") {
   if (reopening) return;
   reopening = true;
   try {
@@ -72,7 +77,7 @@ async function reopen() {
   } catch (error) {
     console.error(error);
   }
-  document.querySelector("#progress").textContent = "Recuperando tu sesión…";
+  document.querySelector("#progress").textContent = message;
   document.querySelector("#loading").hidden = false;
   await storage.flush(3000);
   // A hidden page would lose its graphics again.
@@ -82,6 +87,38 @@ async function reopen() {
     );
   }
   location.reload();
+}
+
+const updating = () => reopen("Actualizando el editor…");
+
+function offerUpdate() {
+  document.querySelector("#update").hidden = false;
+}
+
+document.querySelector("#update-now").onclick = () => {
+  document.querySelector("#update").hidden = true;
+  updates.apply();
+};
+document.querySelector("#update-later").onclick = () => {
+  document.querySelector("#update").hidden = true;
+};
+
+async function checkUpdates() {
+  const version = updates.VERSION.slice(0, 8);
+  const note = document.querySelector("#checking");
+  note.hidden = false;
+  const result = await updates.checkNow();
+  note.hidden = true;
+  if (result === "ready") {
+    offerUpdate();
+    return;
+  }
+  const messages = {
+    current: `Tienes la última versión (${version}).`,
+    failed: `No se pudo comprobar si hay una versión nueva. Revisa tu conexión. Tienes la ${version}.`,
+    unavailable: "Este navegador no guarda el editor: al recargar la página siempre abre la última versión.",
+  };
+  files.sheet(messages[result], [["Entendido", null, true]]);
 }
 
 function followKeyboard() {
@@ -109,6 +146,16 @@ async function compile() {
 
 async function start() {
   const progress = document.querySelector("#progress");
+  // Nothing is open yet, so a version that was waiting can start right away.
+  const changing = updates.begin(offerUpdate, updating).catch((error) => {
+    console.error(error);
+    return false;
+  });
+  const limit = new Promise((resolve) => setTimeout(resolve, 2000, false));
+  if (await Promise.race([changing, limit])) {
+    progress.textContent = "Actualizando el editor…";
+    return;
+  }
   const program = await compile();
   jobs.useProgram(program);
   await init({ module_or_path: program });
@@ -133,7 +180,7 @@ async function start() {
   for (const event of ["pointerup", "touchend", "keydown"]) {
     addEventListener(event, audio.wake, { capture: true, passive: true });
   }
-  canvas.addEventListener("webglcontextlost", reopen);
+  canvas.addEventListener("webglcontextlost", () => reopen());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       if (!reopening) save_session();
@@ -141,6 +188,7 @@ async function start() {
     }
     // The old connection may be dead without saying so.
     storage.reconnect();
+    updates.checkSometimes();
     if (graphicsLost()) reopen();
   });
   addEventListener("pagehide", save_session);
@@ -152,7 +200,3 @@ start().catch((error) => {
   document.querySelector("#progress").textContent =
     "No se pudo abrir el editor. Necesita iOS 16.4 o posterior, o un navegador actualizado.";
 });
-
-if ("serviceWorker" in navigator && location.hostname !== "localhost") {
-  navigator.serviceWorker.register("sw.js").catch(console.error);
-}

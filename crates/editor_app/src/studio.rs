@@ -585,6 +585,14 @@ pub fn render_view_menu(ui: &mut Ui, state: &mut AppState) {
                 ui.close_menu();
             }
         }
+        #[cfg(target_arch = "wasm32")]
+        {
+            ui.separator();
+            if ui.button("Buscar actualizaciones").clicked() {
+                editor_platform::web::check_updates();
+                ui.close_menu();
+            }
+        }
         if WEB {
             return;
         }

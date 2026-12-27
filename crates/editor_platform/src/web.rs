@@ -33,6 +33,8 @@ extern "C" {
     fn host_take_songs() -> JsValue;
     #[wasm_bindgen(js_namespace = EditorHost, js_name = isTouch)]
     fn host_is_touch() -> bool;
+    #[wasm_bindgen(js_namespace = EditorHost, js_name = checkUpdates)]
+    fn host_check_updates();
     #[wasm_bindgen(js_namespace = EditorHost, js_name = storageError)]
     fn host_storage_error() -> Option<String>;
 }
@@ -48,6 +50,11 @@ pub(crate) fn forget_file(path: &Path) {
 /// Set when the browser refused to keep a file, for example with no space left.
 pub fn take_storage_error() -> Option<String> {
     host_storage_error()
+}
+
+/// Asks the page to look for a new version; the page shows the answer.
+pub fn check_updates() {
+    host_check_updates();
 }
 
 pub fn is_touch() -> bool {

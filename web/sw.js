@@ -1,11 +1,15 @@
 // Keeps one complete version for use without a connection. A new version is
-// downloaded in the background and used the next time the app opens.
+// downloaded in the background and waits until updates.js asks for it.
 const VERSION = "__VERSION__";
 const FILES = ["./"].concat(JSON.parse('__FILES__'));
 
 addEventListener("install", (event) => {
   const requests = FILES.map((file) => new Request(file, { cache: "reload" }));
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(requests)));
+});
+
+addEventListener("message", (event) => {
+  if (event.data === "activate") skipWaiting();
 });
 
 addEventListener("activate", (event) => {

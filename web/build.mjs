@@ -99,12 +99,13 @@ const files = fs
 const hash = createHash("sha256");
 const worker = fs.readFileSync(path.join(web, "sw.js"), "utf8");
 for (const name of files) hash.update(name).update(fs.readFileSync(path.join(dist, name)));
+const release = hash.update(worker).digest("hex").slice(0, 16);
 fs.writeFileSync(
   path.join(dist, "sw.js"),
-  worker
-    .replace("__VERSION__", hash.update(worker).digest("hex").slice(0, 16))
-    .replace("__FILES__", JSON.stringify(files)),
+  worker.replace("__VERSION__", release).replace("__FILES__", JSON.stringify(files)),
 );
+const updates = path.join(dist, "updates.js");
+fs.writeFileSync(updates, fs.readFileSync(updates, "utf8").replace("__VERSION__", release));
 
 const size = fs.statSync(path.join(dist, "pkg", "level_editor_bg.wasm")).size;
 console.log(`web/dist listo: ${(size / 1024 / 1024).toFixed(1)} MB de programa.`);
