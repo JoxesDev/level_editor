@@ -1,15 +1,15 @@
 use editor_core::document::{default_time_signatures, BpmChange, TimeSignatureChange};
 use roxmltree::{Document, Node, ParsingOptions};
+use editor_platform::fs::File;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
-    fs::File,
     io::Read,
     path::Path,
 };
 
 const MAX_XML_BYTES: u64 = 16 * 1024 * 1024;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
 pub enum DrumSound {
     Kick,
     Snare,
@@ -43,13 +43,13 @@ pub struct MusicXmlScore {
     pub end_tick: i64,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub struct ScoreVoice {
     pub staff: String,
     pub voice: String,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ScoreContent {
     #[default]
     All,

@@ -1,3 +1,4 @@
+use crate::compact::{is_compact, pane};
 use crate::app_state::AppState;
 use crate::render_helpers::*;
 use crate::theme::*;
@@ -591,10 +592,20 @@ pub fn render_tab_notes(ui: &mut Ui, state: &mut AppState) {
         .ctx()
         .data(|data| data.get_temp::<bool>(egui::Id::new(WAVEFORM_VISIBILITY_ID)).unwrap_or(true));
 
+    let compact = is_compact(ui.ctx());
+    if compact && pane(ui, "notes", &["Pista", "Herramientas"]) == 1 {
+        egui::ScrollArea::vertical()
+            .id_salt("notes_inspector_scroll")
+            .auto_shrink([false, false])
+            .show(ui, |ui| render_notes_inspector(ui, state));
+        return;
+    }
+
     // 2. Main Highway Canvas on Left/Center, Inspector on Right
     ui.horizontal_top(|ui| {
         let workspace_height = ui.available_height().max(1.0);
-        let canvas_size = vec2((ui.available_width() - 280.0).max(1.0), workspace_height);
+        let inspector_width = if compact { 0.0 } else { 280.0 };
+        let canvas_size = vec2((ui.available_width() - inspector_width).max(1.0), workspace_height);
         let (response, painter) = ui.allocate_painter(canvas_size, egui::Sense::click_and_drag());
         let rect = response.rect;
 
@@ -640,7 +651,13 @@ pub fn render_tab_notes(ui: &mut Ui, state: &mut AppState) {
         let snap = state.snap;
         let resolution = state.document.resolution;
 
-        if !blocked {
+        let in_lanes = |pos: Pos2| pos.x >= res.highway_left && pos.x <= res.highway_right;
+        let navigation = touch_navigation(ui, state, &response, in_lanes);
+        if let Some(movement) = navigation.filter(|movement| movement.y != 0.0) {
+            state.audio.seek((cur_time + movement.y / pps).max(0.0));
+        }
+
+        if !blocked && navigation.is_none() {
             interact_notes(
                 ui,
                 state,
@@ -728,6 +745,9 @@ pub fn render_tab_notes(ui: &mut Ui, state: &mut AppState) {
             }
         });
 
+        if compact {
+            return;
+        }
         // 3. Right Inspector Panel
         ui.separator();
         ui.vertical(|ui| {

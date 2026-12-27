@@ -1,5 +1,6 @@
 //! Bounded, score-guided alignment against the selected isolated stem.
 //! This estimates a performance clock; uncertain matches remain reviewable.
+use editor_audio::fft::{transform, Complex};
 use editor_core::document::BpmChange;
 use editor_formats::musicxml::{MusicXmlScore, ScoreSound};
 use editor_timing::converter::TimingEngine;
@@ -10,7 +11,7 @@ const RATE: f32 = 16_000.0;
 const PITCHES: usize = 65;
 const FEATURES: usize = 36;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct SyncReport {
     pub checked: bool,
     pub adjusted: bool,
@@ -40,51 +41,6 @@ impl Alignment {
                 ..Default::default()
             },
         }
-    }
-}
-
-#[derive(Clone, Copy, Default)]
-struct Complex {
-    re: f32,
-    im: f32,
-}
-
-fn transform(values: &mut [Complex], roots: &[Complex]) {
-    let n = values.len();
-    let mut j = 0;
-    for i in 1..n {
-        let mut bit = n >> 1;
-        while j & bit != 0 {
-            j ^= bit;
-            bit >>= 1;
-        }
-        j ^= bit;
-        if i < j {
-            values.swap(i, j);
-        }
-    }
-    let mut size = 2;
-    while size <= n {
-        let half = size / 2;
-        let stride = n / size;
-        for base in (0..n).step_by(size) {
-            for k in 0..half {
-                let a = values[base + k];
-                let b = values[base + k + half];
-                let w = roots[k * stride];
-                let re = b.re * w.re - b.im * w.im;
-                let im = b.re * w.im + b.im * w.re;
-                values[base + k] = Complex {
-                    re: a.re + re,
-                    im: a.im + im,
-                };
-                values[base + k + half] = Complex {
-                    re: a.re - re,
-                    im: a.im - im,
-                };
-            }
-        }
-        size *= 2;
     }
 }
 

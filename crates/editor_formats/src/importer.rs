@@ -1,7 +1,7 @@
 use crate::beat_format::BeatFile;
 use crate::song_config::SongConfig;
 use editor_core::document::*;
-use std::fs;
+use editor_platform::fs;
 use std::path::Path;
 use thiserror::Error;
 use uuid::Uuid;
@@ -226,7 +226,7 @@ pub fn convert_beat_file_to_document(
 
 pub fn load_song_folder(folder_path: &Path) -> Result<ProjectDocument, FormatError> {
     let config_path = folder_path.join("config.json");
-    let song_cfg: Option<SongConfig> = if config_path.exists() {
+    let song_cfg: Option<SongConfig> = if fs::exists(&config_path) {
         let text = fs::read_to_string(&config_path)?;
         serde_json::from_str(&text).ok()
     } else {
@@ -240,16 +240,16 @@ pub fn load_song_folder(folder_path: &Path) -> Result<ProjectDocument, FormatErr
         .unwrap_or("chart.beat");
 
     let mut chart_path = folder_path.join(chart_name);
-    if !chart_path.exists() {
+    if !fs::exists(&chart_path) {
         for candidate in ["notes.beat", "chart.beat", "notes.chart", "song.chart"] {
             let path = folder_path.join(candidate);
-            if path.is_file() {
+            if fs::is_file(&path) {
                 chart_path = path;
                 break;
             }
         }
     }
-    if !chart_path.exists() {
+    if !fs::exists(&chart_path) {
         return Err(FormatError::ChartNotFound(
             chart_path.to_string_lossy().to_string(),
         ));
@@ -270,7 +270,7 @@ pub fn load_song_folder(folder_path: &Path) -> Result<ProjectDocument, FormatErr
     // Check for cover image in folder
     for ext in &["jpg", "jpeg", "png"] {
         let cover_p = folder_path.join(format!("cover.{ext}"));
-        if cover_p.exists() {
+        if fs::exists(&cover_p) {
             doc.cover_file = Some(format!("cover.{ext}"));
             break;
         }

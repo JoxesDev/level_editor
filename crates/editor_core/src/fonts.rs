@@ -11,7 +11,7 @@ pub fn validate_font_file(path: &Path) -> Result<String, String> {
     if !matches!(extension.as_str(), "ttf" | "otf") {
         return Err("La fuente del nivel debe ser un archivo TTF u OTF.".into());
     }
-    let bytes = std::fs::read(path)
+    let bytes = editor_platform::fs::read(path)
         .map_err(|error| format!("No se pudo abrir la fuente {}: {error}", path.display()))?;
     let face = ttf_parser::Face::parse(&bytes, 0)
         .map_err(|error| format!("Fuente inválida o dañada ({}): {error:?}", path.display()))?;

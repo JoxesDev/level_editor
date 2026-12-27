@@ -85,6 +85,31 @@ pub fn position(tick: i64, resolution: u32, signatures: &[TimeSignatureChange]) 
     }
 }
 
+/// Every beat from the start up to `end_tick`, and whether it opens a measure.
+pub fn beats(
+    end_tick: i64,
+    resolution: u32,
+    signatures: &[TimeSignatureChange],
+) -> impl Iterator<Item = (i64, bool)> {
+    let changes = normalized(signatures);
+    let ends: Vec<_> = changes
+        .iter()
+        .skip(1)
+        .map(|next| next.tick)
+        .chain([i64::MAX])
+        .collect();
+    changes
+        .into_iter()
+        .zip(ends)
+        .flat_map(move |(active, next)| {
+            let length = beat_length(resolution, &active);
+            let beats = i64::from(active.numerator);
+            (0..)
+                .map(move |index| (active.tick.saturating_add(index * length), index % beats == 0))
+                .take_while(move |(tick, _)| *tick < next && *tick <= end_tick)
+        })
+}
+
 pub fn format_position(tick: i64, resolution: u32, signatures: &[TimeSignatureChange]) -> String {
     let at = position(tick, resolution, signatures);
     format!("{:03}.{}.{:03}", at.measure, at.beat, at.tick_in_beat)
@@ -100,6 +125,29 @@ mod tests {
             denominator_power,
         }
     }
+    #[test]
+    fn beats_match_positions_and_restart_on_every_signature() {
+        let signatures = [
+            TimeSignatureChange {
+                tick: 0,
+                numerator: 3,
+                denominator_power: 2,
+            },
+            TimeSignatureChange {
+                tick: 1000,
+                numerator: 6,
+                denominator_power: 3,
+            },
+        ];
+        let expected: Vec<_> = (0..=2500)
+            .filter_map(|tick| {
+                let at = position(tick, 192, &signatures);
+                (at.tick_in_beat == 0).then_some((tick, at.beat == 1))
+            })
+            .collect();
+        assert_eq!(beats(2500, 192, &signatures).collect::<Vec<_>>(), expected);
+    }
+
     #[test]
     fn changing_meter_counts_beats_and_starts_fresh_measures() {
         let signatures = [ts(0, 4, 2), ts(768, 3, 2), ts(1344, 6, 3)];

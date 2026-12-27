@@ -1,3 +1,4 @@
+use crate::compact::FitScreen;
 use crate::{
     agent_bridge::AgentBridge,
     agent_wire::Reply,
@@ -279,7 +280,7 @@ pub fn render(ctx: &Context, state: &mut AppState) {
         .collapsible(false)
         .default_width(600.0)
         .vscroll(true)
-        .show(ctx, |ui| draw(ui, state, &mut review));
+        .fit(ctx).show(ctx, |ui| draw(ui, state, &mut review));
     review.open &= open;
     if !review.open {
         review.bridge = None;

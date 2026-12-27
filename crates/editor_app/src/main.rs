@@ -4,10 +4,13 @@ mod agent_bridge;
 mod agent_wire;
 mod app_state;
 mod background;
+mod compact;
 mod dialogs;
 mod font_settings;
 mod gemini_review;
 mod header;
+mod file_dialog;
+mod library;
 mod live_sync;
 pub mod render_helpers;
 mod score_alignment;
@@ -18,32 +21,41 @@ mod shared_preview_frames;
 mod studio;
 mod sync_tools;
 mod tabs;
+mod tempo_detect;
 mod theme;
 mod timeline;
 #[cfg(test)]
 mod ui_regression;
 
 use app_state::{AppState, EditorTab};
+#[cfg(target_arch = "wasm32")]
+mod web;
+mod work;
+
 use dialogs::render_dialogs;
 use eframe::egui;
 use header::render_header;
 use tabs::{
     render_tab_effects, render_tab_lyrics, render_tab_notes, render_tab_preview, render_tab_ui,
 };
-use theme::{apply_capcut_theme, COLOR_PANEL, COLOR_TEXT_MUTED};
+#[cfg(not(target_arch = "wasm32"))]
+use theme::apply_capcut_theme;
+use theme::{COLOR_PANEL, COLOR_TEXT_MUTED};
 use timeline::render_timeline;
 
 struct LevelEditorApp {
+    long_press: compact::LongPress,
     state: AppState,
     capture_path: Option<std::path::PathBuf>,
     capture_requested: bool,
-    capture_started: std::time::Instant,
+    capture_started: editor_platform::time::Instant,
     capture_delay: std::time::Duration,
 }
 
 impl LevelEditorApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let mut state = AppState::new();
+        studio::load_output_latency(&mut state);
         let args: Vec<String> = std::env::args().collect();
         if let Some(tab) = args
             .windows(2)
@@ -125,11 +137,12 @@ impl LevelEditorApp {
             studio::discover_recovery(&mut state);
         }
         Self {
+            long_press: compact::LongPress::default(),
             state,
             capture_path: std::env::var_os("MUSICGAME_EDITOR_SCREENSHOT")
                 .map(std::path::PathBuf::from),
             capture_requested: false,
-            capture_started: std::time::Instant::now(),
+            capture_started: editor_platform::time::Instant::now(),
             capture_delay: std::time::Duration::from_millis(
                 std::env::var("MUSICGAME_EDITOR_SCREENSHOT_DELAY_MS")
                     .ok()
@@ -157,9 +170,20 @@ fn render_workspace(ctx: &egui::Context, state: &mut AppState) {
     egui::TopBottomPanel::bottom("bottom_timeline_panel")
         .frame(egui::Frame::none().fill(COLOR_PANEL).inner_margin(8.0))
         .show(ctx, |ui| {
-            if state.active_tab != EditorTab::Efectos && state.active_tab != EditorTab::UiEditor {
+            if state.active_tab != EditorTab::Efectos
+                && state.active_tab != EditorTab::UiEditor
+                && !compact::is_low(ctx)
+            {
                 render_timeline(ui, state);
                 ui.add_space(4.0);
+            }
+
+            if compact::is_compact(ctx) {
+                let message = state.status_message.as_ref();
+                let (text, color) = message
+                    .map_or(("Listo.", COLOR_TEXT_MUTED), |(text, _, color)| (text, *color));
+                ui.add(egui::Label::new(egui::RichText::new(text).color(color)).truncate());
+                return;
             }
 
             ui.horizontal(|ui| {
@@ -199,25 +223,20 @@ fn render_workspace(ctx: &egui::Context, state: &mut AppState) {
 }
 
 impl eframe::App for LevelEditorApp {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        self.long_press.filter(ctx, raw_input);
+    }
+
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        #[cfg(target_arch = "wasm32")]
+        self.state.poll_background();
         // 1. Advance audio transport clock every frame
         if self.state.audio.update() && self.state.document.sans_dialogue().is_some() {
             self.state
                 .live_sync
                 .notify_song_finished(self.state.audio.duration_seconds);
         }
-        let tick = self
-            .state
-            .timing
-            .seconds_to_tick(self.state.audio.playhead_seconds);
-        let meter = editor_timing::meter::position(
-            tick,
-            self.state.document.resolution,
-            &self.state.document.time_signatures,
-        );
-        self.state
-            .audio
-            .update_metronome(meter.measure.saturating_mul(128) + meter.beat, meter.beat == 1);
+        studio::schedule_metronome(&mut self.state);
         studio::shortcuts(ctx, &mut self.state);
 
         self.state.live_sync.poll_frame(ctx);
@@ -379,6 +398,11 @@ impl eframe::App for LevelEditorApp {
     }
 }
 
+/// The browser starts through [`web`]; its workers load this same program.
+#[cfg(target_arch = "wasm32")]
+fn main() {}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result<()> {
     env_logger::init();
 

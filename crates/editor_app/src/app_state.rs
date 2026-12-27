@@ -1,5 +1,7 @@
 use crate::live_sync::LiveSyncManager;
-use editor_audio::decoder::{decode_audio_file, WaveformData};
+#[cfg(not(target_arch = "wasm32"))]
+use editor_audio::decoder::decode_audio_file;
+use editor_audio::decoder::WaveformData;
 use editor_audio::player::AudioPlayer;
 use editor_core::commands::{Command, HistoryManager};
 use editor_core::document::{AudioStemSettings, BpmChange, ProjectDocument};
@@ -9,7 +11,7 @@ use editor_timing::snap::SnapDivision;
 use egui::Color32;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use editor_platform::{fs, time::Instant};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,6 +50,39 @@ impl EditorTab {
             EditorTab::Lyrics => "Lyrics",
             EditorTab::Previsualizacion => "Previsualización",
         }
+    }
+}
+
+/// The melody audit as worker input.
+#[cfg(target_arch = "wasm32")]
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct MelodyWork {
+    path: PathBuf,
+    notes: Vec<editor_audio::NoteAuditInput>,
+    resolution: u32,
+    offset: f32,
+    bpm_changes: Vec<BpmChange>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl crate::work::Work for MelodyWork {
+    const NAME: &'static str = "melody";
+    type Output = editor_audio::MelodyAuditReport;
+
+    fn files(&self) -> Vec<PathBuf> {
+        vec![self.path.clone()]
+    }
+
+    fn run(self) -> Result<Self::Output, String> {
+        let audio = editor_audio::decode_audio_file(&self.path).map_err(|e| e.to_string())?;
+        let timing = TimingEngine::new(self.resolution, self.offset, &self.bpm_changes);
+        Ok(editor_audio::audit_melody_vs_notes(
+            &audio.mono_samples,
+            audio.sample_rate,
+            &self.notes,
+            |tick| timing.tick_to_seconds(tick),
+            |seconds| timing.seconds_to_tick(seconds),
+        ))
     }
 }
 
@@ -99,6 +134,8 @@ pub struct AppState {
     pub validation_diagnostics: Vec<ValidationDiagnostic>,
     pub status_message: Option<(String, Instant, Color32)>,
     pub export_dest_path: String,
+    #[cfg(target_arch = "wasm32")]
+    melody_work: Option<crate::work::Running<MelodyWork>>,
     pub live_sync: LiveSyncManager,
     pub studio: crate::studio::StudioState,
 }
@@ -149,6 +186,8 @@ impl AppState {
                 Color32::from_rgb(0x55, 0xD6, 0xBE),
             )),
             export_dest_path: String::new(),
+            #[cfg(target_arch = "wasm32")]
+            melody_work: None,
             live_sync: LiveSyncManager::new(),
             studio: crate::studio::StudioState::new(),
         }
@@ -256,14 +295,14 @@ impl AppState {
         // Try to load audio from source folder
         if let Some(ref folder) = self.document.source_folder {
             let audio_path = folder.join(&self.document.audio_file);
-            if audio_path.exists() {
+            if fs::exists(&audio_path) {
                 self.load_audio_file(&audio_path);
             }
         }
 
         let saved_stems = self.document.audio_stems.clone();
         for saved in saved_stems {
-            let path = if saved.path.is_absolute() {
+            let path = if editor_platform::is_absolute(&saved.path) {
                 saved.path.clone()
             } else {
                 self.document
@@ -272,7 +311,7 @@ impl AppState {
                     .map(|f| f.join(&saved.path))
                     .unwrap_or(saved.path.clone())
             };
-            if path.is_file() {
+            if fs::is_file(&path) {
                 if saved.id == "song" && self.loaded_audio_path.as_ref() != Some(&path) {
                     self.load_audio_file(&path);
                 } else if saved.id != "song" {
@@ -300,7 +339,7 @@ impl AppState {
         } else if let Some(path) = self
             .document
             .background_path()
-            .filter(|path| !path.is_file())
+            .filter(|path| !fs::is_file(&path))
         {
             self.set_status(
                 format!("Nivel cargado. No se encuentra la imagen de fondo: {}. Puedes elegir otra imagen en Ajustes.", path.display()),
@@ -342,6 +381,30 @@ impl AppState {
             Color32::from_rgb(0xF5, 0xA6, 0x23),
         );
 
+        #[cfg(target_arch = "wasm32")]
+        {
+            // The worker that prepares playback also returns the waveform.
+            self.audio.load_file(path, 0.0);
+            let loaded = self.audio.stems.iter().any(|stem| {
+                stem.id == "song" && stem.path.as_deref() == Some(path)
+            });
+            if loaded {
+                self.waveform = None;
+                self.waveform_stem = Some("song".into());
+                self.loaded_audio_path = Some(path.to_path_buf());
+                self.set_status(
+                    "Preparando el audio… Puedes seguir editando.",
+                    Color32::from_rgb(0xF5, 0xA6, 0x23),
+                );
+            } else {
+                let error = self.audio.last_error.take().unwrap_or_default();
+                self.set_status(
+                    format!("No se pudo leer el audio: {error}"),
+                    Color32::from_rgb(0xE0, 0x56, 0x56),
+                );
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         match decode_audio_file(path) {
             Ok(decoded) => {
                 let dur = decoded.duration_seconds;
@@ -384,6 +447,47 @@ impl AppState {
         self.refresh_waveform();
     }
 
+    /// Picks up what the worker finished since the last frame.
+    #[cfg(target_arch = "wasm32")]
+    pub fn poll_background(&mut self) {
+        if self.waveform.is_none() {
+            let ready = self.audio.stems.iter().find(|stem| {
+                self.waveform_stem.as_deref() == Some(stem.id.as_str())
+            });
+            if let Some(waveform) = ready.and_then(|stem| stem.waveform.clone()) {
+                self.waveform = Some((*waveform).clone());
+                self.set_status(
+                    format!("Audio listo ({:.1} s).", self.audio.duration_seconds),
+                    Color32::from_rgb(0x50, 0xC8, 0x78),
+                );
+            }
+        }
+        if let Some(error) = editor_platform::web::take_storage_error() {
+            self.set_status(error, Color32::from_rgb(0xE0, 0x56, 0x56));
+        }
+        if let Some(result) = self.melody_work.as_ref().and_then(|work| work.poll()) {
+            self.melody_work = None;
+            match result {
+                Ok(report) => self.show_melody_report(report),
+                Err(error) => self.set_status(error, Color32::from_rgb(0xE0, 0x56, 0x56)),
+            }
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn select_waveform_stem(&mut self, id: &str) -> Result<(), String> {
+        let stem = self
+            .audio
+            .stems
+            .iter()
+            .find(|stem| stem.id == id && stem.path.is_some())
+            .ok_or("La pista no tiene audio cargado.")?;
+        self.waveform = stem.waveform.as_ref().map(|waveform| (**waveform).clone());
+        self.waveform_stem = Some(id.into());
+        Ok(())
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn select_waveform_stem(&mut self, id: &str) -> Result<(), String> {
         let path = self
             .audio
@@ -451,6 +555,35 @@ impl AppState {
         self.show_validation_modal = true;
     }
 
+    #[cfg(target_arch = "wasm32")]
+    pub fn run_melody_audit(&mut self) {
+        let Some(path) = self.loaded_audio_path.clone() else {
+            self.set_status(
+                "Carga un archivo de audio para auditar la coherencia melódica.",
+                Color32::from_rgb(0xF5, 0xA6, 0x23),
+            );
+            return;
+        };
+        let work = MelodyWork {
+            path,
+            notes: self.melody_notes(),
+            resolution: self.document.resolution,
+            offset: self.document.offset,
+            bpm_changes: self.document.bpm_changes.clone(),
+        };
+        match crate::work::Running::start(&egui::Context::default(), work) {
+            Ok(work) => {
+                self.melody_work = Some(work);
+                self.set_status(
+                    "Comparando las notas con el audio…",
+                    Color32::from_rgb(0xF5, 0xA6, 0x23),
+                );
+            }
+            Err(error) => self.set_status(error, Color32::from_rgb(0xE0, 0x56, 0x56)),
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn run_melody_audit(&mut self) {
         let (samples, sample_rate) = match (&self.audio_mono_samples, self.audio_sample_rate) {
             (Some(s), sr) if sr > 0 => (s.clone(), sr),
@@ -483,27 +616,34 @@ impl AppState {
             }
         };
 
-        let mut note_inputs = Vec::new();
-        if let Some(track) = self.document.active_track() {
-            for note in &track.notes {
-                note_inputs.push(editor_audio::NoteAuditInput {
-                    tick: note.tick,
-                    lane: note.lane as usize,
-                    length: note.length,
-                });
-            }
-        }
-        note_inputs.sort_by_key(|n| n.tick);
-
         let timing = &self.timing;
         let report = editor_audio::audit_melody_vs_notes(
             &samples,
             sample_rate,
-            &note_inputs,
+            &self.melody_notes(),
             |t| timing.tick_to_seconds(t),
             |s| timing.seconds_to_tick(s),
         );
+        self.show_melody_report(report);
+    }
 
+    fn melody_notes(&self) -> Vec<editor_audio::NoteAuditInput> {
+        let mut notes: Vec<_> = self
+            .document
+            .active_track()
+            .into_iter()
+            .flat_map(|track| &track.notes)
+            .map(|note| editor_audio::NoteAuditInput {
+                tick: note.tick,
+                lane: note.lane as usize,
+                length: note.length,
+            })
+            .collect();
+        notes.sort_by_key(|note| note.tick);
+        notes
+    }
+
+    fn show_melody_report(&mut self, report: editor_audio::MelodyAuditReport) {
         let issues_count = report.items.len();
         let score = report.musical_coherence_percent;
         self.melody_audit_report = Some(report);

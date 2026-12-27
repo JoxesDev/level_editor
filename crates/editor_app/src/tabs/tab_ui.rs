@@ -1,3 +1,4 @@
+use crate::compact::{is_compact, is_low, pane};
 use crate::{app_state::AppState, theme::*};
 use ab_glyph::{Font, ScaleFont};
 use editor_core::{
@@ -336,6 +337,11 @@ pub fn render_tab_ui(ui: &mut Ui, state: &mut AppState) {
     if ui.input(|input| input.key_pressed(egui::Key::Escape)) {
         cancel_edit(state);
     }
+    if is_compact(ui.ctx()) {
+        let text_editing = render_compact_ui(ui, state);
+        finish_released_edit(ui, state, text_editing);
+        return;
+    }
     let size = ui.available_size().max(vec2(0.0, 0.0));
     let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
     let gap = ui.spacing().item_spacing.x.min(rect.width() / 4.0);
@@ -387,6 +393,38 @@ pub fn render_tab_ui(ui: &mut Ui, state: &mut AppState) {
         .max_height(right.height())
         .auto_shrink([false, false])
         .show(&mut pane, |ui| inspector(ui, state, &mut text_editing));
+    finish_released_edit(ui, state, text_editing);
+}
+
+/// The canvas stays above its settings unless the phone is on its side.
+fn render_compact_ui(ui: &mut Ui, state: &mut AppState) -> bool {
+    let shown = if is_low(ui.ctx()) {
+        match pane(ui, "hud_low", &["Diseño", "Elementos", "Ajustes"]) {
+            0 => {
+                canvas(ui, state);
+                return false;
+            }
+            index => index - 1,
+        }
+    } else {
+        // The canvas takes the height it is offered.
+        let height = ui.available_width() * 9.0 / 16.0 + 40.0;
+        ui.allocate_ui(vec2(ui.available_width(), height), |ui| canvas(ui, state));
+        ui.add_space(4.0);
+        pane(ui, "hud", &["Elementos", "Ajustes"])
+    };
+    let mut text_editing = false;
+    egui::ScrollArea::vertical()
+        .id_salt(("compact_hud_scroll", shown))
+        .auto_shrink([false, false])
+        .show(ui, |ui| match shown {
+            0 => catalog(ui, state),
+            _ => inspector(ui, state, &mut text_editing),
+        });
+    text_editing
+}
+
+fn finish_released_edit(ui: &Ui, state: &mut AppState, text_editing: bool) {
     let release = ui.input(|i| i.pointer.any_released() || i.key_pressed(egui::Key::Enter));
     if !ui.input(|i| i.pointer.primary_down()) && (release || !text_editing) {
         finish_pending_edit(state);
@@ -502,6 +540,8 @@ fn canvas(ui: &mut Ui, state: &mut AppState) {
         ui.label(
             egui::RichText::new(if native {
                 "Unity · imagen real del juego"
+            } else if crate::studio::WEB {
+                "Aproximación del juego"
             } else {
                 "Diseño sin conexión · aproximación del juego"
             })
@@ -805,7 +845,7 @@ fn draw_offline(ui: &Ui, state: &mut AppState, painter: &egui::Painter, rect: Re
         };
         let mut drawn = false;
         if let Some(path) = font {
-            let metadata = std::fs::metadata(&path).ok();
+            let metadata = editor_platform::fs::metadata(&path).ok();
             let signature = format!(
                 "{}:{:?}:{:?}:{}:{}:{}:{}:{}",
                 path.display(),
@@ -898,7 +938,7 @@ fn raster_lane_keys(
     height: usize,
     inset: f32,
 ) -> Result<ColorImage, String> {
-    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let bytes = editor_platform::fs::read(path).map_err(|e| e.to_string())?;
     let font = ab_glyph::FontRef::try_from_slice(&bytes).map_err(|e| e.to_string())?;
     let scaled = font.as_scaled(size);
     let width = width.max(1);
@@ -936,7 +976,7 @@ fn raster_text(
     width: usize,
     height: usize,
 ) -> Result<ColorImage, String> {
-    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let bytes = editor_platform::fs::read(path).map_err(|e| e.to_string())?;
     let font = ab_glyph::FontRef::try_from_slice(&bytes).map_err(|e| e.to_string())?;
     let scaled = font.as_scaled(size);
     let width = width.max(1);

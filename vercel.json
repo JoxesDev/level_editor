@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node web/build.mjs",
+  "outputDirectory": "web/dist",
+  "rewrites": [
+    { "source": "/api/deepgram/v1/listen", "destination": "https://api.deepgram.com/v1/listen" }
+  ],
+  "headers": [
+    {
+      "source": "/api/deepgram/v1/listen",
+      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    }
+  ]
+}

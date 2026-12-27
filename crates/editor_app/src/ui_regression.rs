@@ -1903,3 +1903,158 @@ fn lane_key_appearance_can_be_selected_dragged_saved_and_undone_independently() 
     assert!(app.state.document.ui_layout.is_none());
     std::fs::remove_dir_all(folder).unwrap();
 }
+
+#[test]
+fn tempo_detection_analyses_the_loaded_audio_and_applies_the_changes_found() {
+    // Clicks every beat: 32 at 120 BPM, then 32 at 150 BPM.
+    let rate = 22_050u32;
+    let mut beats = vec![0.5f64];
+    for bpm in [120.0, 150.0] {
+        for _ in 0..32 {
+            beats.push(beats.last().unwrap() + 60.0 / bpm);
+        }
+    }
+    let mut samples = vec![0i16; ((beats.last().unwrap() + 0.3) * f64::from(rate)) as usize];
+    for beat in &beats {
+        let start = (beat * f64::from(rate)) as usize;
+        for (i, sample) in samples[start..start + 1_500].iter_mut().enumerate() {
+            let t = i as f32 / rate as f32;
+            *sample = (20_000.0 * (-t * 60.0).exp() * (t * 5_000.0).sin()) as i16;
+        }
+    }
+    let data = samples.len() as u32 * 2;
+    let mut wav = Vec::new();
+    wav.extend(b"RIFF");
+    wav.extend((36 + data).to_le_bytes());
+    wav.extend(b"WAVEfmt ");
+    wav.extend(16u32.to_le_bytes());
+    wav.extend([1, 0, 1, 0]);
+    wav.extend(rate.to_le_bytes());
+    wav.extend((rate * 2).to_le_bytes());
+    wav.extend([2, 0, 16, 0]);
+    wav.extend(b"data");
+    wav.extend(data.to_le_bytes());
+    wav.extend(samples.iter().flat_map(|sample| sample.to_le_bytes()));
+    let path = std::env::temp_dir().join(format!("editor-tempo-{}.wav", std::process::id()));
+    std::fs::write(&path, wav).unwrap();
+
+    let mut app = Workspace::new();
+    app.state.load_audio_file(&path);
+    app.ctx
+        .data_mut(|data| data.insert_temp(egui::Id::new("show_sync_tools"), true));
+    let scene = app.settle();
+    let mut scene = app.click(scene.visible_text("Detectar").center());
+    let started = std::time::Instant::now();
+    while !scene.texts.iter().any(|text| text.text == "Aplicar al proyecto") {
+        assert!(started.elapsed().as_secs() < 60, "{:?}", scene.texts);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        scene = app.settle();
+    }
+    app.click(scene.visible_text("Aplicar al proyecto").center());
+    let changes = &app.state.document.bpm_changes;
+    assert_eq!(changes.len(), 2, "{changes:?}");
+    assert!((changes[0].bpm - 120.0).abs() < 0.3 && (changes[1].bpm - 150.0).abs() < 0.3);
+    for beat in &beats {
+        let tick = app.state.timing.seconds_to_tick(*beat as f32);
+        let grid = app.state.timing.tick_to_seconds((tick + 96) / 192 * 192);
+        assert!((f64::from(grid) - beat).abs() < 0.02, "{beat} {grid}");
+    }
+    assert!(app.state.undo());
+    assert_eq!(app.state.document.bpm_changes.len(), 1);
+    std::fs::remove_file(path).unwrap();
+}
+
+/// iPhone upright and on its side, without the areas Safari takes.
+const PHONES: [Vec2; 2] = [vec2(390.0, 780.0), vec2(800.0, 370.0)];
+
+fn phone(size: Vec2) -> Workspace {
+    let mut app = Workspace::new();
+    crate::theme::apply_touch_sizes(&app.ctx);
+    app.size = size;
+    app.dpi = 3.0;
+    app
+}
+
+fn touch(id: u64, phase: egui::TouchPhase, pos: Pos2) -> Event {
+    Event::Touch {
+        device_id: egui::TouchDeviceId(0),
+        id: egui::TouchId(id),
+        phase,
+        pos,
+        force: None,
+    }
+}
+
+#[test]
+fn phone_screens_keep_the_main_controls_in_view() {
+    for size in PHONES {
+        for (tab, panes) in [
+            (EditorTab::Notas, &["Pista", "Herramientas"][..]),
+            (EditorTab::UiEditor, &["Elementos", "Ajustes"]),
+            (EditorTab::Efectos, &["Monitor", "Ajustes"]),
+            (EditorTab::Lyrics, &["Líneas", "Sílabas"]),
+            (EditorTab::Previsualizacion, &[]),
+        ] {
+            let mut app = phone(size);
+            app.state.active_tab = tab;
+            app.settle();
+            let scene = app.settle();
+            let screen = Rect::from_min_size(Pos2::ZERO, size);
+            for label in ["Archivo", "Canción", "Análisis", "Vista", "Guardar", "Notas"]
+                .iter()
+                .chain(panes)
+            {
+                let rect = scene.visible_text(label);
+                assert!(screen.contains_rect(rect), "{label:?} at {size:?} in {tab:?}: {rect:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn fingers_scroll_and_zoom_the_track_without_editing_it() {
+    use egui::TouchPhase::{End, Move, Start};
+    let mut app = phone(PHONES[0]);
+    app.state.active_tab = EditorTab::Notas;
+    app.settle();
+
+    // One finger beside the lanes.
+    let start = pos2(372.0, 300.0);
+    app.frame(vec![pointer_button(start, PointerButton::Primary, true), touch(1, Start, start)]);
+    for step in 1..=10 {
+        let pos = start + vec2(0.0, 20.0 * step as f32);
+        app.frame(vec![Event::PointerMoved(pos), touch(1, Move, pos)]);
+    }
+    let end = start + vec2(0.0, 200.0);
+    app.frame(vec![
+        pointer_button(end, PointerButton::Primary, false),
+        Event::PointerGone,
+        touch(1, End, end),
+    ]);
+    app.settle();
+    assert!(app.state.audio.playhead_seconds > 0.5);
+
+    // Two fingers on the lanes.
+    let zoom = app.state.pixels_per_second;
+    let fingers = |distance: f32| {
+        let center = pos2(195.0, 400.0);
+        [center - vec2(0.0, distance), center + vec2(0.0, distance)]
+    };
+    let [first, second] = fingers(40.0);
+    app.frame(vec![pointer_button(first, PointerButton::Primary, true), touch(1, Start, first)]);
+    app.frame(vec![touch(2, Start, second)]);
+    for step in 1..=10 {
+        let [first, second] = fingers(40.0 + 4.0 * step as f32);
+        app.frame(vec![Event::PointerMoved(first), touch(1, Move, first), touch(2, Move, second)]);
+    }
+    let [first, second] = fingers(80.0);
+    app.frame(vec![touch(2, End, second)]);
+    app.frame(vec![
+        pointer_button(first, PointerButton::Primary, false),
+        Event::PointerGone,
+        touch(1, End, first),
+    ]);
+    app.settle();
+    assert!(app.state.pixels_per_second > zoom * 1.5);
+    assert!(!app.state.history.can_undo(), "a gesture edited the notes");
+}

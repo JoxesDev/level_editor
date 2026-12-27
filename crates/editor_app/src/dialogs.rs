@@ -1,3 +1,4 @@
+use crate::compact::FitScreen;
 use crate::app_state::AppState;
 use crate::theme::*;
 use editor_core::validation::DiagnosticSeverity;
@@ -17,7 +18,7 @@ pub fn render_dialogs(ctx: &Context, state: &mut AppState) {
             .resizable(true)
             .default_size([550.0, 400.0])
             .open(&mut open_val)
-            .show(ctx, |ui| {
+            .fit(ctx).show(ctx, |ui| {
                 if state.validation_diagnostics.is_empty() {
                     ui.label(
                         egui::RichText::new(
@@ -92,7 +93,7 @@ pub fn render_dialogs(ctx: &Context, state: &mut AppState) {
             .resizable(false)
             .default_size([520.0, 320.0])
             .open(&mut open_export)
-            .show(ctx, |ui| {
+            .fit(ctx).show(ctx, |ui| {
                 ui.label(
                     "Esta acción exportará el archivo chart.beat y config.json al formato que el juego interpreta directamente.",
                 );
@@ -109,12 +110,14 @@ pub fn render_dialogs(ctx: &Context, state: &mut AppState) {
                     ui.text_edit_singleline(&mut state.export_dest_path);
 
                     if ui.button("Examinar...").clicked() {
-                        if let Some(folder) = rfd::FileDialog::new()
-                            .set_title("Seleccionar carpeta de exportación")
-                            .pick_folder()
-                        {
-                            state.export_dest_path = folder.to_string_lossy().to_string();
-                        }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        crate::file_dialog::open_folder(
+                            "export_folder",
+                            "Seleccionar carpeta de exportación",
+                        );
+                    }
+                    if let Some(folder) = crate::file_dialog::take("export_folder") {
+                        state.export_dest_path = folder.to_string_lossy().to_string();
                     }
                 });
 
@@ -171,12 +174,18 @@ pub fn render_dialogs(ctx: &Context, state: &mut AppState) {
         let mut jump_target_sec: Option<f32> = None;
         let mut convert_to_hold: Option<(i64, usize, i64)> = None;
 
-        egui::Window::new("🎵 Auditoría Melódica y Coherencia Musical")
+        let compact = crate::compact::is_compact(ctx);
+        let title = if compact {
+            "Auditoría melódica"
+        } else {
+            "🎵 Auditoría Melódica y Coherencia Musical"
+        };
+        egui::Window::new(title)
             .collapsible(false)
             .resizable(true)
             .default_size([640.0, 480.0])
             .open(&mut open_melody)
-            .show(ctx, |ui| {
+            .fit(ctx).show(ctx, |ui| {
                 if let Some(report) = state.melody_audit_report.clone() {
                     let score = report.musical_coherence_percent;
                     let score_color = if score >= 80.0 {
@@ -201,10 +210,14 @@ pub fn render_dialogs(ctx: &Context, state: &mut AppState) {
                                     .color(COLOR_TEXT_PRIMARY),
                             );
                             ui.label(
-                                egui::RichText::new(format!(
-                                    "Evaluadas {} notas frente al audio de la canción.",
-                                    report.total_notes_evaluated
-                                ))
+                                egui::RichText::new(if compact {
+                                    format!("{} notas evaluadas", report.total_notes_evaluated)
+                                } else {
+                                    format!(
+                                        "Evaluadas {} notas frente al audio de la canción.",
+                                        report.total_notes_evaluated
+                                    )
+                                })
                                 .small()
                                 .color(COLOR_TEXT_MUTED),
                             );

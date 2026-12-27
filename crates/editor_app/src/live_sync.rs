@@ -249,6 +249,9 @@ impl LiveSyncManager {
     }
 
     pub fn start(&mut self) -> Result<(), String> {
+        if crate::studio::WEB {
+            return Err("La vista de Unity solo está disponible en el editor de escritorio.".into());
+        }
         if let Some(child) = &mut self.child {
             if child
                 .try_wait()

@@ -18,7 +18,7 @@ const VOICE_PHRASE_GAP: f32 = 0.69;
 pub(crate) const DRUM_MIN_ATTACK_GAP_MS: u32 = 100;
 const DRUM_ALTERNATE_GAP: f32 = 0.20;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Instrument {
     #[default]
     Keyboard,
@@ -78,7 +78,7 @@ impl Instrument {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct ProjectTiming {
     resolution: u32,
     offset: f32,
@@ -99,6 +99,7 @@ impl From<&ProjectDocument> for ProjectTiming {
     }
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct ImportOptions {
     pub instrument: Instrument,
     pub offset_ms: i32,
@@ -108,7 +109,7 @@ pub struct ImportOptions {
     pub automatic_sync: bool,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ComparisonMode {
     #[default]
     Balanced,
@@ -136,6 +137,7 @@ impl ComparisonMode {
     }
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Draft {
     pub part_name: String,
     pub instrument: Instrument,
@@ -157,7 +159,7 @@ pub struct Draft {
     pub sync: SyncReport,
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct MeasureReview {
     pub dropped: usize,
     pub uncertain: usize,

@@ -1,4 +1,4 @@
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum MelodyIssueKind {
     /// The melody rises or falls in pitch, but note lanes move in the opposite direction
     InvertedPitch,
@@ -8,7 +8,7 @@ pub enum MelodyIssueKind {
     GhostNote,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct MelodyAuditItem {
     pub kind: MelodyIssueKind,
     pub time_seconds: f32,
@@ -21,7 +21,7 @@ pub struct MelodyAuditItem {
     pub suggested_hold_length_ticks: Option<i64>,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct MelodyAuditReport {
     pub total_notes_evaluated: usize,
     pub musical_coherence_percent: f32,
@@ -209,6 +209,7 @@ pub fn measure_sustain_duration(
     sustained_sec
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct NoteAuditInput {
     pub tick: i64,
     pub lane: usize,

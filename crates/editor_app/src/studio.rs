@@ -1,5 +1,6 @@
 //! Desktop equivalents of the web editor's file, audio and session tools.
-use crate::{app_state::AppState, theme::*};
+use crate::compact::FitScreen;
+use crate::{app_state::AppState, file_dialog, library, theme::*};
 use editor_core::{commands::Command, document::*};
 use editor_formats::{
     chart_format::{export_chart_file, load_chart_file},
@@ -8,12 +9,26 @@ use editor_formats::{
     project_format::{load_project_file, save_project_file},
 };
 use egui::{Context, Ui};
+use editor_platform::{fs, time::Instant};
 use std::{
     path::{Path, PathBuf},
-    time::{Duration, Instant},
+    time::Duration,
 };
 
+/// There are no folders, windows or Unity in the browser.
+pub const WEB: bool = cfg!(target_arch = "wasm32");
+
+const OPEN_FOLDER: &str = "open_folder";
+const OPEN_LEVEL: &str = "open_level";
+const OPEN_SONG: &str = "open_song";
+const MAIN_AUDIO: &str = "main_audio";
+const STEM_AUDIO: &str = "stem_audio";
+const STEM_BATCH: &str = "stem_batch";
+
 pub struct StudioState {
+    pub library: library::LibraryUi,
+    /// Mixer channel waiting for the file being chosen.
+    pending_stem: Option<String>,
     pub project_path: Option<PathBuf>,
     last_saved: Option<(uuid::Uuid, u64)>,
     last_autosaved: Option<(uuid::Uuid, u64)>,
@@ -28,6 +43,8 @@ pub struct StudioState {
 impl StudioState {
     pub fn new() -> Self {
         Self {
+            library: library::LibraryUi::default(),
+            pending_stem: None,
             project_path: None,
             last_saved: None,
             last_autosaved: None,
@@ -46,6 +63,8 @@ impl StudioState {
             || self.help_open
             || self.score_import.open
             || self.gemini_review.open
+            || self.library.open
+            || self.library.save_as.is_some()
     }
 
     pub fn reset_for_document(&mut self) {
@@ -55,6 +74,9 @@ impl StudioState {
 }
 
 fn recovery_path() -> PathBuf {
+    if WEB {
+        return "/data/recovery.beatproj".into();
+    }
     if let Some(path) = std::env::var_os("MUSICGAME_EDITOR_RECOVERY_PATH") {
         return path.into();
     }
@@ -66,30 +88,114 @@ fn recovery_path() -> PathBuf {
         .join("recovery.beatproj")
 }
 
+/// Which saved project the recovery copy belongs to.
+fn session_path() -> PathBuf {
+    recovery_path().with_file_name("session.txt")
+}
+
+/// A phone closes pages without asking, so the last session just continues.
+#[cfg(target_arch = "wasm32")]
+pub fn discover_recovery(state: &mut AppState) {
+    let path = recovery_path();
+    if !fs::is_file(&path) {
+        return;
+    }
+    match load_project_file(&path) {
+        Ok(document) => {
+            state.load_document(document);
+            state.studio.project_path = fs::read_to_string(session_path())
+                .ok()
+                .map(PathBuf::from)
+                .filter(|path| fs::is_file(path));
+            state.set_status("Se ha recuperado la última sesión.", COLOR_SUCCESS);
+        }
+        // Asking keeps autosave from replacing a copy that did not open.
+        Err(_) => state.studio.recovery_available = true,
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 pub fn discover_recovery(state: &mut AppState) {
     if !cfg!(test) && std::env::var_os("MUSICGAME_EDITOR_SCREENSHOT").is_none() {
-        state.studio.recovery_available = recovery_path().is_file();
+        state.studio.recovery_available = fs::is_file(recovery_path());
     }
+}
+
+/// Before replacing the open level: the recovery copy keeps its last changes.
+fn keep_current(state: &mut AppState) -> Result<(), String> {
+    if state.document.revision == 0 || cfg!(test) {
+        return Ok(());
+    }
+    if WEB {
+        // Recovery follows the open level there, so other work becomes a project.
+        if state.studio.last_saved != Some((state.document.id, state.document.revision)) {
+            save_project(state, false);
+        }
+        return Ok(());
+    }
+    save_recovery(state)
 }
 
 fn save_recovery(state: &mut AppState) -> Result<(), String> {
     state.capture_audio_settings();
     let path = recovery_path();
     write_recovery(&state.document, &path)?;
+    if WEB {
+        write_session(state)?;
+    }
     state.studio.last_autosaved = Some((state.document.id, state.document.revision));
     state.studio.last_autosave = Instant::now();
     Ok(())
 }
 
+fn write_session(state: &AppState) -> Result<(), String> {
+    let project = state.studio.project_path.clone().unwrap_or_default();
+    fs::write(session_path(), project.to_string_lossy().as_bytes())
+        .map_err(|error| error.to_string())
+}
+
 fn write_recovery(document: &ProjectDocument, path: &Path) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let temporary = path.with_extension("beatproj.tmp");
     save_project_file(document, &temporary).map_err(|e| e.to_string())?;
     // A complete temporary JSON is always written before replacing recovery.
-    std::fs::rename(&temporary, path).map_err(|e| e.to_string())?;
+    fs::rename(&temporary, path).map_err(|e| e.to_string())?;
     Ok(())
+}
+
+fn output_latency_path() -> PathBuf {
+    recovery_path().with_file_name("audio_output_latency_ms.txt")
+}
+
+/// The delay belongs to this computer's headphones, not to the project.
+pub fn load_output_latency(state: &mut AppState) {
+    let saved = fs::read_to_string(output_latency_path())
+        .ok()
+        .and_then(|text| text.trim().parse::<f32>().ok())
+        .filter(|latency| latency.is_finite());
+    if let Some(latency) = saved {
+        state.audio.output_latency_ms =
+            latency.clamp(0.0, editor_audio::player::MAX_OUTPUT_LATENCY_MS);
+    }
+}
+
+fn save_output_latency(state: &mut AppState) {
+    if cfg!(test) {
+        return;
+    }
+    let path = output_latency_path();
+    let saved = path
+        .parent()
+        .map_or(Ok(()), fs::create_dir_all)
+        .and_then(|()| fs::write(&path, state.audio.output_latency_ms.to_string()));
+    if let Err(error) = saved {
+        state.set_status(
+            format!("No se pudo guardar el retardo de salida: {error}"),
+            COLOR_WARNING,
+        );
+    }
 }
 
 pub fn autosave(state: &mut AppState) {
@@ -135,21 +241,40 @@ pub fn save_project(state: &mut AppState, choose_path: bool) {
         None
     }
     .or_else(|| {
-        rfd::FileDialog::new()
-            .set_title("Guardar proyecto")
-            .add_filter("Proyecto Beat", &["beatproj"])
-            .set_file_name("level.beatproj")
-            .save_file()
+        if !WEB {
+            return file_dialog::save("Guardar proyecto", "beatproj", "level.beatproj");
+        }
+        if choose_path {
+            state.studio.library.save_as = Some(state.document.title.clone());
+            return None;
+        }
+        Some(library::new_path(Path::new(library::PROJECTS), &state.document.title))
     });
-    let Some(path) = path else {
-        return;
-    };
+    if let Some(path) = path {
+        write_project(state, path);
+    }
+}
+
+pub fn write_project(state: &mut AppState, path: PathBuf) {
     state.capture_audio_settings();
-    match save_project_file(&state.document, &path) {
+    let saved = path
+        .parent()
+        .map_or(Ok(()), fs::create_dir_all)
+        .map_err(|error| error.to_string())
+        .and_then(|()| {
+            save_project_file(&state.document, &path).map_err(|error| error.to_string())
+        });
+    match saved {
         Ok(()) => {
             state.studio.project_path = Some(path);
             state.studio.last_saved = Some((state.document.id, state.document.revision));
             state.set_status("Proyecto guardado.", COLOR_SUCCESS);
+            if WEB {
+                // Otherwise the next session would save a second copy.
+                if let Err(error) = write_session(state) {
+                    state.set_status(error, COLOR_ERROR);
+                }
+            }
         }
         Err(error) => state.set_status(format!("Error al guardar: {error}"), COLOR_ERROR),
     }
@@ -157,7 +282,7 @@ pub fn save_project(state: &mut AppState, choose_path: bool) {
 
 pub fn open_path(state: &mut AppState, path: &Path) {
     crate::tabs::tab_ui::finish_pending_edit(state);
-    let result = if path.is_dir() {
+    let result = if fs::is_dir(&path) {
         editor_formats::importer::load_song_folder(path)
     } else if path
         .extension()
@@ -168,12 +293,13 @@ pub fn open_path(state: &mut AppState, path: &Path) {
         load_chart_file(path)
     };
     match result {
-        Ok(document) => {
-            if state.document.revision > 0 && !cfg!(test) {
-                if let Err(error) = save_recovery(state) {
-                    state.set_status(error, COLOR_ERROR);
-                    return;
-                }
+        Ok(mut document) => {
+            if WEB {
+                library::relink(&mut document, path.parent().unwrap_or(path));
+            }
+            if let Err(error) = keep_current(state) {
+                state.set_status(error, COLOR_ERROR);
+                return;
             }
             state.load_document(document);
             state.studio.project_path = if path
@@ -186,6 +312,13 @@ pub fn open_path(state: &mut AppState, path: &Path) {
             };
             state.studio.last_saved = Some((state.document.id, state.document.revision));
             load_folder_stems(state);
+            #[cfg(target_arch = "wasm32")]
+            {
+                library::release_other_songs(&state.document);
+                if let Err(error) = save_recovery(state) {
+                    state.set_status(error, COLOR_ERROR);
+                }
+            }
         }
         Err(error) => state.set_status(format!("No se pudo abrir: {error}"), COLOR_ERROR),
     }
@@ -195,7 +328,7 @@ pub(crate) fn load_folder_stems(state: &mut AppState) {
     let Some(folder) = state.document.source_folder.clone() else {
         return;
     };
-    let Some(entries) = std::fs::read_dir(folder).ok() else {
+    let Some(entries) = fs::read_dir(folder).ok() else {
         return;
     };
     for entry in entries.flatten() {
@@ -247,44 +380,43 @@ fn load_audio(state: &mut AppState, path: &Path, id: &str) {
 }
 
 pub fn render_file_menu(ui: &mut Ui, state: &mut AppState) {
-    ui.menu_button("Archivo", |ui| {
+    ui.menu_button("Archivo", |ui| crate::compact::menu_body(ui, |ui| {
         if ui.button("Nuevo nivel").clicked() {
             crate::tabs::tab_ui::finish_pending_edit(state);
-            if state.document.revision > 0 {
-                if let Err(error) = save_recovery(state) {
-                    state.set_status(error, COLOR_ERROR);
-                    return;
-                }
+            if let Err(error) = keep_current(state) {
+                state.set_status(error, COLOR_ERROR);
+                return;
             }
             state.load_document(ProjectDocument::default());
             state.studio.project_path = None;
             ui.close_menu();
         }
-        if ui.button("Abrir carpeta de canción...").clicked() {
-            if let Some(folder) = rfd::FileDialog::new()
-                .set_title("Seleccionar carpeta de la canción")
-                .pick_folder()
-            {
-                open_path(state, &folder);
-            }
+        if WEB && ui.button("Mis proyectos…").clicked() {
+            state.studio.library.open = true;
             ui.close_menu();
         }
-        if ui.button("Abrir .chart / .beat / .beatproj...").clicked() {
-            if let Some(path) = rfd::FileDialog::new()
-                .add_filter("Niveles", &["chart", "beat", "beatproj"])
-                .pick_file()
-            {
-                open_path(state, &path);
-            }
+        if WEB && ui.button("Abrir canción (ZIP o archivos)…").clicked() {
+            file_dialog::open_many(
+                OPEN_SONG,
+                "Elige el ZIP de la canción, o su nivel junto con los audios",
+                &[
+                    "zip", "beatproj", "beat", "chart", "json", "ini", "mp3", "ogg", "wav", "flac",
+                    "m4a", "aac", "opus", "png", "jpg", "jpeg", "gif", "ttf", "otf",
+                ],
+            );
+            ui.close_menu();
+        }
+        if !WEB && ui.button("Abrir carpeta de canción...").clicked() {
+            #[cfg(not(target_arch = "wasm32"))]
+            file_dialog::open_folder(OPEN_FOLDER, "Seleccionar carpeta de la canción");
+            ui.close_menu();
+        }
+        if !WEB && ui.button("Abrir .chart / .beat / .beatproj...").clicked() {
+            file_dialog::open(OPEN_LEVEL, "Niveles", &["chart", "beat", "beatproj"]);
             ui.close_menu();
         }
         if ui.button("Cargar audio principal...").clicked() {
-            if let Some(path) = rfd::FileDialog::new()
-                .add_filter("Audio", &["mp3", "ogg", "wav", "flac", "m4a"])
-                .pick_file()
-            {
-                load_audio(state, &path, "song");
-            }
+            file_dialog::open(MAIN_AUDIO, "Audio", file_dialog::AUDIO);
             ui.close_menu();
         }
         if ui.button("Importar partitura con audio…").clicked() {
@@ -292,16 +424,17 @@ pub fn render_file_menu(ui: &mut Ui, state: &mut AppState) {
             ui.close_menu();
         }
         ui.separator();
-        if ui.button("Guardar (Ctrl+S)").clicked() {
+        let shortcut = |label: &str, keys: &str| if WEB { label.to_owned() } else { format!("{label} ({keys})") };
+        if ui.button(shortcut("Guardar", "Ctrl+S")).clicked() {
             save_project(state, false);
             ui.close_menu();
         }
-        if ui.button("Guardar como... (Ctrl+Shift+S)").clicked() {
+        if ui.button(shortcut("Guardar como...", "Ctrl+Shift+S")).clicked() {
             save_project(state, true);
             ui.close_menu();
         }
         ui.separator();
-        if ui.button("Exportar al Juego (carpeta)...").clicked() {
+        if !WEB && ui.button("Exportar al Juego (carpeta)...").clicked() {
             crate::tabs::tab_ui::finish_pending_edit(state);
             state.show_export_modal = true;
             ui.close_menu();
@@ -342,11 +475,45 @@ pub fn render_file_menu(ui: &mut Ui, state: &mut AppState) {
             load_demo(state, true);
             ui.close_menu();
         }
-        if ui.button("Recuperar guardado automático...").clicked() {
+        if !WEB && ui.button("Recuperar guardado automático...").clicked() {
             state.studio.recovery_available = true;
             ui.close_menu();
         }
-    });
+    }));
+}
+
+/// Opens what was chosen from the file menu, which has closed by then.
+fn open_chosen_files(state: &mut AppState) {
+    for id in [OPEN_FOLDER, OPEN_LEVEL] {
+        if let Some(path) = file_dialog::take(id) {
+            open_path(state, &path);
+        }
+    }
+    if let Some(paths) = file_dialog::take_many(OPEN_SONG) {
+        library::open_picked(state, &paths);
+    }
+    if let Some(path) = file_dialog::take(MAIN_AUDIO) {
+        load_audio(state, &path, "song");
+    }
+    if let Some(path) = file_dialog::take(STEM_AUDIO) {
+        if let Some(id) = state.studio.pending_stem.take() {
+            load_audio(state, &path, &id);
+        }
+    }
+    for path in file_dialog::take_many(STEM_BATCH).unwrap_or_default() {
+        let id = editor_audio::player::stem_id_from_path(&path);
+        load_audio(state, &path, id);
+    }
+}
+
+/// The game reads a folder; the browser can only hand over a ZIP of it.
+pub fn export_game(state: &mut AppState) {
+    crate::tabs::tab_ui::finish_pending_edit(state);
+    if WEB {
+        export_zip(state);
+    } else {
+        state.show_export_modal = true;
+    }
 }
 
 pub fn render_song_menu(ui: &mut Ui, state: &mut AppState) {
@@ -386,7 +553,7 @@ pub fn render_analysis_menu(ui: &mut Ui, state: &mut AppState) {
             crate::gemini_review::open(state);
             ui.close_menu();
         }
-        if ui.button("Revisar con agente (MCP)…").clicked() {
+        if !WEB && ui.button("Revisar con agente (MCP)…").clicked() {
             crate::gemini_review::open_agent(state);
             ui.close_menu();
         }
@@ -402,6 +569,9 @@ pub fn render_view_menu(ui: &mut Ui, state: &mut AppState) {
                 ui.ctx().set_zoom_factor(percent as f32 / 100.0);
                 ui.close_menu();
             }
+        }
+        if WEB {
+            return;
         }
         ui.separator();
         let full = ui.input(|i| i.viewport().fullscreen.unwrap_or(false));
@@ -426,30 +596,36 @@ fn export_single(state: &mut AppState, beat: bool) {
     crate::tabs::tab_ui::finish_pending_edit(state);
     state.capture_audio_settings();
     let extension = if beat { "beat" } else { "chart" };
-    if let Some(path) = rfd::FileDialog::new()
-        .add_filter("Nivel", &[extension])
-        .set_file_name(format!("notes.{extension}"))
-        .save_file()
-    {
+    if let Some(path) = file_dialog::save("Nivel", extension, &format!("notes.{extension}")) {
         let result = if beat {
             export_beat_file(&state.document, &path).map_err(|error| error.to_string())
         } else {
             export_chart_file(&state.document, &path).map_err(|error| error.to_string())
         };
-        match result {
+        match result.and_then(|()| file_dialog::deliver(&path)) {
             Ok(()) => state.set_status("Nivel exportado.", COLOR_SUCCESS),
             Err(error) => state.set_status(error, COLOR_ERROR),
         }
     }
 }
+
+fn zip_name(state: &AppState) -> String {
+    if !WEB {
+        return "song.zip".into();
+    }
+    // Several songs end up together in the phone's Files app.
+    library::new_path(Path::new("/export"), &state.document.title)
+        .with_extension("zip")
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned()
+}
+
 fn export_zip(state: &mut AppState) {
     crate::tabs::tab_ui::finish_pending_edit(state);
     state.capture_audio_settings();
-    let Some(path) = rfd::FileDialog::new()
-        .add_filter("Paquete Unity", &["zip"])
-        .set_file_name("song.zip")
-        .save_file()
-    else {
+    let Some(path) = file_dialog::save("Paquete Unity", "zip", &zip_name(state)) else {
         return;
     };
     let mut media: Vec<PackageMedia> = state
@@ -473,14 +649,17 @@ fn export_zip(state: &mut AppState) {
     if let (Some(folder), Some(cover)) = (&state.document.source_folder, &state.document.cover_file)
     {
         let source = folder.join(cover);
-        if source.is_file() {
+        if fs::is_file(&source) {
             media.push(PackageMedia {
                 source_path: source,
                 archive_name: cover.clone(),
             });
         }
     }
-    match export_package_zip(&state.document, &media, &path) {
+    let exported = export_package_zip(&state.document, &media, &path)
+        .map_err(|error| error.to_string())
+        .and_then(|()| file_dialog::deliver(&path));
+    match exported {
         Ok(()) => state.set_status(
             "Paquete ZIP exportado con niveles, configuración, audio e imagen de fondo.",
             COLOR_SUCCESS,
@@ -491,11 +670,9 @@ fn export_zip(state: &mut AppState) {
 
 pub fn load_demo(state: &mut AppState, showcase: bool) {
     crate::tabs::tab_ui::finish_pending_edit(state);
-    if state.document.revision > 0 {
-        if let Err(error) = save_recovery(state) {
-            state.set_status(error, COLOR_ERROR);
-            return;
-        }
+    if let Err(error) = keep_current(state) {
+        state.set_status(error, COLOR_ERROR);
+        return;
     }
     let mut doc = ProjectDocument {
         title: if showcase {
@@ -553,7 +730,7 @@ pub fn load_demo(state: &mut AppState, showcase: bool) {
 }
 
 pub fn render_transport(ui: &mut Ui, state: &mut AppState) {
-    ui.menu_button("⚙", |ui| {
+    ui.menu_button("⚙", |ui| crate::compact::menu_body(ui, |ui| {
         ui.horizontal(|ui| {
             ui.label("Volumen:");
             let mut vol = state.audio.volume;
@@ -589,6 +766,23 @@ pub fn render_transport(ui: &mut Ui, state: &mut AppState) {
             egui::Slider::new(&mut state.audio.metronome_volume, 0.0..=1.0)
                 .text("Volumen metrónomo"),
         );
+        ui.horizontal(|ui| {
+            ui.label("Retardo de salida:");
+            let response = ui
+                .add(
+                    egui::DragValue::new(&mut state.audio.output_latency_ms)
+                        .range(0.0..=editor_audio::player::MAX_OUTPUT_LATENCY_MS)
+                        .speed(1.0)
+                        .max_decimals(0)
+                        .suffix(" ms"),
+                )
+                .on_hover_text(
+                    "Si oyes la música después de que la nota llegue a la línea, súbelo hasta que coincidan. Los auriculares Bluetooth suelen necesitarlo; con cable déjalo en 0.",
+                );
+            if response.drag_stopped() || response.lost_focus() {
+                save_output_latency(state);
+            }
+        });
         let tick = state.timing.seconds_to_tick(state.audio.playhead_seconds);
         let step = state.snap.ticks_per_step(state.document.resolution);
         ui.horizontal(|ui| {
@@ -635,7 +829,33 @@ pub fn render_transport(ui: &mut Ui, state: &mut AppState) {
             .audio
             .set_loop(if enabled { Some(range) } else { None });
         ui.ctx().data_mut(|data| data.insert_temp(loop_id, range));
-    });
+    }));
+}
+
+/// Hands every beat of the song to the audio engine, following tempo and meter.
+pub fn schedule_metronome(state: &mut AppState) {
+    // Bounds the work for charts with absurd tempos.
+    const MAX_CLICKS: usize = 50_000;
+    if !state.audio.metronome_enabled {
+        return;
+    }
+    // Without audio the transport has no end, so keep some beats ahead of it.
+    let end = state
+        .audio
+        .duration_seconds
+        .max(((state.audio.playhead_seconds / 30.0).floor() + 2.0) * 30.0);
+    let clicks = editor_timing::meter::beats(
+        state.timing.seconds_to_tick(end),
+        state.document.resolution,
+        &state.document.time_signatures,
+    )
+    .take(MAX_CLICKS)
+    .map(|(tick, accent)| editor_audio::MetronomeClick {
+        seconds: f64::from(state.timing.tick_to_seconds(tick)),
+        accent,
+    })
+    .collect();
+    state.audio.set_metronome_clicks(clicks);
 }
 
 pub fn shortcuts(ctx: &Context, state: &mut AppState) {
@@ -647,7 +867,7 @@ pub fn shortcuts(ctx: &Context, state: &mut AppState) {
             .collect::<Vec<_>>()
     });
     for path in dropped {
-        if path.is_dir() {
+        if fs::is_dir(&path) {
             open_path(state, &path);
         } else if is_audio(&path) {
             load_audio(state, &path, editor_audio::player::stem_id_from_path(&path));
@@ -711,6 +931,10 @@ pub fn shortcuts(ctx: &Context, state: &mut AppState) {
 }
 
 pub fn render_windows(ctx: &Context, state: &mut AppState) {
+    open_chosen_files(state);
+    if WEB {
+        library::render(ctx, state);
+    }
     crate::score_import::render(ctx, state);
     crate::gemini_review::render(ctx, state);
     if state.studio.mixer_open {
@@ -721,7 +945,7 @@ pub fn render_windows(ctx: &Context, state: &mut AppState) {
             .open(&mut state.studio.help_open)
             .resizable(true)
             .default_width(560.0)
-            .show(ctx, |ui| {
+            .fit(ctx).show(ctx, |ui| {
                 egui::ScrollArea::vertical()
                     .max_height(450.0)
                     .show(ui, |ui| {
@@ -758,7 +982,7 @@ pub fn render_windows(ctx: &Context, state: &mut AppState) {
     if state.studio.recovery_available {
         let mut restore = false;
         let mut dismiss = false;
-        egui::Window::new("Recuperación del editor").collapsible(false).resizable(false).show(ctx,|ui|{
+        egui::Window::new("Recuperación del editor").collapsible(false).resizable(false).fit(ctx).show(ctx,|ui|{
             ui.label("Hay una copia local de recuperación. Puedes abrirla o continuar con el nivel actual.");
             ui.horizontal(|ui|{restore=ui.button("Recuperar proyecto").clicked();dismiss=ui.button("Continuar con el actual").clicked();});
         });
@@ -793,7 +1017,7 @@ fn render_mixer(ctx: &Context, state: &mut AppState) {
         .open(&mut open)
         .default_size([670.0, 460.0])
         .resizable(true)
-        .show(ctx, |ui| {
+        .fit(ctx).show(ctx, |ui| {
             ui.label("Los ocho audios comparten posición, reproducción y velocidad.");
             batch = ui.button("Cargar varios audios...").clicked();
             egui::ScrollArea::vertical()
@@ -848,23 +1072,11 @@ fn render_mixer(ctx: &Context, state: &mut AppState) {
         });
     state.studio.mixer_open = open;
     if let Some(id) = load {
-        if let Some(path) = rfd::FileDialog::new()
-            .add_filter("Audio", &["mp3", "ogg", "wav", "flac", "m4a"])
-            .pick_file()
-        {
-            load_audio(state, &path, &id);
-        }
+        state.studio.pending_stem = Some(id);
+        file_dialog::open(STEM_AUDIO, "Audio", file_dialog::AUDIO);
     }
     if batch {
-        if let Some(paths) = rfd::FileDialog::new()
-            .add_filter("Audio", &["mp3", "ogg", "wav", "flac", "m4a"])
-            .pick_files()
-        {
-            for path in paths {
-                let id = editor_audio::player::stem_id_from_path(&path);
-                load_audio(state, &path, id);
-            }
-        }
+        file_dialog::open_many(STEM_BATCH, "Audio", file_dialog::AUDIO);
     }
     if let Some(id) = remove {
         state.remove_audio_stem(&id);
@@ -898,7 +1110,7 @@ pub fn render_metadata(ctx: &Context, state: &mut AppState) {
     let mut open = true;
     let mut apply = false;
     let mut cancel = false;
-    egui::Window::new("Ajustes y Metadatos de la Canción").open(&mut open).default_width(530.0).resizable(true).show(ctx,|ui|{
+    egui::Window::new("Ajustes y Metadatos de la Canción").open(&mut open).default_width(530.0).resizable(true).fit(ctx).show(ctx,|ui|{
         // Keep actions outside the scrolling body when a font sample or image
         // makes the metadata taller than the window.
         ui.horizontal(|ui|{apply=ui.button("Guardar cambios").clicked();cancel=ui.button("Cancelar").clicked();});

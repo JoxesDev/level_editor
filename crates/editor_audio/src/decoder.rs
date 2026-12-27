@@ -1,9 +1,8 @@
-use std::fs::File;
 use std::path::Path;
 use symphonia::core::audio::SampleBuffer;
-use symphonia::core::codecs::{DecoderOptions, CODEC_TYPE_NULL};
+use symphonia::core::codecs::{Decoder, DecoderOptions, CODEC_TYPE_NULL};
 use symphonia::core::errors::Error as SymphoniaError;
-use symphonia::core::formats::FormatOptions;
+use symphonia::core::formats::{FormatOptions, FormatReader};
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
@@ -59,8 +58,63 @@ pub struct DecodedAudio {
     pub waveform: WaveformData,
 }
 
-pub fn decode_audio_file(path: &Path) -> Result<DecodedAudio, AudioError> {
-    let file = File::open(path)?;
+#[cfg(target_arch = "wasm32")]
+pub use crate::web_stem::StemPcm;
+
+/// Playback samples: interleaved mono or stereo at the file's own rate. 16 bits
+/// keep eight full-length stems affordable in memory.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct StemPcm {
+    pub sample_rate: u32,
+    pub channels: usize,
+    pub samples: Vec<i16>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl StemPcm {
+    pub fn duration_seconds(&self) -> f32 {
+        (self.samples.len() / self.channels.max(1)) as f32 / self.sample_rate.max(1) as f32
+    }
+
+    fn frame(&self, index: usize) -> (f32, f32) {
+        let at = index * self.channels;
+        match self.samples.get(at..at + self.channels) {
+            Some(frame) => (
+                f32::from(frame[0]) / 32768.0,
+                f32::from(frame[self.channels - 1]) / 32768.0,
+            ),
+            None => (0.0, 0.0),
+        }
+    }
+
+    /// Interpolated stereo sample; silence outside the recording.
+    pub(crate) fn sample_at(&self, seconds: f64) -> (f32, f32) {
+        if seconds < 0.0 {
+            return (0.0, 0.0);
+        }
+        let position = seconds * f64::from(self.sample_rate);
+        let index = position as usize;
+        let mix = (position - index as f64) as f32;
+        let (left, right) = self.frame(index);
+        let (next_left, next_right) = self.frame(index + 1);
+        (
+            left + (next_left - left) * mix,
+            right + (next_right - right) * mix,
+        )
+    }
+}
+
+struct AudioFile {
+    format: Box<dyn FormatReader>,
+    decoder: Box<dyn Decoder>,
+    track_id: u32,
+}
+
+fn open_audio(path: &Path) -> Result<AudioFile, AudioError> {
+    #[cfg(not(target_arch = "wasm32"))]
+    let file = std::fs::File::open(path)?;
+    #[cfg(target_arch = "wasm32")]
+    let file = std::io::Cursor::new(editor_platform::fs::read_shared(path)?);
     let mss = MediaSourceStream::new(Box::new(file), Default::default());
 
     let mut hint = Hint::new();
@@ -68,31 +122,53 @@ pub fn decode_audio_file(path: &Path) -> Result<DecodedAudio, AudioError> {
         hint.with_extension(ext);
     }
 
-    // Match rodio's playback decoder: encoder delay/padding is not part of the
-    // song clock. Otherwise MP3 analysis and waveform positions lag playback.
+    // Encoder delay/padding is not part of the song clock. Playback and
+    // analysis share this reader, so both agree on where the song starts.
     let format_opts = FormatOptions {
         enable_gapless: true,
         ..Default::default()
     };
     let metadata_opts = MetadataOptions::default();
-    let probed =
-        symphonia::default::get_probe().format(&hint, mss, &format_opts, &metadata_opts)?;
-
-    let mut format = probed.format;
+    let format = symphonia::default::get_probe()
+        .format(&hint, mss, &format_opts, &metadata_opts)?
+        .format;
     let track = format
         .tracks()
         .iter()
         .find(|t| t.codec_params.codec != CODEC_TYPE_NULL)
         .ok_or(AudioError::NoTrack)?;
-
     let track_id = track.id;
-    let decoder_opts = DecoderOptions::default();
-    let mut decoder = symphonia::default::get_codecs().make(&track.codec_params, &decoder_opts)?;
+    let decoder =
+        symphonia::default::get_codecs().make(&track.codec_params, &DecoderOptions::default())?;
+    Ok(AudioFile {
+        format,
+        decoder,
+        track_id,
+    })
+}
 
-    let mut mono_samples = Vec::new();
+/// Checks that a file is playable and returns its declared duration, or zero
+/// when the container does not state one.
+pub fn probe_audio_duration(path: &Path) -> Result<f32, AudioError> {
+    let audio = open_audio(path)?;
+    let params = audio.decoder.codec_params();
+    Ok(match (params.n_frames, params.sample_rate) {
+        (Some(frames), Some(rate)) if rate > 0 => (frames as f64 / f64::from(rate)) as f32,
+        _ => 0.0,
+    })
+}
+
+/// Feeds every decoded packet to `sink` as (sample rate, channels, interleaved).
+pub(crate) fn decode_packets(
+    path: &Path,
+    mut sink: impl FnMut(u32, usize, &[f32]),
+) -> Result<(), AudioError> {
+    let AudioFile {
+        mut format,
+        mut decoder,
+        track_id,
+    } = open_audio(path)?;
     let mut sample_buffer: Option<SampleBuffer<f32>> = None;
-    let mut sample_rate = 0;
-    let mut channels = 0;
 
     loop {
         let packet = match format.next_packet() {
@@ -112,10 +188,6 @@ pub fn decode_audio_file(path: &Path) -> Result<DecodedAudio, AudioError> {
             Ok(decoded) if decoded.frames() > 0 => {
                 let spec = *decoded.spec();
                 let channel_count = spec.channels.count();
-                if mono_samples.is_empty() {
-                    sample_rate = spec.rate;
-                    channels = channel_count as u32;
-                }
                 let needed = decoded.frames() * channel_count;
                 if sample_buffer
                     .as_ref()
@@ -125,12 +197,7 @@ pub fn decode_audio_file(path: &Path) -> Result<DecodedAudio, AudioError> {
                 }
                 let buffer = sample_buffer.as_mut().unwrap();
                 buffer.copy_interleaved_ref(decoded);
-                mono_samples.extend(
-                    buffer
-                        .samples()
-                        .chunks_exact(channel_count)
-                        .map(|frame| frame.iter().sum::<f32>() / channel_count as f32),
-                );
+                sink(spec.rate, channel_count, buffer.samples());
             }
             Ok(_) => {}
             Err(SymphoniaError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
@@ -143,6 +210,51 @@ pub fn decode_audio_file(path: &Path) -> Result<DecodedAudio, AudioError> {
             Err(e) => return Err(AudioError::Symphonia(e)),
         }
     }
+    Ok(())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn decode_stem_pcm(path: &Path) -> Result<StemPcm, AudioError> {
+    let mut pcm = StemPcm {
+        sample_rate: 0,
+        channels: 0,
+        samples: Vec::new(),
+    };
+    decode_packets(path, |rate, channels, samples| {
+        if pcm.samples.is_empty() {
+            pcm.sample_rate = rate;
+            pcm.channels = channels.min(2);
+        }
+        let to_i16 = |sample: f32| (sample * 32768.0).round() as i16;
+        for frame in samples.chunks_exact(channels) {
+            pcm.samples.push(to_i16(frame[0]));
+            if pcm.channels == 2 {
+                pcm.samples.push(to_i16(frame[channels.min(2) - 1]));
+            }
+        }
+    })?;
+    if pcm.samples.is_empty() || pcm.sample_rate == 0 {
+        return Err(AudioError::NoSamples);
+    }
+    pcm.samples.shrink_to_fit();
+    Ok(pcm)
+}
+
+pub fn decode_audio_file(path: &Path) -> Result<DecodedAudio, AudioError> {
+    let mut mono_samples = Vec::new();
+    let mut sample_rate = 0;
+    let mut channels = 0;
+    decode_packets(path, |rate, channel_count, samples| {
+        if mono_samples.is_empty() {
+            sample_rate = rate;
+            channels = channel_count as u32;
+        }
+        mono_samples.extend(
+            samples
+                .chunks_exact(channel_count)
+                .map(|frame| frame.iter().sum::<f32>() / channel_count as f32),
+        );
+    })?;
 
     if mono_samples.is_empty() || sample_rate == 0 {
         return Err(AudioError::NoSamples);
@@ -203,8 +315,6 @@ fn generate_waveform(samples: &[f32], sample_rate: u32, duration_seconds: f32) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rodio::Source;
-    use std::io::BufReader;
 
     #[test]
     fn mp3_analysis_and_playback_share_the_gapless_song_clock() {
@@ -218,10 +328,13 @@ mod tests {
             std::env::temp_dir().join(format!("editor-clock-{}-{nonce}.mp3", std::process::id()));
         std::fs::write(&path, include_bytes!("../tests/fixtures/clock-pulse.mp3")).unwrap();
         let analyzed = decode_audio_file(&path).unwrap();
-        let playback = rodio::Decoder::new(BufReader::new(File::open(&path).unwrap())).unwrap();
-        assert_eq!(analyzed.sample_rate, playback.sample_rate());
-        let playback_frames = playback.count() / analyzed.channels as usize;
-        assert_eq!(analyzed.mono_samples.len(), playback_frames);
+        let playback = decode_stem_pcm(&path).unwrap();
+        assert_eq!(analyzed.sample_rate, playback.sample_rate);
+        assert_eq!(
+            analyzed.mono_samples.len(),
+            playback.samples.len() / playback.channels
+        );
+        assert_eq!(analyzed.duration_seconds, playback.duration_seconds());
         assert!((analyzed.duration_seconds - 0.330).abs() < 1.0 / analyzed.sample_rate as f32);
         let first_tone = analyzed
             .mono_samples
@@ -229,6 +342,11 @@ mod tests {
             .position(|sample| sample.abs() > 0.01)
             .unwrap();
         assert!((first_tone as f32 / analyzed.sample_rate as f32 - 0.08).abs() < 0.005);
+        let first_heard = (0..playback.samples.len() / playback.channels)
+            .position(|frame| playback.samples[frame * playback.channels].abs() > 327)
+            .unwrap();
+        assert!(first_heard.abs_diff(first_tone) <= 2);
+        assert!((probe_audio_duration(&path).unwrap() - 0.330).abs() < 0.001);
         std::fs::remove_file(path).unwrap();
     }
 }

@@ -2,7 +2,8 @@ use crate::{app_state::AppState, theme::*};
 use ab_glyph::{Font, ScaleFont};
 use editor_core::{commands::Command, document::ProjectDocument, fonts::validate_font_file};
 use egui::{Color32, ColorImage, TextureHandle, TextureOptions, Ui};
-use std::{path::PathBuf, time::SystemTime};
+use editor_platform::{fs, time::SystemTime};
+use std::path::PathBuf;
 
 #[derive(Clone)]
 struct FontInfo {
@@ -12,7 +13,7 @@ struct FontInfo {
 }
 
 fn font_sample(path: &std::path::Path) -> Result<ColorImage, String> {
-    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    let bytes = fs::read(path).map_err(|error| error.to_string())?;
     let font = ab_glyph::FontRef::try_from_slice(&bytes).map_err(|error| error.to_string())?;
     let scale = ab_glyph::PxScale::from(28.0);
     let scaled = font.as_scaled(scale);
@@ -50,22 +51,24 @@ fn font_sample(path: &std::path::Path) -> Result<ColorImage, String> {
 
 pub fn render_picker(ui: &mut Ui, document: &ProjectDocument) -> Option<String> {
     let cache_id = egui::Id::new(("level_font_info", document.id, ui.id()));
+    let picker = format!("font-{}", cache_id.value());
     let error_id = cache_id.with("selection_error");
     let mut changed = None;
     ui.horizontal_wrapped(|ui| {
         if ui.button("Elegir fuente...").clicked() {
-            if let Some(path) = rfd::FileDialog::new()
-                .set_title("Fuente para letras y HUD del nivel")
-                .add_filter("Fuente TrueType u OpenType", &["ttf", "otf"])
-                .pick_file()
-            {
-                match validate_font_file(&path) {
-                    Ok(_) => {
-                        changed = Some(path.to_string_lossy().into_owned());
-                        ui.ctx().data_mut(|data| data.remove::<String>(error_id));
-                    }
-                    Err(error) => ui.ctx().data_mut(|data| data.insert_temp(error_id, error)),
+            crate::file_dialog::open(
+                &picker,
+                "Fuente para letras y HUD del nivel",
+                &["ttf", "otf"],
+            );
+        }
+        if let Some(path) = crate::file_dialog::take(&picker) {
+            match validate_font_file(&path) {
+                Ok(_) => {
+                    changed = Some(path.to_string_lossy().into_owned());
+                    ui.ctx().data_mut(|data| data.remove::<String>(error_id));
                 }
+                Err(error) => ui.ctx().data_mut(|data| data.insert_temp(error_id, error)),
             }
         }
         if ui
@@ -89,7 +92,7 @@ pub fn render_picker(ui: &mut Ui, document: &ProjectDocument) -> Option<String> 
         );
         return changed;
     };
-    let metadata = std::fs::metadata(&path).ok();
+    let metadata = fs::metadata(&path).ok();
     let signature = (
         path.clone(),
         metadata.as_ref().map_or(0, |m| m.len()),

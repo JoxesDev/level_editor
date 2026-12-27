@@ -1,0 +1,89 @@
+:root {
+  color-scheme: dark;
+  background: #181b21;
+  font: 16px/1.4 system-ui, sans-serif;
+  color: #e8eaed;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Clear of the notch and the home bar. `--keyboard` is set by main.js. */
+#stage {
+  position: fixed;
+  top: env(safe-area-inset-top);
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  bottom: max(env(safe-area-inset-bottom), var(--keyboard, 0px));
+}
+
+#editor {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+
+#loading,
+.sheet {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+#loading img {
+  border-radius: 20px;
+}
+
+.sheet {
+  z-index: 10;
+  background: rgb(0 0 0 / 0.65);
+}
+
+.sheet > div {
+  display: grid;
+  gap: 12px;
+  width: min(340px, 80vw);
+  padding: 20px;
+  border-radius: 14px;
+  background: #262a31;
+}
+
+.sheet p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sheet button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: #3a404a;
+  color: inherit;
+  font: inherit;
+}
+
+.sheet button.main {
+  background: #55d6be;
+  color: #101215;
+  font-weight: 600;
+}
+
+#loading[hidden] {
+  display: none;
+}

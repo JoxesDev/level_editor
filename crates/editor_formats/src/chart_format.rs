@@ -405,17 +405,17 @@ pub fn export_chart_file(doc: &ProjectDocument, path: &Path) -> Result<(), Forma
     crate::exporter::validate_ui_layout(doc)?;
     let mut exported = doc.clone();
     crate::exporter::copy_sans_voice(doc, &mut exported, path)?;
-    std::fs::write(path, serialize_chart(&exported))?;
+    editor_platform::fs::write(path, serialize_chart(&exported))?;
     Ok(())
 }
 
 pub fn load_chart_file(path: &Path) -> Result<ProjectDocument, FormatError> {
-    let text = std::fs::read_to_string(path)?;
+    let text = editor_platform::fs::read_to_string(path)?;
     let config: Option<crate::song_config::SongConfig> = path
         .parent()
         .map(|parent| parent.join("config.json"))
-        .filter(|config| config.is_file())
-        .map(std::fs::read_to_string)
+        .filter(|config| editor_platform::fs::is_file(config))
+        .map(editor_platform::fs::read_to_string)
         .transpose()?
         .and_then(|text| serde_json::from_str(&text).ok());
     let mut doc = if path

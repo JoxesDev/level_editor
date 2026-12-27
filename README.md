@@ -56,6 +56,32 @@ Las fuentes ausentes o dañadas se indican en el selector y en Validar Nivel.
 Esto es distinto del compás: **Sincronización** permite configurar 4/4, 3/4, 6/8
 y cambios de compás. El contador, las guías y el metrónomo usan ese mapa.
 
+## Versión web para iPhone y iPad
+
+El mismo editor se compila a WebAssembly y se abre en Safari. En el iPhone usa
+**Compartir > Añadir a pantalla de inicio** para tenerlo como app a pantalla completa;
+después de la primera visita también abre sin conexión.
+
+```powershell
+node web/build.mjs          # genera web/dist
+node web/serve.mjs          # lo abre en http://localhost:5190
+node --test web/test/web.test.mjs       # pruebas de la parte JavaScript
+```
+
+`vercel.json` ya contiene la configuración para Vercel: importa el repositorio como
+proyecto y no cambies nada. La primera compilación instala Rust allí.
+
+- **Archivos:** los proyectos se guardan en el navegador (**Archivo > Mis proyectos**).
+  Safari puede borrarlos si se eliminan sus datos: exporta un ZIP para conservar una
+  copia o pasar el nivel al PC. **Abrir canción** acepta ese ZIP o varios archivos.
+- **Gestos:** toca para poner o quitar una nota, arrastra para un hold y mantén
+  pulsado para el menú. Dos dedos mueven la canción y hacen zoom; con uno basta fuera
+  de los carriles o con la herramienta **Mover**.
+- **Sin Unity:** la vista real del juego y el servidor MCP son solo de escritorio;
+  **Previsualización** muestra la simulación del editor.
+- **Transcripción:** la petición a Deepgram, con tu clave y el audio, pasa por tu
+  proyecto de Vercel, porque Safari no permite hacerla directamente.
+
 ## Funciones adaptadas del editor web
 
 La app incluye edición vertical y DAW, herramientas de selección/portapapeles,

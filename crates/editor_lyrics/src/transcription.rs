@@ -2,7 +2,6 @@
 //! never included in a project, log or preview snapshot.
 use editor_core::document::{LyricsLine, LyricsWord};
 use serde::Deserialize;
-use std::{path::Path, time::Duration};
 
 pub struct TranscriptionOptions {
     pub api_key: String,
@@ -10,18 +9,83 @@ pub struct TranscriptionOptions {
     pub language: String,
 }
 
+impl TranscriptionOptions {
+    fn check(&self) -> Result<(), String> {
+        if self.api_key.trim().is_empty() {
+            return Err("Introduce tu clave API de Deepgram.".into());
+        }
+        if self.model.trim().is_empty() {
+            return Err("Introduce el modelo de transcripción.".into());
+        }
+        Ok(())
+    }
+
+    fn query(&self) -> [(&'static str, String); 4] {
+        let language = self.language.trim();
+        [
+            ("model", self.model.trim().into()),
+            ("smart_format", "true".into()),
+            ("utterances", "true".into()),
+            if language.is_empty() || language == "auto" {
+                ("detect_language", "true".into())
+            } else {
+                ("language", language.into())
+            },
+        ]
+    }
+
+    /// Path, query and headers for a page that sends the request itself.
+    pub fn browser_request(&self) -> Result<(String, String), String> {
+        self.check()?;
+        let escape = |text: &str| -> String {
+            text.bytes()
+                .map(|byte| match byte {
+                    b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                        char::from(byte).to_string()
+                    }
+                    _ => format!("%{byte:02X}"),
+                })
+                .collect()
+        };
+        let query: Vec<_> = self
+            .query()
+            .iter()
+            .map(|(name, value)| format!("{name}={}", escape(value)))
+            .collect();
+        let headers = serde_json::json!({
+            "Authorization": format!("Token {}", self.api_key.trim()),
+            "Content-Type": "application/octet-stream",
+        });
+        Ok((format!("/v1/listen?{}", query.join("&")), headers.to_string()))
+    }
+}
+
+/// Reads the provider's reply, whichever way the request was sent.
+pub fn read_response(status: u16, body: &str) -> Result<Vec<LyricsLine>, String> {
+    if !(200..300).contains(&status) {
+        // Do not echo a provider body that might contain submitted content.
+        return Err(match status {
+            401 | 403 => "Deepgram rechazó la clave API o sus permisos.".into(),
+            402 => "La cuenta de Deepgram no tiene saldo disponible.".into(),
+            413 => "El audio es demasiado grande para enviarlo.".into(),
+            429 => "Deepgram alcanzó su límite de solicitudes. Inténtalo más tarde.".into(),
+            _ => format!("Deepgram no pudo procesar el audio (HTTP {status})."),
+        });
+    }
+    let json: serde_json::Value = serde_json::from_str(body)
+        .map_err(|_| "Deepgram devolvió una respuesta que no es JSON válido.".to_string())?;
+    parse_response(&json)
+}
+
 /// Only call after the user presses the UI's explicit upload action.
 /// https://developers.deepgram.com/reference/speech-to-text/listen-pre-recorded
+#[cfg(not(target_arch = "wasm32"))]
 pub fn transcribe_file(
-    path: &Path,
+    path: &std::path::Path,
     options: TranscriptionOptions,
 ) -> Result<Vec<LyricsLine>, String> {
-    if options.api_key.trim().is_empty() {
-        return Err("Introduce tu clave API de Deepgram.".into());
-    }
-    if options.model.trim().is_empty() {
-        return Err("Introduce el modelo de transcripción.".into());
-    }
+    use std::time::Duration;
+    options.check()?;
     let audio = std::fs::File::open(path).map_err(|e| format!("No se pudo abrir el audio: {e}"))?;
     let length = audio.metadata().map_err(|e| e.to_string())?.len();
     if length == 0 {
@@ -37,22 +101,12 @@ pub fn transcribe_file(
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|_| "No se pudo iniciar la conexión HTTPS.".to_string())?;
-    let mut request = client
+    let response = client
         .post("https://api.deepgram.com/v1/listen")
-        .query(&[
-            ("model", options.model.trim()),
-            ("smart_format", "true"),
-            ("utterances", "true"),
-        ])
+        .query(&options.query())
         .header(reqwest::header::AUTHORIZATION, authorization)
         .header(reqwest::header::CONTENT_TYPE, "application/octet-stream")
-        .header(reqwest::header::CONTENT_LENGTH, length);
-    if options.language.trim().is_empty() || options.language.trim() == "auto" {
-        request = request.query(&[("detect_language", "true")]);
-    } else {
-        request = request.query(&[("language", options.language.trim())]);
-    }
-    let response = request
+        .header(reqwest::header::CONTENT_LENGTH, length)
         .body(reqwest::blocking::Body::new(audio))
         .send()
         .map_err(|e| {
@@ -63,20 +117,11 @@ pub fn transcribe_file(
                 "No se pudo conectar con Deepgram. Revisa la conexión y la clave API.".to_string()
             }
         })?;
-    if !response.status().is_success() {
-        let status = response.status().as_u16();
-        // Do not echo a provider body that might contain submitted content.
-        return Err(match status {
-            401 | 403 => "Deepgram rechazó la clave API o sus permisos.".into(),
-            402 => "La cuenta de Deepgram no tiene saldo disponible.".into(),
-            429 => "Deepgram alcanzó su límite de solicitudes. Inténtalo más tarde.".into(),
-            _ => format!("Deepgram no pudo procesar el audio (HTTP {status})."),
-        });
-    }
-    let json: serde_json::Value = response
-        .json()
-        .map_err(|_| "Deepgram devolvió una respuesta que no es JSON válido.".to_string())?;
-    parse_response(&json)
+    let status = response.status().as_u16();
+    let body = response
+        .text()
+        .map_err(|_| "La respuesta de Deepgram llegó incompleta.".to_string())?;
+    read_response(status, &body)
 }
 
 #[derive(Deserialize)]

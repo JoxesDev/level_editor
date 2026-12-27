@@ -4,13 +4,15 @@ use editor_core::{
     document::{background_image_extension, ProjectDocument, BACKGROUND_IMAGE_EXTENSIONS},
 };
 use egui::{ColorImage, TextureHandle, TextureOptions, Ui};
+use editor_platform::{
+    fs::{self, File},
+    time::SystemTime,
+};
 use image::{AnimationDecoder, ImageDecoder, RgbaImage};
 use std::{
-    fs::File,
     io::BufReader,
     path::{Path, PathBuf},
     sync::Arc,
-    time::SystemTime,
 };
 
 const MAX_GIF_CANVAS_PIXELS: u64 = 4096 * 4096;
@@ -54,25 +56,27 @@ pub fn render_picker(ui: &mut Ui, document: &ProjectDocument) -> Option<String> 
     // A metadata draft may coexist with the live effects panel. Keep their
     // thumbnails separate while the user reviews a different draft image.
     let cache_id = egui::Id::new(("background_thumbnail", document.id, ui.id()));
+    let picker = format!("background-{}", cache_id.value());
     let selection_error_id = cache_id.with("selection_error");
     let mut changed = None;
     ui.horizontal_wrapped(|ui| {
         if ui.button("Elegir imagen...").clicked() {
-            if let Some(path) = rfd::FileDialog::new()
-                .set_title("Imagen de fondo del nivel")
-                .add_filter("Imagen PNG, JPEG o GIF", &BACKGROUND_IMAGE_EXTENSIONS)
-                .pick_file()
-            {
-                match read_image(&path) {
-                    Ok(_) => {
-                        ui.ctx()
-                            .data_mut(|data| data.remove::<String>(selection_error_id));
-                        changed = Some(path.to_string_lossy().into_owned());
-                    }
-                    Err(error) => ui
-                        .ctx()
-                        .data_mut(|data| data.insert_temp(selection_error_id, error)),
+            crate::file_dialog::open(
+                &picker,
+                "Imagen de fondo del nivel",
+                &BACKGROUND_IMAGE_EXTENSIONS,
+            );
+        }
+        if let Some(path) = crate::file_dialog::take(&picker) {
+            match read_image(&path) {
+                Ok(_) => {
+                    ui.ctx()
+                        .data_mut(|data| data.remove::<String>(selection_error_id));
+                    changed = Some(path.to_string_lossy().into_owned());
                 }
+                Err(error) => ui
+                    .ctx()
+                    .data_mut(|data| data.insert_temp(selection_error_id, error)),
             }
         }
         if ui
@@ -101,7 +105,7 @@ pub fn render_picker(ui: &mut Ui, document: &ProjectDocument) -> Option<String> 
     };
     ui.label(path.file_name().unwrap_or_default().to_string_lossy())
         .on_hover_text(path.display().to_string());
-    let metadata = std::fs::metadata(&path).ok();
+    let metadata = fs::metadata(&path).ok();
     let signature = (
         path.clone(),
         metadata.as_ref().map_or(0, |m| m.len()),
@@ -252,7 +256,7 @@ pub fn get_or_load_background_texture(
     playhead_seconds: f32,
 ) -> Option<TextureHandle> {
     let path = document.background_path()?;
-    let metadata = std::fs::metadata(&path).ok()?;
+    let metadata = fs::metadata(&path).ok()?;
     let signature = (path.clone(), metadata.len(), metadata.modified().ok());
     let cache_id = egui::Id::new(("level_background_canvas_texture", document.id));
     let mut cached = ctx

@@ -1093,13 +1093,21 @@ pub fn draw_measure_badge(
 ) -> Rect {
     let mins = (time_sec / 60.0).floor() as i32;
     let secs = time_sec % 60.0;
-    let label = format!("{bpm:.1} BPM • M{measure_num} {mins:02}:{secs:05.2}");
-    let galley = painter.layout_no_wrap(
-        label,
-        FontId::monospace(10.0),
-        Color32::from_rgb(0xE8, 0xF4, 0xFA),
-    );
-    let size = vec2(galley.size().x + 16.0, 22.0);
+    let layout = |label: String| {
+        painter.layout_no_wrap(
+            label,
+            FontId::monospace(10.0),
+            Color32::from_rgb(0xE8, 0xF4, 0xFA),
+        )
+    };
+    let mut galley = layout(format!("{bpm:.1} BPM • M{measure_num} {mins:02}:{secs:05.2}"));
+    let mut padding = 16.0;
+    if badge_right.x - galley.size().x - padding < painter.clip_rect().left() {
+        // On a phone the full label would cover the first lanes.
+        galley = layout(format!("M{measure_num}"));
+        padding = 8.0;
+    }
+    let size = vec2(galley.size().x + padding, 22.0);
     let badge_rect = Rect::from_min_size(
         Pos2::new(
             (badge_right.x - size.x).max(painter.clip_rect().left()),

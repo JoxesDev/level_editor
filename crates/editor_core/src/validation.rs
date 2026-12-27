@@ -56,7 +56,7 @@ pub fn validate_document(doc: &ProjectDocument) -> Vec<ValidationDiagnostic> {
 
     if let Some(path) = doc.background_path() {
         let supported = background_image_extension(&path).is_some();
-        let message = if !path.is_file() {
+        let message = if !editor_platform::fs::is_file(&path) {
             Some(format!("No se encuentra la imagen de fondo: {}. Selecciona otra imagen o quítala para usar el color del nivel.", path.display()))
         } else if !supported {
             Some("La imagen de fondo debe ser PNG, JPG, JPEG o GIF.".to_owned())

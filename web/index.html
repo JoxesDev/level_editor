@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Beat Editor</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#181b21" />
+    <meta name="description" content="Editor de niveles de ritmo para MusicGame2Ds" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Beat Editor" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="stage"><canvas id="editor"></canvas></div>
+    <div id="loading" role="status">
+      <img src="icons/icon-180.png" alt="" width="90" height="90" />
+      <p id="progress">Cargando el editor…</p>
+    </div>
+    <noscript>El editor necesita JavaScript.</noscript>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

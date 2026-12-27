@@ -3,7 +3,7 @@ use crate::importer::FormatError;
 use crate::song_config::SongConfig;
 use editor_core::document::*;
 use std::collections::HashSet;
-use std::fs;
+use editor_platform::fs;
 use std::path::{Path, PathBuf};
 
 pub fn convert_document_to_beat_file(doc: &ProjectDocument) -> BeatFile {
@@ -162,7 +162,7 @@ pub fn export_song_folder(
     if let Some((_, name)) = &font {
         exported.font_file = name.clone();
     }
-    if !out_dir.exists() {
+    if !fs::exists(&out_dir) {
         fs::create_dir_all(out_dir)?;
     }
     if let Some((source, name)) = background {
@@ -181,13 +181,13 @@ pub fn export_song_folder(
 
     // 2. Export config.json, preserving any existing custom/extra fields (e.g., contentRating, year, album)
     let config_path = out_dir.join("config.json");
-    let existing_cfg: Option<SongConfig> = if config_path.is_file() {
+    let existing_cfg: Option<SongConfig> = if fs::is_file(&config_path) {
         fs::read_to_string(&config_path)
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
     } else if let Some(ref src) = doc.source_folder {
         let src_config = src.join("config.json");
-        if src_config.is_file() {
+        if fs::is_file(&src_config) {
             fs::read_to_string(&src_config)
                 .ok()
                 .and_then(|s| serde_json::from_str(&s).ok())
@@ -220,14 +220,14 @@ pub fn export_song_folder(
     // 3. Copy audio, cover and stems if requested and available from source_folder
     if copy_media {
         let copy_if_needed = |src_path: &Path, dest_path: &Path| -> Result<(), FormatError> {
-            if !src_path.exists() {
+            if !fs::exists(&src_path) {
                 return Ok(());
             }
             if let Some(parent) = dest_path.parent() {
                 fs::create_dir_all(parent)?;
             }
-            if dest_path.exists() {
-                if let (Ok(s), Ok(d)) = (src_path.canonicalize(), dest_path.canonicalize()) {
+            if fs::exists(&dest_path) {
+                if let (Ok(s), Ok(d)) = (fs::canonicalize(&src_path), fs::canonicalize(&dest_path)) {
                     if s == d {
                         return Ok(());
                     }
@@ -252,7 +252,7 @@ pub fn export_song_folder(
                 }
 
                 for stem in &doc.audio_stems {
-                    let src_stem = if stem.path.is_absolute() {
+                    let src_stem = if editor_platform::is_absolute(&stem.path) {
                         stem.path.clone()
                     } else {
                         src.join(&stem.path)
@@ -291,14 +291,14 @@ pub fn export_beat_file(doc: &ProjectDocument, path: &Path) -> Result<(), Format
         })
         .transpose()?;
     if let Some((source, _)) = &font {
-        if path.exists() && path.canonicalize()? == *source {
+        if fs::exists(&path) && fs::canonicalize(&path)? == *source {
             return Err(FormatError::Invalid(
                 "El archivo .beat no puede reemplazar la fuente del nivel".into(),
             ));
         }
     }
     if let Some((source, name)) = background {
-        if path.exists() && path.canonicalize()? == source {
+        if fs::exists(&path) && fs::canonicalize(&path)? == source {
             return Err(FormatError::Invalid(
                 "El archivo .beat no puede reemplazar la imagen de fondo".into(),
             ));
@@ -328,10 +328,10 @@ pub(crate) fn validate_ui_layout(doc: &ProjectDocument) -> Result<(), FormatErro
 pub(crate) fn sans_voice_media(doc: &ProjectDocument) -> Result<Option<(PathBuf, String)>, FormatError> {
     let Some(path) = doc.sans_voice_path() else { return Ok(None); };
     let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or_default().to_ascii_lowercase();
-    if !path.is_file() || !matches!(extension.as_str(), "wav" | "ogg" | "mp3") {
+    if !fs::is_file(&path) || !matches!(extension.as_str(), "wav" | "ogg" | "mp3") {
         return Err(FormatError::Invalid(format!("No se puede usar la voz de Sans: {}", path.display())));
     }
-    Ok(Some((path.canonicalize()?, extension)))
+    Ok(Some((fs::canonicalize(&path)?, extension)))
 }
 
 pub(crate) fn sans_voice_name(extension: &str, mut taken: impl FnMut(&str) -> bool) -> String {
@@ -352,10 +352,10 @@ pub(crate) fn copy_sans_voice(doc: &ProjectDocument, exported: &mut ProjectDocum
     let bytes = fs::read(&source)?;
     let name = sans_voice_name(&extension, |name| {
         let destination = parent.join(name);
-        reserved.contains(name) || (destination.exists() && !fs::read(destination).is_ok_and(|data| data == bytes))
+        reserved.contains(name) || (fs::exists(&destination) && !fs::read(destination).is_ok_and(|data| data == bytes))
     });
     let destination = parent.join(&name);
-    if !destination.exists() {
+    if !fs::exists(&destination) {
         use std::io::Write;
         fs::create_dir_all(parent)?;
         fs::OpenOptions::new().write(true).create_new(true).open(&destination)?.write_all(&bytes)?;
@@ -381,13 +381,13 @@ pub(crate) fn background_media(
     let extension = background_image_extension(&source).ok_or_else(|| {
         FormatError::Invalid("La imagen de fondo debe ser PNG, JPG, JPEG o GIF".into())
     })?;
-    let resolved = source.canonicalize().map_err(|error| {
+    let resolved = fs::canonicalize(&source).map_err(|error| {
         FormatError::Invalid(format!(
             "No se puede abrir la imagen de fondo {}: {error}",
             source.display()
         ))
     })?;
-    if !resolved.is_file() {
+    if !fs::is_file(&resolved) {
         return Err(FormatError::Invalid(format!(
             "La imagen de fondo no es un archivo: {}",
             source.display()
@@ -411,7 +411,7 @@ pub(crate) fn font_media(doc: &ProjectDocument) -> Result<Option<(PathBuf, Strin
         .and_then(|extension| extension.to_str())
         .unwrap_or_default()
         .to_ascii_lowercase();
-    let resolved = source.canonicalize().map_err(|error| {
+    let resolved = fs::canonicalize(&source).map_err(|error| {
         FormatError::Invalid(format!(
             "No se puede abrir la fuente {}: {error}",
             source.display()
@@ -448,7 +448,7 @@ fn font_name_without_media_conflict(
     if let Some(output_file) = output_file {
         occupied.insert(output_file.to_string_lossy().to_lowercase());
     }
-    if out_dir.exists() {
+    if fs::exists(&out_dir) {
         let font_bytes = fs::read(source)?;
         for item in fs::read_dir(out_dir)? {
             let item = item?;
@@ -458,7 +458,7 @@ fn font_name_without_media_conflict(
             let identical_export = existing_name.starts_with("custom-font")
                 && item.metadata()?.len() == font_bytes.len() as u64
                 && fs::read(item.path()).is_ok_and(|bytes| bytes == font_bytes);
-            if item.path().canonicalize().ok().as_deref() != Some(source) && !identical_export {
+            if fs::canonicalize(item.path()).ok().as_deref() != Some(source) && !identical_export {
                 occupied.insert(existing_name);
             }
         }
@@ -477,7 +477,7 @@ fn font_name_without_media_conflict(
 }
 
 fn copy_font(source: &Path, destination: &Path) -> Result<(), FormatError> {
-    if destination.exists() && source == destination.canonicalize()? {
+    if fs::exists(&destination) && source == fs::canonicalize(&destination)? {
         return Ok(());
     }
     fs::copy(source, destination).map_err(|error| {
@@ -490,7 +490,7 @@ fn copy_font(source: &Path, destination: &Path) -> Result<(), FormatError> {
 }
 
 fn copy_background(source: &Path, destination: &Path) -> Result<(), FormatError> {
-    if destination.exists() && source == destination.canonicalize()? {
+    if fs::exists(&destination) && source == fs::canonicalize(&destination)? {
         return Ok(());
     }
     fs::copy(source, destination).map_err(|error| {
@@ -530,7 +530,7 @@ fn background_name_without_media_conflict(
     if let Some(output_file) = output_file {
         occupied.insert(output_file.to_string_lossy().to_lowercase());
     }
-    if out_dir.exists() {
+    if fs::exists(&out_dir) {
         let bg_bytes = fs::read(source)?;
         for item in fs::read_dir(out_dir)? {
             let item = item?;
@@ -538,7 +538,7 @@ fn background_name_without_media_conflict(
             let identical_export = existing_name.starts_with("background")
                 && item.metadata()?.len() == bg_bytes.len() as u64
                 && fs::read(item.path()).is_ok_and(|bytes| bytes == bg_bytes);
-            if item.path().canonicalize().ok().as_deref() != Some(source) && !identical_export {
+            if fs::canonicalize(item.path()).ok().as_deref() != Some(source) && !identical_export {
                 occupied.insert(existing_name);
             }
         }

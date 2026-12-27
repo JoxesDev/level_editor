@@ -1,0 +1,12 @@
+[package]
+name = "editor_platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { workspace = true }
+# Random ids need the browser's generator there.
+uuid = { workspace = true, features = ["js"] }
+wasm-bindgen = { workspace = true }
+web-time = { workspace = true }

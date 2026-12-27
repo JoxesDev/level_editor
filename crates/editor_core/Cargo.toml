@@ -5,8 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+editor_platform = { path = "../editor_platform" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 uuid = { workspace = true }
-thiserror = { workspace = true }
 ttf-parser = "0.25.1"

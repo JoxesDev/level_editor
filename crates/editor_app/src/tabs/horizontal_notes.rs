@@ -2,6 +2,7 @@
 //! changes remain musically aligned while the waveform follows the tempo map.
 use super::note_editing::*;
 use crate::app_state::AppState;
+use crate::compact::{is_compact, pane};
 use crate::render_helpers::*;
 use crate::theme::*;
 use editor_core::commands::Command;
@@ -46,11 +47,22 @@ fn event_band(name: &str) -> usize {
 }
 
 pub fn render_horizontal_notes(ui: &mut Ui, state: &mut AppState) {
-    ui.label(egui::RichText::new("DAW · arrastra eventos, secciones, letras o Star Power · clic derecho para abrir el menú").color(COLOR_TEXT_MUTED));
-    ui.separator();
+    let compact = is_compact(ui.ctx());
+    if compact && pane(ui, "notes", &["Pista", "Herramientas"]) == 1 {
+        egui::ScrollArea::vertical()
+            .id_salt("daw_notes_inspector_scroll")
+            .auto_shrink([false, false])
+            .show(ui, |ui| render_notes_inspector(ui, state));
+        return;
+    }
+    if !compact {
+        ui.label(egui::RichText::new("DAW · arrastra eventos, secciones, letras o Star Power · clic derecho para abrir el menú").color(COLOR_TEXT_MUTED));
+        ui.separator();
+    }
     ui.horizontal_top(|ui| {
         let height=ui.available_height().max(1.0);
-        let canvas_size=vec2((ui.available_width()-280.0).max(1.0),height);
+        let inspector_width = if compact { 0.0 } else { 280.0 };
+        let canvas_size=vec2((ui.available_width()-inspector_width).max(1.0),height);
         let (response,painter)=ui.allocate_painter(canvas_size,egui::Sense::click_and_drag());
         let rect=response.rect;
         painter.rect_filled(rect,0.0,COLOR_PANEL);
@@ -81,6 +93,10 @@ pub fn render_horizontal_notes(ui: &mut Ui, state: &mut AppState) {
             ui.input(|i| {
                 if !i.modifiers.ctrl && i.raw_scroll_delta.x!=0.0 {scroll=(scroll-i.raw_scroll_delta.x/pixels_per_tick).max(0.0);}
             });
+        }
+        let navigation = touch_navigation(ui, state, &response, |_| true);
+        if let Some(movement) = navigation {
+            scroll = (scroll - movement.x / pixels_per_tick).max(0.0);
         }
         ui.ctx().data_mut(|data| data.insert_temp(scroll_id, (state.document.id, scroll, play_tick)));
         let x_at=|tick:i64|content.left()+(tick as f32-scroll)*pixels_per_tick;
@@ -130,7 +146,7 @@ pub fn render_horizontal_notes(ui: &mut Ui, state: &mut AppState) {
         let track_id=state.document.active_track().map(|t|t.id).unwrap_or_default();
         let released = response.drag_stopped_by(PointerButton::Primary);
         let dragging = response.dragged_by(PointerButton::Primary);
-        let blocked = canvas_pointer_blocked(&response);
+        let blocked = canvas_pointer_blocked(&response) || navigation.is_some();
         let escape = ui.input(|input| input.key_pressed(Key::Escape));
         if drag.as_ref().is_some_and(|drag| {
             drag.document != state.document.id || drag.track != track_id
@@ -319,6 +335,9 @@ pub fn render_horizontal_notes(ui: &mut Ui, state: &mut AppState) {
             }
             if ui.button("Mover cursor aquí").clicked() {state.audio.seek(state.timing.tick_to_seconds(tick).max(0.0));ui.close_menu();}
         });
+        if compact {
+            return;
+        }
         ui.separator();
         ui.vertical(|ui| {ui.set_width(260.0);egui::ScrollArea::vertical().id_salt("daw_notes_inspector_scroll").max_height(height).auto_shrink([false,false]).show(ui,|ui|render_notes_inspector(ui,state));});
     });

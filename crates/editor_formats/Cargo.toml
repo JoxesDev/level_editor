@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+editor_platform = { path = "../editor_platform" }
 editor_core = { path = "../editor_core" }
 editor_timing = { path = "../editor_timing" }
 serde = { workspace = true }

@@ -1,7 +1,10 @@
+use crate::compact::FitScreen;
 use crate::{
     app_state::{AppState, EditorTab},
+    file_dialog,
     score_chart::{self, ComparisonMode, Draft, ImportOptions, Instrument, ProjectTiming},
     theme::{COLOR_ERROR, COLOR_SUCCESS, COLOR_TEXT_MUTED},
+    work::{Running, Work},
 };
 use editor_core::{commands::Command, document::Track};
 use editor_formats::musicxml::{DrumSound, MusicXmlFile, ScoreContent, ScorePart};
@@ -10,12 +13,50 @@ use serde_json::{json, Value};
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
-    sync::{
-        mpsc::{self, Receiver, TryRecvError},
-        Arc,
-    },
+    sync::Arc,
 };
 use uuid::Uuid;
+
+const SCORE_FILE: &str = "score_file";
+const SCORE_STEM: &str = "score_stem";
+
+/// Everything [`score_chart::analyze`] needs, so it can run elsewhere.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct ScoreWork {
+    score: PathBuf,
+    /// Already read here; a worker opens it again.
+    #[serde(skip)]
+    file: Option<Arc<MusicXmlFile>>,
+    part: usize,
+    content: ScoreContent,
+    stem: PathBuf,
+    timing: ProjectTiming,
+    options: ImportOptions,
+}
+
+impl Work for ScoreWork {
+    const NAME: &'static str = "score";
+    type Output = Draft;
+
+    fn files(&self) -> Vec<PathBuf> {
+        vec![self.score.clone(), self.stem.clone()]
+    }
+
+    fn run(self) -> Result<Draft, String> {
+        let file = match self.file {
+            Some(file) => file,
+            None => Arc::new(MusicXmlFile::open(&self.score)?),
+        };
+        score_chart::analyze(
+            &file,
+            self.part,
+            &self.content,
+            &self.stem,
+            self.timing,
+            self.options,
+        )
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct ProjectVersion {
@@ -34,7 +75,7 @@ impl ProjectVersion {
 
 struct Pending {
     version: ProjectVersion,
-    receiver: Receiver<Result<Draft, String>>,
+    running: Running<ScoreWork>,
 }
 
 struct Reviewed {
@@ -195,18 +236,15 @@ fn has_other_track_content(state: &AppState, instrument: Instrument) -> bool {
 pub fn render(ctx: &Context, state: &mut AppState) {
     let mut modal = std::mem::take(&mut state.studio.score_import);
     if let Some(pending) = modal.pending.take() {
-        match pending.receiver.try_recv() {
-            Ok(Ok(draft)) => {
+        match pending.running.poll() {
+            Some(Ok(draft)) => {
                 modal.reviewed = Some(Reviewed {
                     version: pending.version,
                     draft,
                 })
             }
-            Ok(Err(error)) => modal.error = Some(error),
-            Err(TryRecvError::Empty) => modal.pending = Some(pending),
-            Err(TryRecvError::Disconnected) => {
-                modal.error = Some("El análisis se interrumpió. Puedes volver a intentarlo.".into())
-            }
+            Some(Err(error)) => modal.error = Some(error),
+            None => modal.pending = Some(pending),
         }
     }
     let mut visible = modal.open;
@@ -215,7 +253,7 @@ pub fn render(ctx: &Context, state: &mut AppState) {
             .open(&mut visible)
             .collapsible(false)
             .default_width(505.0)
-            .show(ctx, |ui| draw(ui, &mut modal, state));
+            .fit(ctx).show(ctx, |ui| draw(ui, &mut modal, state));
         modal.open &= visible;
     }
     state.studio.score_import = modal;
@@ -244,38 +282,31 @@ fn draw(ui: &mut Ui, modal: &mut ScoreImportUi, state: &mut AppState) {
         }
         ui.horizontal(|ui| {
             if ui.button("Elegir MusicXML…").clicked() {
-                if let Some(path) = rfd::FileDialog::new()
-                    .add_filter("MusicXML", &["musicxml", "xml", "mxl"])
-                    .pick_file()
+                file_dialog::open(SCORE_FILE, "MusicXML", &["musicxml", "xml", "mxl"]);
+            }
+            if let Some(path) = file_dialog::take(SCORE_FILE) {
+                let detected = editor_audio::stem_id_from_path(&path);
+                if let Some(instrument) = Instrument::ALL
+                    .into_iter()
+                    .find(|inst| inst.stem_id() == detected)
                 {
-                    let detected = editor_audio::stem_id_from_path(&path);
-                    if let Some(instrument) = Instrument::ALL
-                        .into_iter()
-                        .find(|inst| inst.stem_id() == detected)
-                    {
-                        if modal.instrument != instrument {
-                            modal.instrument = instrument;
-                            modal.stem = None;
-                        }
+                    if modal.instrument != instrument {
+                        modal.instrument = instrument;
+                        modal.stem = None;
                     }
-                    modal.choose_score(path);
                 }
+                modal.choose_score(path);
             }
             file_label(ui, modal.score.as_ref().map(|score| score.path.as_path()));
         });
         draw_score_selection(ui, modal);
         ui.horizontal(|ui| {
             if ui.button("Elegir stem…").clicked() {
-                if let Some(path) = rfd::FileDialog::new()
-                    .add_filter(
-                        "Audio",
-                        &["wav", "mp3", "ogg", "flac", "m4a", "aac", "opus"],
-                    )
-                    .pick_file()
-                {
-                    modal.stem = Some(path);
-                    reset_analysis(modal);
-                }
+                file_dialog::open(SCORE_STEM, "Audio", file_dialog::AUDIO);
+            }
+            if let Some(path) = file_dialog::take(SCORE_STEM) {
+                modal.stem = Some(path);
+                reset_analysis(modal);
             }
             let loaded = state
                 .audio
@@ -363,7 +394,7 @@ fn draw(ui: &mut Ui, modal: &mut ScoreImportUi, state: &mut AppState) {
             {
                 modal.agent_project = None;
             }
-        } else if ui
+        } else if !crate::studio::WEB && ui
             .add_enabled(
                 enabled,
                 egui::Button::new("Habilitar generación para el agente"),
@@ -649,6 +680,7 @@ fn start_analysis(modal: &mut ScoreImportUi, state: &mut AppState, ctx: Context)
         return;
     };
     let file = Arc::clone(&score.file);
+    let score = score.path.clone();
     let content = modal.content.clone();
     crate::tabs::tab_ui::finish_pending_edit(state);
     let agent_project = modal.agent_project;
@@ -665,16 +697,18 @@ fn start_analysis(modal: &mut ScoreImportUi, state: &mut AppState, ctx: Context)
         drum_sounds: modal.drum_sounds.clone(),
         automatic_sync: !modal.manual_timing,
     };
-    let (sender, receiver) = mpsc::channel();
-    match std::thread::Builder::new()
-        .name("musicxml-import".into())
-        .spawn(move || {
-            let result = score_chart::analyze(&file, part, &content, &stem, timing, options);
-            let _ = sender.send(result);
-            ctx.request_repaint();
-        }) {
-        Ok(_) => modal.pending = Some(Pending { version, receiver }),
-        Err(error) => modal.error = Some(format!("No se pudo iniciar el análisis: {error}")),
+    let work = ScoreWork {
+        score,
+        file: Some(file),
+        part,
+        content,
+        stem,
+        timing,
+        options,
+    };
+    match Running::start(&ctx, work) {
+        Ok(running) => modal.pending = Some(Pending { version, running }),
+        Err(error) => modal.error = Some(error),
     }
 }
 
@@ -744,7 +778,7 @@ mod tests {
 
     #[test]
     fn agent_generates_a_complete_track_from_an_empty_project_and_stages_it() {
-        use std::{fs, time::Duration};
+        use std::fs;
 
         let folder = std::env::temp_dir().join(format!("score-agent-{}", Uuid::new_v4()));
         fs::create_dir(&folder).unwrap();
@@ -820,9 +854,8 @@ mod tests {
         assert_eq!(started["estado"], "analizando");
         let pending = state.studio.score_import.pending.take().unwrap();
         let draft = pending
-            .receiver
-            .recv_timeout(Duration::from_secs(5))
-            .unwrap()
+            .running
+            .wait()
             .unwrap();
         assert_eq!(draft.reduced, 5);
         state.studio.score_import.reviewed = Some(Reviewed {
@@ -870,9 +903,8 @@ mod tests {
             .pending
             .take()
             .unwrap()
-            .receiver
-            .recv_timeout(Duration::from_secs(5))
-            .unwrap()
+            .running
+            .wait()
             .unwrap();
         assert_eq!(draft.notes.len(), 1);
         assert_eq!((draft.notes[0].tick, draft.notes[0].lane), (96, 3));
@@ -891,9 +923,8 @@ mod tests {
         agent_generation(&ctx, &mut state, "generar_pista", json!({})).unwrap();
         let pending = state.studio.score_import.pending.take().unwrap();
         let draft = pending
-            .receiver
-            .recv_timeout(Duration::from_secs(5))
-            .unwrap()
+            .running
+            .wait()
             .unwrap();
         assert!(draft.adopted_timing.is_none() && draft.adopted_offset.is_none());
         apply_draft(

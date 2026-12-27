@@ -1,3 +1,4 @@
+use crate::compact::{is_compact, pane, FitScreen};
 use crate::app_state::AppState;
 use crate::theme::*;
 use editor_core::commands::Command;
@@ -7,20 +8,69 @@ use editor_lyrics::edit::{
     split_line, split_word, LyricsTrack,
 };
 use editor_lyrics::import::{import_or_plain_lyrics, import_yaml_lyrics, SyncMode};
-use editor_lyrics::transcription::{transcribe_file, TranscriptionOptions};
+use editor_lyrics::transcription::TranscriptionOptions;
 use editor_lyrics::{distribute_words_across_line, export_enhanced_lrc, export_lrc, export_yrc};
 use egui::{vec2, Align2, Color32, Pos2, Rect, Stroke, Ui};
-use std::{
-    path::PathBuf,
-    sync::{Arc, Mutex},
-};
+use crate::file_dialog;
+use std::{path::PathBuf, sync::Arc};
 
 #[path = "lyric_position_drag.rs"]
 mod lyric_position_drag;
 pub(crate) use lyric_position_drag::{cancel_preview_word_drag, preview_document_with_word_drag};
 
 type TranscriptionResult = Result<Vec<LyricsLine>, String>;
-type TranscriptionJob = Arc<Mutex<Option<TranscriptionResult>>>;
+
+const VOICE_FILE: &str = "sans_voice";
+const LYRICS_FILE: &str = "lyrics_file";
+const AI_AUDIO: &str = "transcription_audio";
+
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone)]
+struct TranscriptionJob(Arc<std::sync::Mutex<Option<TranscriptionResult>>>);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl TranscriptionJob {
+    fn start(ctx: &egui::Context, path: PathBuf, options: TranscriptionOptions) -> Result<Self, String> {
+        let job = Self(Arc::default());
+        let output = Arc::clone(&job.0);
+        let context = ctx.clone();
+        std::thread::spawn(move || {
+            let result = editor_lyrics::transcription::transcribe_file(&path, options);
+            if let Ok(mut slot) = output.lock() {
+                *slot = Some(result);
+            }
+            context.request_repaint();
+        });
+        Ok(job)
+    }
+
+    fn poll(&self) -> Option<TranscriptionResult> {
+        self.0.lock().ok()?.take()
+    }
+}
+
+/// Deepgram does not answer to other pages, so the request goes through a
+/// rewrite of this site (see `vercel.json`).
+#[cfg(target_arch = "wasm32")]
+#[derive(Clone)]
+struct TranscriptionJob(Arc<editor_platform::web::Job>);
+
+#[cfg(target_arch = "wasm32")]
+impl TranscriptionJob {
+    fn start(_: &egui::Context, path: PathBuf, options: TranscriptionOptions) -> Result<Self, String> {
+        let (request, headers) = options.browser_request()?;
+        let url = format!("/api/deepgram{request}");
+        let job = editor_platform::web::Job::upload(&url, &headers, &path)?;
+        Ok(Self(Arc::new(job)))
+    }
+
+    fn poll(&self) -> Option<TranscriptionResult> {
+        Some(self.0.poll()?.and_then(|reply| {
+            let (status, body) = reply.text.split_once('\n').unwrap_or_default();
+            editor_lyrics::transcription::read_response(status.parse().unwrap_or(0), body)
+        }))
+    }
+}
 
 #[derive(Clone)]
 struct TimelineDrag {
@@ -111,10 +161,17 @@ pub fn render_tab_lyrics(ui: &mut Ui, state: &mut AppState) {
         .as_ref()
         .map(|d| d.preview.clone())
         .unwrap_or_else(|| state.document.lyrics.clone());
+    let compact = is_compact(ui.ctx());
+    let shown = compact.then(|| pane(ui, "lyrics", &["Líneas", "Sílabas"]));
     let size = ui.available_size().max(vec2(0.0, 0.0));
     let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
-    let gap = ui.spacing().item_spacing.x.min(rect.width());
-    let sidebar_width = 320.0_f32.min((rect.width() - gap) * 0.40);
+    // On a phone each pane takes the whole width in turn.
+    let gap = if compact { 0.0 } else { ui.spacing().item_spacing.x.min(rect.width()) };
+    let sidebar_width = match shown {
+        Some(0) => rect.width(),
+        Some(_) => 0.0,
+        None => 320.0_f32.min((rect.width() - gap) * 0.40),
+    };
     let sidebar_rect = Rect::from_min_size(rect.min, vec2(sidebar_width, rect.height()));
     let editor_rect =
         Rect::from_min_max(Pos2::new(sidebar_rect.right() + gap, rect.top()), rect.max);
@@ -132,13 +189,15 @@ pub fn render_tab_lyrics(ui: &mut Ui, state: &mut AppState) {
             .layout(egui::Layout::top_down(egui::Align::Min)),
     );
     sidebar.set_clip_rect(ui.clip_rect().intersect(sidebar_rect));
-    egui::ScrollArea::vertical()
-        .id_salt("lyrics_lines_scroll")
-        .max_height(sidebar_rect.height())
-        .auto_shrink([false, false])
-        .show(&mut sidebar, |ui| {
-            render_sidebar(ui, state, &mut lyrics, &mut editor)
-        });
+    if shown != Some(1) {
+        egui::ScrollArea::vertical()
+            .id_salt("lyrics_lines_scroll")
+            .max_height(sidebar_rect.height())
+            .auto_shrink([false, false])
+            .show(&mut sidebar, |ui| {
+                render_sidebar(ui, state, &mut lyrics, &mut editor)
+            });
+    }
     let mut detail = ui.new_child(
         egui::UiBuilder::new()
             .id_salt("lyrics_editor_pane")
@@ -146,16 +205,22 @@ pub fn render_tab_lyrics(ui: &mut Ui, state: &mut AppState) {
             .layout(egui::Layout::top_down(egui::Align::Min)),
     );
     detail.set_clip_rect(ui.clip_rect().intersect(editor_rect));
-    detail.heading("Sílabas");
-    render_native_lyrics_preview(&mut detail, state, &mut lyrics, &mut editor);
-    let detail_scroll_height = detail.available_height().max(0.0);
-    egui::ScrollArea::vertical()
-        .id_salt("lyrics_editor_scroll")
-        .max_height(detail_scroll_height)
-        .auto_shrink([false, false])
-        .show(&mut detail, |ui| {
-            render_detail(ui, state, &mut lyrics, &mut editor)
-        });
+    if shown != Some(0) {
+        if !compact {
+            detail.heading("Sílabas");
+        }
+        if !crate::studio::WEB {
+            render_native_lyrics_preview(&mut detail, state, &mut lyrics, &mut editor);
+        }
+        let detail_scroll_height = detail.available_height().max(0.0);
+        egui::ScrollArea::vertical()
+            .id_salt("lyrics_editor_scroll")
+            .max_height(detail_scroll_height)
+            .auto_shrink([false, false])
+            .show(&mut detail, |ui| {
+                render_detail(ui, state, &mut lyrics, &mut editor)
+            });
+    }
 
     if editor.show_bulk_editor {
         let mut open = true;
@@ -165,7 +230,7 @@ pub fn render_tab_lyrics(ui: &mut Ui, state: &mut AppState) {
             .collapsible(false)
             .resizable(true)
             .default_size(vec2(600.0, 480.0))
-            .show(ui.ctx(), |ui| {
+            .fit(ui.ctx()).show(ui.ctx(), |ui| {
                 ui.label(egui::RichText::new("Edita el LRC completo, pega YRC/JSON/YAML o escribe texto plano (una línea por frase):").color(COLOR_TEXT_MUTED));
                 ui.horizontal_wrapped(|ui| {
                     ui.selectable_value(&mut editor.mode, SyncMode::Words, "Por palabras");
@@ -292,9 +357,10 @@ fn render_sans_dialogue(ui: &mut Ui, settings: &mut Option<editor_core::document
         });
         ui.horizontal_wrapped(|ui| {
             if ui.button("Elegir voz…").clicked() {
-                if let Some(path) = rfd::FileDialog::new().add_filter("Voz", &["wav", "ogg", "mp3"]).pick_file() {
-                    dialogue.voice_file = path.to_string_lossy().into_owned();
-                }
+                file_dialog::open(VOICE_FILE, "Voz", &["wav", "ogg", "mp3"]);
+            }
+            if let Some(path) = file_dialog::take(VOICE_FILE) {
+                dialogue.voice_file = path.to_string_lossy().into_owned();
             }
             if !dialogue.voice_file.is_empty() && ui.button("Quitar voz").clicked() {
                 dialogue.voice_file.clear();
@@ -342,6 +408,20 @@ fn render_sidebar(
         state.selected_lyrics_word = None;
         editor.drag = None;
     }
+    if let Some(path) = file_dialog::take(LYRICS_FILE) {
+        let yaml = path.extension().is_some_and(|extension| {
+            extension.eq_ignore_ascii_case("yaml") || extension.eq_ignore_ascii_case("yml")
+        });
+        match editor_platform::fs::read_to_string(path) {
+            Ok(content) => {
+                editor.raw = content;
+                import_into_track(state, lyrics, editor, yaml);
+            }
+            Err(error) => {
+                state.set_status(format!("No se pudo leer la letra: {error}"), COLOR_ERROR)
+            }
+        }
+    }
     ui.separator();
     ui.horizontal_wrapped(|ui| {
         if ui.button("+ Añadir Línea").clicked() {
@@ -361,23 +441,7 @@ fn render_sidebar(
         ui.menu_button("Más…", |ui| {
             if ui.button("Importar letra…").clicked() {
                 ui.close_menu();
-                if let Some(path) = rfd::FileDialog::new()
-                    .add_filter("Letras", &["lrc", "yrc", "json", "yaml", "yml", "txt"])
-                    .pick_file()
-                {
-                    let yaml = path.extension().is_some_and(|extension| {
-                        extension.eq_ignore_ascii_case("yaml") || extension.eq_ignore_ascii_case("yml")
-                    });
-                    match std::fs::read_to_string(path) {
-                        Ok(content) => {
-                            editor.raw = content;
-                            import_into_track(state, lyrics, editor, yaml);
-                        }
-                        Err(error) => {
-                            state.set_status(format!("No se pudo leer la letra: {error}"), COLOR_ERROR)
-                        }
-                    }
-                }
+                file_dialog::open(LYRICS_FILE, "Letras", &["lrc", "yrc", "json", "yaml", "yml", "txt"]);
             }
             ui.menu_button("Exportar letra", |ui| {
                 for (label, format) in [
@@ -550,12 +614,11 @@ fn export_file(state: &mut AppState, lyrics: &LyricsDocument, track: LyricsTrack
         state.set_status("No se pudo generar la letra.", COLOR_ERROR);
         return;
     };
-    if let Some(path) = rfd::FileDialog::new()
-        .add_filter("Letra", &[extension])
-        .set_file_name(format!("lyrics.{extension}"))
-        .save_file()
-    {
-        match std::fs::write(path, content) {
+    if let Some(path) = file_dialog::save("Letra", extension, &format!("lyrics.{extension}")) {
+        let written = editor_platform::fs::write(&path, content)
+            .map_err(|error| error.to_string())
+            .and_then(|()| file_dialog::deliver(&path));
+        match written {
             Ok(()) => state.set_status("Letra exportada.", COLOR_SUCCESS),
             Err(error) => {
                 state.set_status(format!("No se pudo guardar la letra: {error}"), COLOR_ERROR)
@@ -657,7 +720,11 @@ fn render_detail(
             editor.scroll = (state.audio.playhead_seconds - 1.0).max(0.0);
         }
         ui.label(egui::RichText::new("?").color(COLOR_TEXT_MUTED)).on_hover_text(
-            "Arrastra una frase para moverla; arrastra el borde derecho para su duración. Doble clic en una sílaba para editarla. Rueda: desplazar; Ctrl + rueda: zoom.",
+            if crate::studio::WEB {
+                "Arrastra una frase para moverla; arrastra el borde derecho para su duración. Toca dos veces una sílaba para editarla."
+            } else {
+                "Arrastra una frase para moverla; arrastra el borde derecho para su duración. Doble clic en una sílaba para editarla. Rueda: desplazar; Ctrl + rueda: zoom."
+            },
         );
     });
     render_timeline(ui, state, lyrics, editor);
@@ -1734,7 +1801,7 @@ fn poll_transcription(editor: &mut LyricsUi) {
     let result = editor
         .ai_job
         .as_ref()
-        .and_then(|job| job.lock().ok().and_then(|mut value| value.take()));
+        .and_then(TranscriptionJob::poll);
     if let Some(result) = result {
         editor.ai_result = Some(result);
         editor.ai_job = None;
@@ -1774,7 +1841,10 @@ fn render_transcription(
         ui.small("La clave sólo se conserva durante esta sesión. También puedes usar MUSICGAME_DEEPGRAM_API_KEY. Idioma vacío o auto: detectar idioma.");
         ui.horizontal_wrapped(|ui| {
             if ui.add_enabled(editor.ai_job.is_none(), egui::Button::new("Elegir audio o voz")).clicked() {
-                editor.ai_audio = rfd::FileDialog::new().add_filter("Audio", &["wav", "ogg", "mp3", "flac", "m4a", "aac"]).pick_file();
+                file_dialog::open(AI_AUDIO, "Audio", file_dialog::AUDIO);
+            }
+            if let Some(path) = file_dialog::take(AI_AUDIO) {
+                editor.ai_audio = Some(path);
             }
             let (preferred, is_vocals) = preferred_transcription_audio(state);
             let label = if is_vocals { "Usar voces de la canción" } else { "Usar audio de la canción" };
@@ -1791,18 +1861,13 @@ fn render_transcription(
         if let Some(path) = &editor.ai_audio { ui.label(path.display().to_string()); }
         if ui.add_enabled(editor.ai_job.is_none() && editor.ai_audio.is_some() && !editor.ai_key.trim().is_empty(),
             egui::Button::new("Enviar audio y transcribir")).clicked() {
-            let job: TranscriptionJob = Arc::new(Mutex::new(None));
-            let output = job.clone();
             let path = editor.ai_audio.clone().unwrap();
             let options = TranscriptionOptions { api_key: editor.ai_key.clone(), model: editor.ai_model.clone(), language: editor.ai_language.clone() };
-            let context = ui.ctx().clone();
-            std::thread::spawn(move || {
-                let result = transcribe_file(&path, options);
-                if let Ok(mut slot) = output.lock() { *slot = Some(result); }
-                context.request_repaint();
-            });
-            editor.ai_job = Some(job);
             editor.ai_result = None;
+            match TranscriptionJob::start(ui.ctx(), path, options) {
+                Ok(job) => editor.ai_job = Some(job),
+                Err(error) => editor.ai_result = Some(Err(error)),
+            }
             editor.ai_document = Some(state.document.id);
         }
         if editor.ai_job.is_some() {

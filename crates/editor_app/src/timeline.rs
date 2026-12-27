@@ -72,13 +72,18 @@ pub fn render_timeline(ui: &mut Ui, state: &mut AppState) {
     }
 
     // 2. Draw Musical Ruler ticks and labels
-    let step_sec = if song_dur > 180.0 {
+    let preferred_step = if song_dur > 180.0 {
         10.0
     } else if song_dur > 60.0 {
         5.0
     } else {
         2.0
     };
+    // Labels are about 30 points wide.
+    let step_sec = [2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 300.0]
+        .into_iter()
+        .find(|step| *step >= preferred_step && step / song_dur * rect.width() >= 38.0)
+        .unwrap_or(600.0);
 
     let mut sec = 0.0f32;
     while sec <= song_dur {

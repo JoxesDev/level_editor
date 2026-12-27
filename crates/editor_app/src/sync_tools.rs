@@ -1,5 +1,7 @@
 //! Native tempo map, tap tempo, audio offset and meter editor.
+use crate::compact::FitScreen;
 use crate::app_state::AppState;
+use crate::tempo_detect::{self, TempoDetectState};
 use crate::theme::{COLOR_ACCENT_TEAL, COLOR_TEXT_MUTED, COLOR_WARNING};
 use editor_core::commands::Command;
 use editor_core::document::TimeSignatureChange;
@@ -51,6 +53,7 @@ struct SyncToolsState {
     offset: f32,
     offset_dirty: bool,
     tap: TapTempo,
+    detect: TempoDetectState,
 }
 impl Default for SyncToolsState {
     fn default() -> Self {
@@ -65,6 +68,7 @@ impl Default for SyncToolsState {
             offset: 0.0,
             offset_dirty: false,
             tap: TapTempo::default(),
+            detect: TempoDetectState::default(),
         }
     }
 }
@@ -91,7 +95,14 @@ pub fn render_sync_tools(ctx: &Context, state: &mut AppState) {
         )
         .max(0);
     if !tools.was_open || tools.document_id != Some(state.document.id) {
+        // Closing the window keeps an analysis; opening another song does not.
+        let detect = if tools.document_id == Some(state.document.id) {
+            std::mem::take(&mut tools.detect)
+        } else {
+            TempoDetectState::default()
+        };
         tools = SyncToolsState {
+            detect,
             was_open: true,
             document_id: Some(state.document.id),
             target_tick: cursor_tick,
@@ -120,7 +131,7 @@ pub fn render_sync_tools(ctx: &Context, state: &mut AppState) {
         .max_width((ctx.screen_rect().width() - 40.0).max(300.0))
         .max_height((ctx.screen_rect().height() - 100.0).max(300.0))
         .vscroll(true)
-        .show(ctx, |ui| {
+        .fit(ctx).show(ctx, |ui| {
             ui.label("Los cambios se aplican desde su tick y se pueden deshacer.");
             ui.horizontal_wrapped(|ui| {
                 ui.checkbox(&mut tools.follow_cursor, "Usar posición del cursor");
@@ -128,6 +139,8 @@ pub fn render_sync_tools(ctx: &Context, state: &mut AppState) {
                 ui.add_enabled(!tools.follow_cursor, egui::DragValue::new(&mut tools.target_tick).range(0..=i64::MAX).speed(1.0));
                 ui.monospace(format_position(tools.target_tick, state.document.resolution, &state.document.time_signatures));
             });
+            ui.separator();
+            tempo_detect::render(ui, state, &mut tools.detect);
             ui.separator();
             ui.strong("Tempo (BPM)");
             ui.horizontal_wrapped(|ui| {

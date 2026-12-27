@@ -1,6 +1,6 @@
 # Funciones del editor web adaptadas a la app nativa
 
-Origen de referencia: `C:\dev\musicgame\front`. La app continúa usando Rust/egui para edición, rodio para audio y el Player C# de Unity para la previsualización real. No requiere Next.js, Node ni un servidor web para ejecutarse.
+Origen de referencia: `C:\dev\musicgame\front`. La app continúa usando Rust/egui para edición, cpal/symphonia para audio y el Player C# de Unity para la previsualización real. No requiere Next.js, Node ni un servidor web para ejecutarse.
 
 | Funciones de referencia | Equivalente nativo |
 | --- | --- |

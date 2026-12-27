@@ -1,9 +1,10 @@
+use crate::compact::{is_compact, FitScreen};
 use crate::app_state::AppState;
 use crate::theme::*;
 use editor_core::commands::Command;
 use editor_core::document::{ChartEvent, Note, Track};
 use editor_core::note_tools::{self, NoteClipboard, DIFFICULTIES, INSTRUMENTS};
-use egui::{Button, Context, Id, Key, PointerButton, Pos2, Rect, Response, Stroke, Ui};
+use egui::{Button, Context, Id, Key, PointerButton, Pos2, Rect, Response, Stroke, Ui, Vec2};
 use std::collections::HashSet;
 use uuid::Uuid;
 
@@ -14,6 +15,8 @@ pub enum NoteTool {
     Select,
     Effect,
     Section,
+    /// Dragging moves through the song; for screens without a wheel.
+    Scroll,
 }
 
 #[derive(Clone)]
@@ -144,7 +147,7 @@ pub fn render_note_toolbar(ui: &mut Ui, state: &mut AppState) -> bool {
     let mut tools = load_tools(ui.ctx());
     let previous_layout = tools.horizontal;
     let previous_tool = tools.tool;
-    ui.horizontal_wrapped(|ui| {
+    crate::compact::toolbar(ui, "note_toolbar", |ui| {
         let current = state
             .document
             .active_track()
@@ -263,6 +266,10 @@ pub fn render_note_toolbar(ui: &mut Ui, state: &mut AppState) -> bool {
         selection_menu.response.on_hover_text(
             "Arrastra las notas seleccionadas para moverlas. Shift suma a la selección.",
         );
+        if is_compact(ui.ctx()) || ui.input(|i| i.has_touch_screen()) {
+            ui.selectable_value(&mut tools.tool, NoteTool::Scroll, "Mover")
+                .on_hover_text("Arrastra para avanzar por la canción sin tocar las notas.");
+        }
         ui.selectable_value(&mut tools.tool,NoteTool::Effect,"Efecto");
         ui.selectable_value(&mut tools.tool,NoteTool::Section,"Sección");
         if tools.tool == NoteTool::Effect {
@@ -318,14 +325,14 @@ fn render_selection_actions(ui: &mut Ui, state: &mut AppState) {
         .active_track()
         .is_some_and(|track| !track.notes.is_empty());
     if ui
-        .add_enabled(has_notes, Button::new("Seleccionar todo  Ctrl+A"))
+        .add_enabled(has_notes, Button::new(shortcut_label("Seleccionar todo", "Ctrl+A")))
         .clicked()
     {
         select_all(state);
         ui.close_menu();
     }
     if ui
-        .add_enabled(has_selected(state), Button::new("Quitar selección  Esc"))
+        .add_enabled(has_selected(state), Button::new(shortcut_label("Quitar selección", "Esc")))
         .clicked()
     {
         state.selected_notes.clear();
@@ -344,14 +351,14 @@ fn render_note_actions(ui: &mut Ui, state: &mut AppState, tools: &mut NoteTools)
     render_selection_actions(ui, state);
     ui.separator();
     if ui
-        .add_enabled(has_selection, Button::new("Copiar  Ctrl+C"))
+        .add_enabled(has_selection, Button::new(shortcut_label("Copiar", "Ctrl+C")))
         .clicked()
     {
         copy_notes(state, tools);
         ui.close_menu();
     }
     if ui
-        .add_enabled(has_selection, Button::new("Cortar  Ctrl+X"))
+        .add_enabled(has_selection, Button::new(shortcut_label("Cortar", "Ctrl+X")))
         .clicked()
     {
         copy_notes(state, tools);
@@ -361,7 +368,7 @@ fn render_note_actions(ui: &mut Ui, state: &mut AppState, tools: &mut NoteTools)
     if ui
         .add_enabled(
             !tools.clipboard.notes.is_empty(),
-            Button::new("Pegar en cursor  Ctrl+V"),
+            Button::new(shortcut_label("Pegar en cursor", "Ctrl+V")),
         )
         .clicked()
     {
@@ -371,7 +378,7 @@ fn render_note_actions(ui: &mut Ui, state: &mut AppState, tools: &mut NoteTools)
     if ui
         .add_enabled(
             has_selection,
-            Button::new("Duplicar a continuación  Ctrl+D"),
+            Button::new(shortcut_label("Duplicar a continuación", "Ctrl+D")),
         )
         .clicked()
     {
@@ -379,7 +386,7 @@ fn render_note_actions(ui: &mut Ui, state: &mut AppState, tools: &mut NoteTools)
         ui.close_menu();
     }
     if ui
-        .add_enabled(has_selection, Button::new("Cuantizar selección  Q"))
+        .add_enabled(has_selection, Button::new(shortcut_label("Cuantizar selección", "Q")))
         .clicked()
     {
         quantize_selected_notes(state);
@@ -409,7 +416,7 @@ fn render_note_actions(ui: &mut Ui, state: &mut AppState, tools: &mut NoteTools)
         ui.close_menu();
     }
     if ui
-        .add_enabled(has_selection, Button::new("Eliminar  Supr"))
+        .add_enabled(has_selection, Button::new(shortcut_label("Eliminar", "Supr")))
         .clicked()
     {
         delete_selected_notes(state);
@@ -687,7 +694,7 @@ fn render_generator(ctx: &Context, state: &mut AppState) {
         .open(&mut open)
         .collapsible(false)
         .resizable(false)
-        .show(ctx, |ui| {
+        .fit(ctx).show(ctx, |ui| {
             ui.label(
                 "Conserva el porcentaje indicado del total de notas de origen en todos los carriles.",
             );
@@ -842,10 +849,14 @@ pub fn render_notes_inspector(ui: &mut Ui, state: &mut AppState) {
         );
         ui.add_space(6.0);
         ui.label(
-            egui::RichText::new("Clic pone o quita una nota; arrastra para crear un hold. Clic derecho abre el menú de edición.")
-                .color(COLOR_TEXT_MUTED),
+            egui::RichText::new(if crate::studio::WEB {
+                "Toca para poner o quitar una nota; arrastra para crear un hold. Mantén pulsado para abrir el menú de edición. Usa dos dedos para moverte y hacer zoom."
+            } else {
+                "Clic pone o quita una nota; arrastra para crear un hold. Clic derecho abre el menú de edición."
+            })
+            .color(COLOR_TEXT_MUTED),
         );
-        if ui.link("Ver atajos de teclado").clicked() {
+        if !crate::studio::WEB && ui.link("Ver atajos de teclado").clicked() {
             state.studio.help_open = true;
         }
         return;
@@ -940,7 +951,7 @@ pub fn render_notes_inspector(ui: &mut Ui, state: &mut AppState) {
         if ui.button("Convertir selección a Tap").clicked() {
             set_selected_sustain(state, 0);
         }
-        if ui.button("Eliminar (Supr)").clicked() {
+        if ui.button(if crate::studio::WEB { "Eliminar" } else { "Eliminar (Supr)" }).clicked() {
             delete_selected_notes(state);
         }
     });
@@ -950,6 +961,15 @@ pub fn render_notes_inspector(ui: &mut Ui, state: &mut AppState) {
 pub struct NoteHit {
     pub id: Uuid,
     pub tail: bool,
+}
+
+/// Phones have no keyboard, so the web version leaves the shortcut out.
+fn shortcut_label(name: &str, keys: &str) -> String {
+    if crate::studio::WEB {
+        name.into()
+    } else {
+        format!("{name}  {keys}")
+    }
 }
 
 pub fn canvas_pointer_blocked(response: &Response) -> bool {
@@ -967,6 +987,49 @@ pub fn canvas_pointer_blocked(response: &Response) -> bool {
         blocked
     });
     menu_open || dismissed
+}
+
+/// Fingers replace the wheel: two of them move through the song and zoom, and
+/// one is enough beside the lanes or with the scrolling tool. Returns how far
+/// the canvas was dragged; the notes must not react to that drag.
+pub fn touch_navigation(
+    ui: &Ui,
+    state: &mut AppState,
+    response: &Response,
+    in_lanes: impl Fn(Pos2) -> bool,
+) -> Option<Vec2> {
+    let id = response.id.with("touch_navigation");
+    let mut tools = load_tools(ui.ctx());
+    let (gesture, touch, down, origin, delta) = ui.input(|i| {
+        (
+            i.multi_touch(),
+            i.has_touch_screen(),
+            i.pointer.primary_down(),
+            i.pointer.press_origin(),
+            i.pointer.delta(),
+        )
+    });
+    // A finger left over from a gesture must not start editing.
+    let mut active = ui.ctx().data(|data| data.get_temp::<bool>(id)).unwrap_or(false)
+        || crate::compact::LongPress::just_used(ui.ctx());
+    let mut movement = Vec2::ZERO;
+    if let Some(gesture) = gesture.filter(|gesture| response.rect.contains(gesture.start_pos)) {
+        active = true;
+        movement = gesture.translation_delta;
+        state.pixels_per_second = (state.pixels_per_second * gesture.zoom_delta).clamp(2.0, 500.0);
+    } else if response.dragged_by(PointerButton::Primary)
+        && (tools.tool == NoteTool::Scroll
+            || touch && origin.is_some_and(|origin| !in_lanes(origin)))
+    {
+        active = true;
+        movement = delta;
+    }
+    // The release still belongs to the gesture, so this clears one frame later.
+    ui.ctx().data_mut(|data| data.insert_temp(id, active && down));
+    if active && tools.drag.take().is_some() {
+        save_tools(ui.ctx(), tools);
+    }
+    active.then_some(movement)
 }
 
 /// One interaction implementation for the Unity-shaped vertical canvas and DAW.
@@ -1008,6 +1071,10 @@ pub fn interact_notes(
                 }
             }
         });
+    }
+    if tools.tool == NoteTool::Scroll {
+        save_tools(ui.ctx(), tools);
+        return;
     }
     if tools.tool == NoteTool::Effect || tools.tool == NoteTool::Section {
         if response.clicked() {
@@ -1153,6 +1220,8 @@ pub fn interact_notes(
                 let (tick, lane) = point(pos, None);
                 if let Some(target) = hit(pos) {
                     if tools.tool == NoteTool::Select || additive {
+                        // Without a keyboard, each tap adds or removes a note.
+                        let additive = additive || ui.input(|i| i.has_touch_screen());
                         if !additive {
                             state.selected_notes.clear();
                         }

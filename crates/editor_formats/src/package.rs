@@ -5,10 +5,10 @@ use crate::{
     song_config::SongConfig,
 };
 use editor_core::document::ProjectDocument;
+use editor_platform::fs;
 use std::{
     collections::HashSet,
-    fs,
-    io::{self, Write},
+    io::{self, Read, Write},
     path::{Path, PathBuf},
 };
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
@@ -29,8 +29,7 @@ pub fn export_package_zip(
     let mut media = media.to_vec();
     if let Some((source, mut name)) = background_media(doc)? {
         if let Some(existing) = media.iter().find(|item| {
-            item.source_path
-                .canonicalize()
+            fs::canonicalize(&item.source_path)
                 .is_ok_and(|path| path == source)
         }) {
             // Callers may already collect the background along with the cover.
@@ -59,8 +58,7 @@ pub fn export_package_zip(
     }
     if let Some((source, mut name)) = font_media(doc)? {
         if let Some(existing) = media.iter().find(|item| {
-            item.source_path
-                .canonicalize()
+            fs::canonicalize(&item.source_path)
                 .is_ok_and(|path| path == source)
         }) {
             let extension = Path::new(&existing.archive_name)
@@ -178,7 +176,7 @@ pub fn export_package_zip(
                 item.source_path.display()
             )));
         }
-        if output.exists() && item.source_path.canonicalize()? == output.canonicalize()? {
+        if fs::exists(output) && fs::canonicalize(&item.source_path)? == fs::canonicalize(output)? {
             return Err(FormatError::Invalid(
                 "El ZIP no puede reemplazar un archivo de medio".into(),
             ));
@@ -227,6 +225,51 @@ pub fn export_package_zip(
         let _ = fs::remove_file(&temporary);
     }
     result
+}
+
+/// Bundles finished files that belong together.
+pub fn zip_files(files: &[PathBuf], output: &Path) -> Result<(), FormatError> {
+    let invalid = |error: zip::result::ZipError| FormatError::Invalid(error.to_string());
+    let mut writer = ZipWriter::new(fs::File::create(output)?);
+    for path in files {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        writer
+            .start_file(name, SimpleFileOptions::default())
+            .map_err(invalid)?;
+        io::copy(&mut fs::File::open(path)?, &mut writer)?;
+    }
+    writer.finish().map_err(invalid)?;
+    Ok(())
+}
+
+/// Extracts a song into `folder` without its inner folders, as songs are flat.
+pub fn extract_zip(archive: &Path, folder: &Path) -> Result<Vec<PathBuf>, FormatError> {
+    const MAX_BYTES: u64 = 1024 * 1024 * 1024;
+    let invalid = |error: zip::result::ZipError| FormatError::Invalid(error.to_string());
+    let mut archive = zip::ZipArchive::new(fs::File::open(archive)?).map_err(invalid)?;
+    fs::create_dir_all(folder)?;
+    let mut paths = Vec::new();
+    let mut left = MAX_BYTES;
+    for index in 0..archive.len() {
+        let entry = archive.by_index(index).map_err(invalid)?;
+        let full = entry.name().replace('\\', "/");
+        let name = full.rsplit('/').next().unwrap_or_default().to_owned();
+        if name.is_empty() || name.starts_with('.') || full.starts_with("__MACOSX/") {
+            continue;
+        }
+        let path = folder.join(&name);
+        if paths.contains(&path) {
+            return Err(FormatError::Invalid(format!(
+                "El ZIP contiene varios archivos llamados {name}"
+            )));
+        }
+        let copied = io::copy(&mut entry.take(left + 1), &mut fs::File::create(&path)?)?;
+        left = left
+            .checked_sub(copied)
+            .ok_or_else(|| FormatError::Invalid("El ZIP supera 1 GB descomprimido".into()))?;
+        paths.push(path);
+    }
+    Ok(paths)
 }
 
 fn song_ini(doc: &ProjectDocument) -> String {

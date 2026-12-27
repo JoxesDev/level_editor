@@ -81,3 +81,24 @@ pub fn apply_capcut_theme(ctx: &egui::Context) {
 
     ctx.set_style(style);
 }
+
+/// Fingers need larger targets than a mouse pointer.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub fn apply_touch_sizes(ctx: &egui::Context) {
+    // Holding a finger still opens the menu of a right click.
+    ctx.options_mut(|options| {
+        options.input_options.max_click_duration = crate::compact::MAX_TAP_SECONDS;
+    });
+    ctx.style_mut(|style| {
+        style.spacing.interact_size = egui::vec2(40.0, 34.0);
+        style.spacing.button_padding = egui::vec2(9.0, 7.0);
+        style.spacing.item_spacing = egui::vec2(8.0, 7.0);
+        style.spacing.icon_width = 22.0;
+        style.spacing.icon_width_inner = 13.0;
+        style.spacing.slider_width = 130.0;
+        style.interaction.resize_grab_radius_side = 10.0;
+        style.interaction.resize_grab_radius_corner = 18.0;
+        // Labels are for scrolling with a finger, not for selecting text.
+        style.interaction.selectable_labels = false;
+    });
+}

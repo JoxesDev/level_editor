@@ -430,17 +430,17 @@ impl ProjectDocument {
             return None;
         }
         let file = PathBuf::from(file);
-        let path = if file.is_absolute() {
+        let path = if editor_platform::is_absolute(&file) {
             file
         } else {
             self.source_folder
                 .as_ref()
                 .map_or_else(|| file.clone(), |folder| folder.join(&file))
         };
-        Some(if path.is_absolute() {
+        Some(if editor_platform::is_absolute(&path) {
             path
         } else {
-            std::env::current_dir().unwrap_or_default().join(path)
+            editor_platform::current_dir().join(path)
         })
     }
 

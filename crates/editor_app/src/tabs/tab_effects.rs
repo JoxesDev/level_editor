@@ -1,4 +1,5 @@
 ﻿use crate::app_state::{AppState, EffectTrackKind};
+use crate::compact::{compact_pane, is_compact, is_low, pane};
 use crate::theme::*;
 use editor_core::commands::Command;
 use editor_core::document::ChartEvent;
@@ -50,7 +51,22 @@ pub fn event_category_to_kind(name: &str) -> EffectTrackKind {
     }
 }
 
+/// A phone on its side only has room for one of the panes.
+fn render_low_effects(ui: &mut Ui, state: &mut AppState) {
+    match pane(ui, "effects_low", &["Línea", "Monitor", "Efectos", "Ajustes"]) {
+        0 => effects_workspace::timeline(ui, state),
+        1 => render_effects_notes_monitor(ui, state),
+        2 => effects_workspace::catalog(ui, state),
+        _ => effects_workspace::inspector(ui, state),
+    }
+    effects_tools::show_window(ui.ctx(), state);
+}
+
 pub fn render_tab_effects(ui: &mut Ui, state: &mut AppState) {
+    if is_low(ui.ctx()) {
+        render_low_effects(ui, state);
+        return;
+    }
     let size = ui.available_size().max(vec2(0.0, 0.0));
     let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
 
@@ -89,6 +105,19 @@ pub fn render_tab_effects(ui: &mut Ui, state: &mut AppState) {
         ],
         Stroke::new(1.0_f32, COLOR_BORDER),
     );
+
+    if is_compact(ui.ctx()) {
+        let mut top = compact_pane(ui, "effects_top_pane", top_rect);
+        match pane(&mut top, "effects", &["Monitor", "Efectos", "Ajustes"]) {
+            0 => render_effects_notes_monitor(&mut top, state),
+            1 => effects_workspace::catalog(&mut top, state),
+            _ => effects_workspace::inspector(&mut top, state),
+        }
+        let mut timeline = compact_pane(ui, "effects_capcut_timeline_pane", timeline_rect);
+        effects_workspace::timeline(&mut timeline, state);
+        effects_tools::show_window(ui.ctx(), state);
+        return;
+    }
 
     // 2. Top Area: 3 Columns (Catalog, Highway Monitor, Inspector)
     let gap = ui.spacing().item_spacing.x.min(top_rect.width() / 4.0);
@@ -179,7 +208,7 @@ fn add_event(state: &mut AppState, tick: i64, name: &str) {
     state.set_status(format!("Efecto añadido en tick {tick}"), COLOR_ACCENT_TEAL);
 }
 
-fn render_effects_notes_monitor(ui: &mut Ui, state: &mut AppState) {
+pub(super) fn render_effects_notes_monitor(ui: &mut Ui, state: &mut AppState) {
     let avail = ui.available_size();
     if avail.x <= 10.0 || avail.y <= 10.0 {
         return;
@@ -195,7 +224,9 @@ fn render_effects_notes_monitor(ui: &mut Ui, state: &mut AppState) {
         );
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            super::tab_preview::preview_fps_selector(ui, state);
+            if !crate::studio::WEB {
+                super::tab_preview::preview_fps_selector(ui, state);
+            }
         });
     });
 

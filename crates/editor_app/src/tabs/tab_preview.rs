@@ -16,8 +16,26 @@ pub fn preview_fps_selector(ui: &mut Ui, state: &mut AppState) {
         .on_hover_text("Límite de captura de Unity. La tasa real depende de la resolución y la carga del nivel.");
 }
 
+/// The game itself needs Unity, so the browser draws its own approximation.
+fn render_simulated_preview(ui: &mut Ui, state: &mut AppState) {
+    crate::compact::toolbar(ui, "preview_toolbar", |ui| {
+        ui.label("Velocidad");
+        ui.add(
+            egui::Slider::new(&mut state.preview_note_speed, 1.0..=7.0)
+                .step_by(0.5)
+                .suffix(" u/s"),
+        );
+        ui.label(egui::RichText::new("Vista aproximada del juego").color(COLOR_TEXT_MUTED));
+    });
+    super::tab_effects::render_effects_notes_monitor(ui, state);
+}
+
 /// The preview displays frames produced by the actual Game scene in Unity.
 pub fn render_tab_preview(ui: &mut Ui, state: &mut AppState) {
+    if crate::studio::WEB {
+        render_simulated_preview(ui, state);
+        return;
+    }
     ui.horizontal_wrapped(|ui| {
         ui.selectable_value(&mut state.preview_1_to_1, true, "100 % · 1:1");
         ui.selectable_value(&mut state.preview_1_to_1, false, "Ajustar");

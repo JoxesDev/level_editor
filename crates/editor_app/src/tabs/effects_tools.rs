@@ -1,4 +1,5 @@
 //! Native tools for arranging and reviewing the game's event vocabulary.
+use crate::compact::FitScreen;
 use crate::app_state::AppState;
 use crate::theme::*;
 use editor_core::commands::Command;
@@ -412,7 +413,7 @@ pub fn show_window(ctx: &Context, state: &mut AppState) {
         .max_width((ctx.screen_rect().width() - 40.0).max(300.0))
         .max_height((ctx.screen_rect().height() - 110.0).max(300.0))
         .vscroll(true)
-        .show(ctx, |ui| {
+        .fit(ctx).show(ctx, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.selectable_value(&mut tools.page, ToolPage::Generator, "Auto-Generador");
                 ui.selectable_value(&mut tools.page, ToolPage::Palette, "Paleta Manual");

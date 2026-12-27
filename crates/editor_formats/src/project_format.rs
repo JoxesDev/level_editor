@@ -1,6 +1,6 @@
 use crate::importer::FormatError;
 use editor_core::document::ProjectDocument;
-use std::fs;
+use editor_platform::fs;
 use std::path::Path;
 
 pub fn save_project_file(doc: &ProjectDocument, path: &Path) -> Result<(), FormatError> {
