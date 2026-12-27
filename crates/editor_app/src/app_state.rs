@@ -23,6 +23,17 @@ pub enum EditorTab {
     Previsualizacion,
 }
 
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+impl EditorTab {
+    pub const ALL: [Self; 5] = [
+        Self::Notas,
+        Self::UiEditor,
+        Self::Efectos,
+        Self::Lyrics,
+        Self::Previsualizacion,
+    ];
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EffectTrackKind {
     Fondo,

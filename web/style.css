@@ -17,10 +17,28 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* iOS paints the status bar with the colour of a solid fixed element at the top
+   edge, more than 10px tall. Without one it blurs the first row of buttons. */
+#edge {
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--edge, 0px);
+  background-color: #181b21;
+}
+
+@media (display-mode: standalone) {
+  :root {
+    --edge: max(12px, env(safe-area-inset-top));
+  }
+}
+
 /* Clear of the notch and the home bar. `--keyboard` is set by main.js. */
 #stage {
   position: fixed;
-  top: env(safe-area-inset-top);
+  top: max(env(safe-area-inset-top), var(--edge, 0px));
   left: env(safe-area-inset-left);
   right: env(safe-area-inset-right);
   bottom: max(env(safe-area-inset-bottom), var(--keyboard, 0px));

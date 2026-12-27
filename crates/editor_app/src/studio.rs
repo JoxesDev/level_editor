@@ -103,10 +103,20 @@ pub fn discover_recovery(state: &mut AppState) {
     match load_project_file(&path) {
         Ok(document) => {
             state.load_document(document);
-            state.studio.project_path = fs::read_to_string(session_path())
-                .ok()
+            let session = fs::read_to_string(session_path()).unwrap_or_default();
+            let mut lines = session.lines();
+            state.studio.project_path = lines
+                .next()
                 .map(PathBuf::from)
                 .filter(|path| fs::is_file(path));
+            let tab = lines.next().and_then(|line| line.parse::<u8>().ok());
+            if let Some(tab) = crate::app_state::EditorTab::ALL.into_iter().find(|t| Some(*t as u8) == tab) {
+                state.active_tab = tab;
+            }
+            let playhead = lines.next().and_then(|line| line.parse::<f32>().ok());
+            if let Some(seconds) = playhead.filter(|seconds| seconds.is_finite()) {
+                state.audio.seek(seconds.max(0.0));
+            }
             state.set_status("Se ha recuperado la última sesión.", COLOR_SUCCESS);
         }
         // Asking keeps autosave from replacing a copy that did not open.
@@ -150,8 +160,13 @@ fn save_recovery(state: &mut AppState) -> Result<(), String> {
 
 fn write_session(state: &AppState) -> Result<(), String> {
     let project = state.studio.project_path.clone().unwrap_or_default();
-    fs::write(session_path(), project.to_string_lossy().as_bytes())
-        .map_err(|error| error.to_string())
+    let session = format!(
+        "{}\n{}\n{}",
+        project.display(),
+        state.active_tab as u8,
+        state.audio.playhead_seconds
+    );
+    fs::write(session_path(), session.as_bytes()).map_err(|error| error.to_string())
 }
 
 fn write_recovery(document: &ProjectDocument, path: &Path) -> Result<(), String> {

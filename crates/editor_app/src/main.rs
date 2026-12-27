@@ -223,6 +223,12 @@ fn render_workspace(ctx: &egui::Context, state: &mut AppState) {
 }
 
 impl eframe::App for LevelEditorApp {
+    /// `web::save_session` reaches the app through this; the default one panics.
+    #[cfg(target_arch = "wasm32")]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         self.long_press.filter(ctx, raw_input);
     }

@@ -1986,6 +1986,22 @@ fn touch(id: u64, phase: egui::TouchPhase, pos: Pos2) -> Event {
 }
 
 #[test]
+fn a_system_in_light_mode_keeps_the_dark_editor() {
+    let ctx = egui::Context::default();
+    apply_capcut_theme(&ctx);
+    crate::theme::apply_touch_sizes(&ctx);
+    let input = egui::RawInput {
+        system_theme: Some(egui::Theme::Light),
+        ..Default::default()
+    };
+    let _ = ctx.run(input, |ctx| {
+        let style = ctx.style();
+        assert_eq!(style.visuals.panel_fill, crate::theme::COLOR_PANEL);
+        assert_eq!(style.spacing.interact_size.y, 34.0);
+    });
+}
+
+#[test]
 fn phone_screens_keep_the_main_controls_in_view() {
     for size in PHONES {
         for (tab, panes) in [

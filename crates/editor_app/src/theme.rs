@@ -22,6 +22,8 @@ pub const LANE_COLORS: [Color32; 5] = [
 ];
 
 pub fn apply_capcut_theme(ctx: &egui::Context) {
+    // Styles belong to one theme: a system in light mode would show egui's own.
+    ctx.set_theme(egui::Theme::Dark);
     let mut visuals = Visuals::dark();
 
     visuals.override_text_color = Some(COLOR_TEXT_PRIMARY);
