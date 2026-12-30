@@ -21,7 +21,7 @@ Origen de referencia: `C:\dev\musicgame\front`. La app continúa usando Rust/egu
 | Transcripción IA | Cliente HTTPS nativo Deepgram, modelo/idioma configurables, audio vocal o mezcla, proceso en segundo plano y revisión antes de aplicar |
 | Archivos | Nuevo nivel, abrir carpeta, .chart, .beat y .beatproj; audio separado, arrastrar archivos y ejemplos nativos |
 | Exportación | .chart, .beat, copiar JSON y ZIP con niveles, config.json, song.ini, portada y audios cargados |
-| Sesión | Guardado de proyecto, copia de recuperación automática y al salir, recuperación explícita; clave de IA excluida de guardados |
+| Sesión | Biblioteca local de proyectos con guardado automático, guardado de proyecto en archivo, copia de recuperación automática y al salir, recuperación explícita; clave de IA excluida de guardados |
 | Pantalla completa y ayuda | Botón/F11 y guía de teclado dentro de la app; distribución adaptable al tamaño de ventana |
 
 ## Datos conservados

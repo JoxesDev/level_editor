@@ -515,7 +515,7 @@ impl AppState {
     }
 
     pub fn capture_audio_settings(&mut self) {
-        let settings: Vec<_> = self
+        let mut settings: Vec<_> = self
             .audio
             .stems
             .iter()
@@ -529,6 +529,17 @@ impl AppState {
                 })
             })
             .collect();
+        // A stem whose file is unavailable now (for example, an unplugged drive)
+        // keeps its reference; otherwise an autosave would lose it for good.
+        for saved in &self.document.audio_stems {
+            let path = match &self.document.source_folder {
+                Some(folder) => folder.join(&saved.path),
+                None => saved.path.clone(),
+            };
+            if !path.is_file() && !settings.iter().any(|stem| stem.id == saved.id) {
+                settings.push(saved.clone());
+            }
+        }
         if settings != self.document.audio_stems {
             self.document.audio_stems = settings;
             self.document.increment_revision();

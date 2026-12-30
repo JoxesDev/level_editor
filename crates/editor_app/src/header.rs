@@ -13,6 +13,13 @@ pub fn render_header(ui: &mut Ui, state: &mut AppState) {
                 .color(COLOR_ACCENT_TEAL),
         );
         ui.add_space(6.0);
+        if ui
+            .button("Proyectos")
+            .on_hover_text("Ver y cambiar entre tus proyectos. Los cambios se guardan solos.")
+            .clicked()
+        {
+            crate::project_browser::open(state);
+        }
         crate::studio::render_file_menu(ui, state);
         crate::studio::render_song_menu(ui, state);
         crate::studio::render_analysis_menu(ui, state);

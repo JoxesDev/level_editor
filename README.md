@@ -22,6 +22,26 @@ tools\cargo.cmd build --release --package editor_app --bin level_editor
 Si modificas el servidor MCP, desconéctalo de sus clientes antes de recompilar
 `level_editor_mcp`: Windows bloquea su ejecutable mientras está en uso.
 
+## Mis proyectos
+
+El editor se abre en **Mis proyectos**, con una tarjeta por nivel. Haz clic en una
+para abrirla; el botón **Proyectos** de la barra vuelve a la lista. Puedes buscar,
+ordenar y, desde **•••**, cambiar el nombre, duplicar, mostrar en la carpeta o eliminar.
+
+- Los niveles nuevos y los abiertos desde `.chart`, `.beat` o una carpeta de canción se
+  añaden a la lista con el primer cambio y se guardan solos cada pocos segundos.
+  **Ctrl+S** guarda al momento, sin pedir una ubicación.
+- Los `.beatproj` que tengas en otras carpetas aparecen como **Archivo externo** después
+  de abrirlos. Solo se sobrescriben al pulsar **Guardar**; si cambias de proyecto con
+  cambios pendientes, el editor pregunta. **Duplicar** crea una copia en la lista.
+- **Guardar como...** guarda el proyecto en la ubicación que elijas y continúa en ese archivo.
+- El nombre del proyecto es independiente del título de la canción que se exporta al juego.
+- El audio, las imágenes y las fuentes no se copian: el proyecto recuerda dónde están,
+  así que no muevas ni borres esos archivos.
+
+En Windows se guardan en `%LOCALAPPDATA%\MusicGame2Ds\LevelEditor\projects`. La variable
+`MUSICGAME_EDITOR_PROJECTS_PATH` permite elegir otra carpeta.
+
 La pestaña **Notas** usa los sprites originales de Unity para las notas y los receptores,
 el color global `elementsColor`, la proporción de los carriles y las colas de hold del juego.
 La cuadrícula, selección y zoom temporal son herramientas de edición. La forma de onda se

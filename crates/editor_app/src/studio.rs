@@ -1,5 +1,10 @@
 //! Desktop equivalents of the web editor's file, audio and session tools.
-use crate::{app_state::AppState, theme::*};
+use crate::{
+    app_state::AppState,
+    project_browser::BrowserUi,
+    project_library::{write_atomic, ProjectLibrary},
+    theme::*,
+};
 use editor_core::{commands::Command, document::*};
 use editor_formats::{
     chart_format::{export_chart_file, load_chart_file},
@@ -24,7 +29,20 @@ pub struct StudioState {
     pub gemini_review: crate::gemini_review::ReviewUi,
     pub help_open: bool,
     metadata_draft: Option<ProjectDocument>,
+    pub library: ProjectLibrary,
+    pub browser: BrowserUi,
+    /// Project change waiting for the user to save or discard an external file.
+    pending_action: Option<ProjectAction>,
 }
+
+/// Every way of replacing the open project from the interface.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ProjectAction {
+    New,
+    Open(PathBuf),
+    Demo { showcase: bool },
+}
+
 impl StudioState {
     pub fn new() -> Self {
         Self {
@@ -38,11 +56,16 @@ impl StudioState {
             gemini_review: crate::gemini_review::ReviewUi::default(),
             help_open: false,
             metadata_draft: None,
+            library: ProjectLibrary::new(ProjectLibrary::default_root()),
+            browser: BrowserUi::default(),
+            pending_action: None,
         }
     }
 
     pub fn has_open_modal(&self) -> bool {
         self.recovery_available
+            || self.pending_action.is_some()
+            || self.browser.open
             || self.help_open
             || self.score_import.open
             || self.gemini_review.open
@@ -68,126 +91,238 @@ fn recovery_path() -> PathBuf {
 
 pub fn discover_recovery(state: &mut AppState) {
     if !cfg!(test) && std::env::var_os("MUSICGAME_EDITOR_SCREENSHOT").is_none() {
-        state.studio.recovery_available = recovery_path().is_file();
+        let path = recovery_path();
+        state.studio.recovery_available =
+            path.is_file() && !state.studio.library.recovery_is_redundant(&path);
     }
 }
 
 fn save_recovery(state: &mut AppState) -> Result<(), String> {
     state.capture_audio_settings();
     let path = recovery_path();
-    write_recovery(&state.document, &path)?;
+    write_atomic(&state.document, &path)?;
     state.studio.last_autosaved = Some((state.document.id, state.document.revision));
     state.studio.last_autosave = Instant::now();
     Ok(())
 }
 
-fn write_recovery(document: &ProjectDocument, path: &Path) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-    let temporary = path.with_extension("beatproj.tmp");
-    save_project_file(document, &temporary).map_err(|e| e.to_string())?;
-    // A complete temporary JSON is always written before replacing recovery.
-    std::fs::rename(&temporary, path).map_err(|e| e.to_string())?;
+fn is_saved(state: &AppState) -> bool {
+    state.studio.last_saved == Some((state.document.id, state.document.revision))
+}
+
+/// The open project is a file the user keeps outside the library.
+fn is_external(state: &AppState) -> bool {
+    state
+        .studio
+        .project_path
+        .as_ref()
+        .is_some_and(|path| !state.studio.library.contains(path))
+}
+
+fn save_to_library(state: &mut AppState) -> Result<(), String> {
+    state.capture_audio_settings();
+    let path = state
+        .studio
+        .project_path
+        .clone()
+        .unwrap_or_else(|| state.studio.library.new_project_path());
+    write_atomic(&state.document, &path)?;
+    state.studio.project_path = Some(path);
+    state.studio.last_saved = Some((state.document.id, state.document.revision));
     Ok(())
 }
 
-pub fn autosave(state: &mut AppState) {
-    if cfg!(test)
-        || std::env::var_os("MUSICGAME_EDITOR_SCREENSHOT").is_some()
-        || state.studio.recovery_available
-    {
-        return;
-    }
-    if state.document.revision == 0
-        || state.studio.last_autosaved == Some((state.document.id, state.document.revision))
-        || state.studio.last_autosave.elapsed() < Duration::from_secs(3)
-    {
-        return;
-    }
-    if let Err(error) = save_recovery(state) {
-        state.set_status(
-            format!("No se pudo guardar la recuperación: {error}"),
-            COLOR_WARNING,
-        );
-        state.studio.last_autosave = Instant::now();
+/// Keep unsaved work: library projects are saved in place, while files outside
+/// the library are only overwritten by an explicit save.
+pub fn preserve_current(state: &mut AppState) -> Result<(), String> {
+    crate::tabs::tab_ui::finish_pending_edit(state);
+    if state.document.revision == 0 || is_saved(state) {
+        Ok(())
+    } else if is_external(state) {
+        if cfg!(test) {
+            return Ok(());
+        }
+        save_recovery(state)
+    } else {
+        save_to_library(state)
     }
 }
 
-pub fn save_on_exit(state: &mut AppState) {
-    crate::tabs::tab_ui::finish_pending_edit(state);
-    if !cfg!(test)
-        && std::env::var_os("MUSICGAME_EDITOR_SCREENSHOT").is_none()
-        && !state.studio.recovery_available
-        && state.document.revision > 0
+pub fn autosave(state: &mut AppState) {
+    if cfg!(test) || std::env::var_os("MUSICGAME_EDITOR_SCREENSHOT").is_some() {
+        return;
+    }
+    let external = is_external(state);
+    if state.document.revision == 0
+        || is_saved(state)
+        || state.studio.last_autosave.elapsed() < Duration::from_secs(3)
+        || external
+            && (state.studio.recovery_available
+                || state.studio.last_autosaved
+                    == Some((state.document.id, state.document.revision)))
     {
-        if let Err(error) = save_recovery(state) {
-            log::error!("No se pudo guardar recuperación al salir: {error}");
-        }
+        return;
+    }
+    let result = if external {
+        save_recovery(state)
+    } else {
+        save_to_library(state)
+    };
+    if let Err(error) = result {
+        state.set_status(
+            format!("No se pudo guardar automáticamente: {error}"),
+            COLOR_WARNING,
+        );
+    }
+    state.studio.last_autosave = Instant::now();
+}
+
+pub fn save_on_exit(state: &mut AppState) {
+    if cfg!(test)
+        || std::env::var_os("MUSICGAME_EDITOR_SCREENSHOT").is_some()
+        || is_external(state) && state.studio.recovery_available
+    {
+        return;
+    }
+    if let Err(error) = preserve_current(state) {
+        log::error!("No se pudo guardar el proyecto al salir: {error}");
     }
 }
 
 pub fn save_project(state: &mut AppState, choose_path: bool) {
     crate::tabs::tab_ui::finish_pending_edit(state);
+    if !choose_path && !is_external(state) {
+        match save_to_library(state) {
+            Ok(()) => state.set_status("Proyecto guardado en Mis proyectos.", COLOR_SUCCESS),
+            Err(error) => state.set_status(format!("Error al guardar: {error}"), COLOR_ERROR),
+        }
+        return;
+    }
     let path = if !choose_path {
         state.studio.project_path.clone()
     } else {
-        None
-    }
-    .or_else(|| {
         rfd::FileDialog::new()
             .set_title("Guardar proyecto")
             .add_filter("Proyecto Beat", &["beatproj"])
             .set_file_name("level.beatproj")
             .save_file()
-    });
+    };
     let Some(path) = path else {
         return;
     };
     state.capture_audio_settings();
     match save_project_file(&state.document, &path) {
         Ok(()) => {
+            state.set_status("Proyecto guardado.", COLOR_SUCCESS);
+            link_external(state, &path);
             state.studio.project_path = Some(path);
             state.studio.last_saved = Some((state.document.id, state.document.revision));
-            state.set_status("Proyecto guardado.", COLOR_SUCCESS);
         }
         Err(error) => state.set_status(format!("Error al guardar: {error}"), COLOR_ERROR),
     }
 }
 
-pub fn open_path(state: &mut AppState, path: &Path) {
+fn link_external(state: &mut AppState, path: &Path) {
+    if let Err(error) = state.studio.library.link_external(path) {
+        state.set_status(
+            format!("No se pudo añadir el archivo a Mis proyectos: {error}"),
+            COLOR_WARNING,
+        );
+    }
+}
+
+/// Replace the open project, asking first when that would leave an external
+/// file with unsaved changes. Library projects are saved automatically.
+pub fn request_action(state: &mut AppState, action: ProjectAction) {
     crate::tabs::tab_ui::finish_pending_edit(state);
+    if state.document.revision > 0 && is_external(state) && !is_saved(state) {
+        state.studio.pending_action = Some(action);
+    } else {
+        perform_action(state, action);
+    }
+}
+
+fn perform_action(state: &mut AppState, action: ProjectAction) {
+    match action {
+        ProjectAction::New => new_project(state),
+        ProjectAction::Open(path) => open_path(state, &path),
+        ProjectAction::Demo { showcase } => load_demo(state, showcase),
+    }
+}
+
+/// Leave the external file as it is. The recovery copy still holds the changes
+/// for the menu, but it is not offered again at startup.
+fn discard_changes(state: &mut AppState) {
+    if let Err(error) = preserve_current(state)
+        .and_then(|()| state.studio.library.dismiss_recovery(&recovery_path()))
+    {
+        log::warn!("No se pudo conservar la copia descartada: {error}");
+    }
+    state.studio.last_saved = Some((state.document.id, state.document.revision));
+}
+
+fn new_project(state: &mut AppState) {
+    if let Err(error) = preserve_current(state) {
+        state.set_status(error, COLOR_ERROR);
+        return;
+    }
+    start_untitled(state, ProjectDocument::default());
+    // An empty level has no audio yet; that is not a loading problem.
+    state.set_status(
+        "Nivel nuevo. Añade la canción con Archivo > Cargar audio principal.",
+        COLOR_ACCENT_TEAL,
+    );
+}
+
+/// Show a document that has no project file until it is edited or saved.
+pub fn start_untitled(state: &mut AppState, document: ProjectDocument) {
+    state.load_document(document);
+    state.studio.project_path = None;
+    state.studio.last_saved = Some((state.document.id, state.document.revision));
+    state.studio.browser.enter_editor();
+}
+
+pub fn open_path(state: &mut AppState, path: &Path) {
+    // Save first: the requested file may be the project that is already open.
+    if let Err(error) = preserve_current(state) {
+        state.set_status(error, COLOR_ERROR);
+        return;
+    }
+    let is_project = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("beatproj"));
     let result = if path.is_dir() {
         editor_formats::importer::load_song_folder(path)
-    } else if path
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("beatproj"))
-    {
+    } else if is_project {
         load_project_file(path)
     } else {
         load_chart_file(path)
     };
     match result {
         Ok(document) => {
-            if state.document.revision > 0 && !cfg!(test) {
-                if let Err(error) = save_recovery(state) {
-                    state.set_status(error, COLOR_ERROR);
-                    return;
-                }
+            start_untitled(state, document);
+            if is_project {
+                state.studio.project_path = Some(path.into());
+                link_external(state, path);
             }
-            state.load_document(document);
-            state.studio.project_path = if path
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("beatproj"))
-            {
-                Some(path.into())
-            } else {
-                None
-            };
-            state.studio.last_saved = Some((state.document.id, state.document.revision));
             load_folder_stems(state);
         }
         Err(error) => state.set_status(format!("No se pudo abrir: {error}"), COLOR_ERROR),
+    }
+}
+
+fn restore_recovery(state: &mut AppState, path: &Path) {
+    // Read it before preserving the open project, which may replace this file.
+    let result = load_project_file(path)
+        .map_err(|error| error.to_string())
+        .and_then(|document| preserve_current(state).map(|()| document));
+    match result {
+        Ok(document) => {
+            start_untitled(state, document);
+            // Not saved anywhere yet, so the next autosave adds it to the library.
+            state.studio.last_saved = None;
+        }
+        Err(error) => state.set_status(error, COLOR_ERROR),
     }
 }
 
@@ -246,36 +381,40 @@ fn load_audio(state: &mut AppState, path: &Path, id: &str) {
     state.capture_audio_settings();
 }
 
+pub fn pick_song_folder(state: &mut AppState) {
+    if let Some(folder) = rfd::FileDialog::new()
+        .set_title("Seleccionar carpeta de la canción")
+        .pick_folder()
+    {
+        request_action(state, ProjectAction::Open(folder));
+    }
+}
+
+pub fn pick_level_file(state: &mut AppState) {
+    if let Some(path) = rfd::FileDialog::new()
+        .add_filter("Niveles", &["chart", "beat", "beatproj"])
+        .pick_file()
+    {
+        request_action(state, ProjectAction::Open(path));
+    }
+}
+
 pub fn render_file_menu(ui: &mut Ui, state: &mut AppState) {
     ui.menu_button("Archivo", |ui| {
+        if ui.button("Mis proyectos…").clicked() {
+            crate::project_browser::open(state);
+            ui.close_menu();
+        }
         if ui.button("Nuevo nivel").clicked() {
-            crate::tabs::tab_ui::finish_pending_edit(state);
-            if state.document.revision > 0 {
-                if let Err(error) = save_recovery(state) {
-                    state.set_status(error, COLOR_ERROR);
-                    return;
-                }
-            }
-            state.load_document(ProjectDocument::default());
-            state.studio.project_path = None;
+            request_action(state, ProjectAction::New);
             ui.close_menu();
         }
         if ui.button("Abrir carpeta de canción...").clicked() {
-            if let Some(folder) = rfd::FileDialog::new()
-                .set_title("Seleccionar carpeta de la canción")
-                .pick_folder()
-            {
-                open_path(state, &folder);
-            }
+            pick_song_folder(state);
             ui.close_menu();
         }
         if ui.button("Abrir .chart / .beat / .beatproj...").clicked() {
-            if let Some(path) = rfd::FileDialog::new()
-                .add_filter("Niveles", &["chart", "beat", "beatproj"])
-                .pick_file()
-            {
-                open_path(state, &path);
-            }
+            pick_level_file(state);
             ui.close_menu();
         }
         if ui.button("Cargar audio principal...").clicked() {
@@ -332,14 +471,14 @@ pub fn render_file_menu(ui: &mut Ui, state: &mut AppState) {
         }
         ui.separator();
         if ui.button("Demo: ejemplo sincronizado").clicked() {
-            load_demo(state, false);
+            request_action(state, ProjectAction::Demo { showcase: false });
             ui.close_menu();
         }
         if ui
             .button("Demo: showcase de instrumentos y efectos")
             .clicked()
         {
-            load_demo(state, true);
+            request_action(state, ProjectAction::Demo { showcase: true });
             ui.close_menu();
         }
         if ui.button("Recuperar guardado automático...").clicked() {
@@ -490,12 +629,9 @@ fn export_zip(state: &mut AppState) {
 }
 
 pub fn load_demo(state: &mut AppState, showcase: bool) {
-    crate::tabs::tab_ui::finish_pending_edit(state);
-    if state.document.revision > 0 {
-        if let Err(error) = save_recovery(state) {
-            state.set_status(error, COLOR_ERROR);
-            return;
-        }
+    if let Err(error) = preserve_current(state) {
+        state.set_status(error, COLOR_ERROR);
+        return;
     }
     let mut doc = ProjectDocument {
         title: if showcase {
@@ -548,8 +684,7 @@ pub fn load_demo(state: &mut AppState, showcase: bool) {
             ],
         });
     }
-    state.load_document(doc);
-    state.studio.project_path = None;
+    start_untitled(state, doc);
 }
 
 pub fn render_transport(ui: &mut Ui, state: &mut AppState) {
@@ -647,14 +782,24 @@ pub fn shortcuts(ctx: &Context, state: &mut AppState) {
             .collect::<Vec<_>>()
     });
     for path in dropped {
-        if path.is_dir() {
-            open_path(state, &path);
+        let is_level = path.is_dir()
+            || path.extension().is_some_and(|e| {
+                ["beatproj", "beat", "chart"]
+                    .iter()
+                    .any(|level| e.eq_ignore_ascii_case(level))
+            });
+        if is_level {
+            request_action(state, ProjectAction::Open(path));
+        } else if state.studio.browser.open {
+            state.set_status(
+                "Abre un proyecto antes de añadir audio, imágenes o fuentes.",
+                COLOR_WARNING,
+            );
         } else if is_audio(&path) {
             load_audio(state, &path, editor_audio::player::stem_id_from_path(&path));
         } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
             let ext_lower = ext.to_ascii_lowercase();
             match ext_lower.as_str() {
-                "beatproj" | "beat" | "chart" => open_path(state, &path),
                 "png" | "jpg" | "jpeg" | "gif" => {
                     let old = state.document.background_file.clone();
                     let new = path.to_string_lossy().into_owned();
@@ -690,14 +835,17 @@ pub fn shortcuts(ctx: &Context, state: &mut AppState) {
     if ctx.wants_keyboard_input() {
         return;
     }
+    if ctx.input(|i| i.key_pressed(egui::Key::F11)) {
+        let full = ctx.input(|i| i.viewport().fullscreen.unwrap_or(false));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(!full));
+    }
+    if state.studio.browser.open {
+        return;
+    }
     if let Some(shift) =
         ctx.input(|i| (i.modifiers.command && i.key_pressed(egui::Key::S)).then_some(i.modifiers.shift))
     {
         save_project(state, shift);
-    }
-    if ctx.input(|i| i.key_pressed(egui::Key::F11)) {
-        let full = ctx.input(|i| i.viewport().fullscreen.unwrap_or(false));
-        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(!full));
     }
     if state.has_open_modal() {
         return;
@@ -727,7 +875,7 @@ pub fn render_windows(ctx: &Context, state: &mut AppState) {
                     .show(ui, |ui| {
                         for (keys, description) in [
                             ("Espacio / W", "Reproducir, pausar / detener"),
-                            ("Ctrl+S", "Guardar proyecto"),
+                            ("Ctrl+S", "Guardar proyecto (también se guarda solo)"),
                             ("Ctrl+Z / Ctrl+Y", "Deshacer / rehacer"),
                             ("Ctrl+A / Esc", "Seleccionar todo / quitar selección"),
                             (
@@ -755,6 +903,48 @@ pub fn render_windows(ctx: &Context, state: &mut AppState) {
                     });
             });
     }
+}
+
+/// Questions about whole projects, shown over both the editor and the browser.
+pub fn render_project_prompts(ctx: &Context, state: &mut AppState) {
+    if let Some(action) = state.studio.pending_action.clone() {
+        let name = state
+            .studio
+            .project_path
+            .as_ref()
+            .and_then(|path| path.file_name())
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let mut save = false;
+        let mut discard = false;
+        let mut cancel = false;
+        egui::Window::new("Cambios sin guardar")
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .show(ctx, |ui| {
+                ui.label(format!("«{name}» tiene cambios sin guardar."));
+                ui.horizontal(|ui| {
+                    save = ui.button("Guardar y continuar").clicked();
+                    discard = ui.button("No guardar").clicked();
+                    cancel = ui.button("Cancelar").clicked();
+                });
+            });
+        if save {
+            save_project(state, false);
+        }
+        if save || discard || cancel {
+            state.studio.pending_action = None;
+        }
+        if discard {
+            discard_changes(state);
+        }
+        // A failed save keeps the project open with its error in the status bar.
+        if discard || save && is_saved(state) {
+            perform_action(state, action);
+        }
+    }
     if state.studio.recovery_available {
         let mut restore = false;
         let mut dismiss = false;
@@ -763,20 +953,13 @@ pub fn render_windows(ctx: &Context, state: &mut AppState) {
             ui.horizontal(|ui|{restore=ui.button("Recuperar proyecto").clicked();dismiss=ui.button("Continuar con el actual").clicked();});
         });
         if restore {
-            let path = recovery_path();
-            match load_project_file(&path) {
-                Ok(doc) => {
-                    state.load_document(doc);
-                    state.studio.project_path = None;
-                    state.studio.recovery_available = false;
-                }
-                Err(error) => {
-                    state.set_status(error.to_string(), COLOR_ERROR);
-                    state.studio.recovery_available = false;
-                }
-            }
+            restore_recovery(state, &recovery_path());
+            state.studio.recovery_available = false;
         }
         if dismiss {
+            if let Err(error) = state.studio.library.dismiss_recovery(&recovery_path()) {
+                log::warn!("No se pudo recordar la recuperación descartada: {error}");
+            }
             state.studio.recovery_available = false;
         }
     }
@@ -968,10 +1151,10 @@ mod tests {
             title: "Primera versión".into(),
             ..Default::default()
         };
-        write_recovery(&document, &path).unwrap();
+        write_atomic(&document, &path).unwrap();
         document.title = "Segunda versión".into();
         document.increment_revision();
-        write_recovery(&document, &path).unwrap();
+        write_atomic(&document, &path).unwrap();
         let restored = load_project_file(&path).unwrap();
         assert_eq!(restored.title, "Segunda versión");
         assert_eq!(restored.revision, document.revision);

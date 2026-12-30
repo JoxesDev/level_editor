@@ -9,6 +9,8 @@ mod font_settings;
 mod gemini_review;
 mod header;
 mod live_sync;
+mod project_browser;
+mod project_library;
 pub mod render_helpers;
 mod score_alignment;
 mod score_chart;
@@ -82,6 +84,7 @@ impl LevelEditorApp {
         {
             match panel {
                 "mixer" => state.studio.mixer_open = true,
+                "projects" => project_browser::open(&mut state),
                 "metadata" => state.show_metadata_modal = true,
                 "sync" => cc
                     .egui_ctx
@@ -96,7 +99,7 @@ impl LevelEditorApp {
         {
             match editor_formats::importer::load_song_folder(std::path::Path::new(folder)) {
                 Ok(doc) => {
-                    state.load_document(doc);
+                    studio::start_untitled(&mut state, doc);
                     studio::load_folder_stems(&mut state);
                 }
                 Err(error) => state.set_status(
@@ -123,6 +126,10 @@ impl LevelEditorApp {
             .any(|arg| matches!(arg.as_str(), "--song" | "--file" | "--demo"))
         {
             studio::discover_recovery(&mut state);
+            // Developer captures of a tab must keep showing the editor.
+            if std::env::var_os("MUSICGAME_EDITOR_SCREENSHOT").is_none() {
+                project_browser::open(&mut state);
+            }
         }
         Self {
             state,
@@ -198,6 +205,24 @@ fn render_workspace(ctx: &egui::Context, state: &mut AppState) {
         });
 }
 
+/// Either the project browser or the editor with its floating windows.
+fn render_app(ctx: &egui::Context, state: &mut AppState) {
+    if state.studio.browser.open {
+        project_browser::render(ctx, state);
+    } else {
+        render_workspace(ctx, state);
+        if state.active_tab != EditorTab::UiEditor {
+            tabs::tab_ui::finish_pending_edit(state);
+        }
+
+        // 6. Floating Modals and Dialogs
+        render_dialogs(ctx, state);
+        studio::render_windows(ctx, state);
+        sync_tools::render_sync_tools(ctx, state);
+    }
+    studio::render_project_prompts(ctx, state);
+}
+
 impl eframe::App for LevelEditorApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // 1. Advance audio transport clock every frame
@@ -228,7 +253,7 @@ impl eframe::App for LevelEditorApp {
         }
 
         // 2. Global Keyboard Shortcuts (if not typing in text field)
-        if !ctx.wants_keyboard_input() {
+        if !ctx.wants_keyboard_input() && !self.state.studio.browser.open {
             // Space: Play / Pause
             if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
                 self.state.audio.toggle_play_pause();
@@ -281,15 +306,7 @@ impl eframe::App for LevelEditorApp {
             }
         }
 
-        render_workspace(ctx, &mut self.state);
-        if self.state.active_tab != EditorTab::UiEditor {
-            tabs::tab_ui::finish_pending_edit(&mut self.state);
-        }
-
-        // 6. Floating Modals and Dialogs
-        render_dialogs(ctx, &mut self.state);
-        studio::render_windows(ctx, &mut self.state);
-        sync_tools::render_sync_tools(ctx, &mut self.state);
+        render_app(ctx, &mut self.state);
         studio::autosave(&mut self.state);
 
         // Publish after editing/transport so even paused edits arrive in the same frame.

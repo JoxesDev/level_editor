@@ -817,10 +817,7 @@ impl Workspace {
             .unwrap()
             .native_pixels_per_point = Some(self.dpi);
         let output = self.ctx.run(input, |ctx| {
-            crate::render_workspace(ctx, &mut self.state);
-            crate::dialogs::render_dialogs(ctx, &mut self.state);
-            crate::studio::render_windows(ctx, &mut self.state);
-            crate::sync_tools::render_sync_tools(ctx, &mut self.state);
+            crate::render_app(ctx, &mut self.state);
         });
         let mut scene = Scene {
             copied_text: output.platform_output.copied_text,
@@ -1902,4 +1899,172 @@ fn lane_key_appearance_can_be_selected_dragged_saved_and_undone_independently() 
     assert!(app.state.undo());
     assert!(app.state.document.ui_layout.is_none());
     std::fs::remove_dir_all(folder).unwrap();
+}
+
+fn type_text(app: &mut Workspace, text: &str) -> Scene {
+    app.frame(vec![Event::Text(text.to_owned())]);
+    app.settle()
+}
+
+#[test]
+fn projects_are_saved_and_switched_from_the_browser_without_file_dialogs() {
+    use editor_core::document::Note;
+    let mut app = Workspace::new();
+    app.state.document.title = "Primera".into();
+    app.state.document.tracks[0].notes.push(Note::new_tap(192, 2));
+    app.state.document.increment_revision();
+    let first = app.state.document.id;
+
+    let scene = app.settle();
+    app.click(scene.visible_text("Proyectos").center());
+    let scene = app.settle();
+    scene.visible_text("Mis proyectos");
+    scene.visible_text("Primera");
+    scene.visible_text("Abierto");
+    app.click(scene.visible_text("+ Nuevo nivel").center());
+    assert_ne!(app.state.document.id, first);
+    assert!(app.state.studio.project_path.is_none());
+
+    // Ctrl+S / Guardar needs no dialog for a project without a file.
+    app.state.document.title = "Segunda".into();
+    app.state.document.increment_revision();
+    let scene = app.settle();
+    app.click(scene.visible_text("Guardar").center());
+    let second = app.state.studio.project_path.clone().unwrap();
+    assert!(app.state.studio.library.contains(&second));
+
+    // An edit made after saving is kept when changing to another project.
+    app.state.document.artist = "Editado después".into();
+    app.state.document.increment_revision();
+    let scene = app.settle();
+    app.click(scene.visible_text("Proyectos").center());
+    let scene = app.settle();
+    scene.visible_text("Editado después");
+    app.click(scene.visible_text("Primera").center());
+    assert!(!app.state.studio.browser.open);
+    assert_eq!(app.state.document.id, first);
+    assert_eq!(app.state.document.tracks[0].notes.len(), 1);
+    let saved = editor_formats::project_format::load_project_file(&second).unwrap();
+    assert_eq!(saved.artist, "Editado después");
+    std::fs::remove_dir_all(app.state.studio.library.root()).unwrap();
+}
+
+#[test]
+fn project_cards_can_be_searched_renamed_and_deleted() {
+    let mut app = Workspace::new();
+    app.size = vec2(1024.0, 700.0);
+    for title in ["Alfa", "Beta"] {
+        let document = editor_core::ProjectDocument {
+            title: title.into(),
+            ..Default::default()
+        };
+        let path = app.state.studio.library.new_project_path();
+        crate::project_library::write_atomic(&document, &path).unwrap();
+    }
+    crate::project_browser::open(&mut app.state);
+    let scene = app.settle();
+    scene.visible_text("Beta");
+    app.click(scene.visible_text("Buscar proyecto o artista").center());
+    let scene = type_text(&mut app, "alf");
+    assert!(!scene.texts.iter().any(|text| text.text == "Beta"));
+
+    app.click(scene.visible_text("•••").center());
+    let scene = app.settle();
+    app.click(scene.visible_text("Cambiar nombre…").center());
+    app.settle();
+    let scene = type_text(&mut app, "Nuevo ");
+    app.click(scene.visible_text("Guardar nombre").center());
+    let names: Vec<_> = app.state.studio.library.list().into_iter().map(|e| e.name).collect();
+    assert!(names.iter().any(|name| name.contains("Nuevo") && name.contains("Alfa")), "{names:?}");
+
+    let scene = app.settle();
+    app.click(scene.visible_text("•••").center());
+    let scene = app.settle();
+    app.click(scene.visible_text("Eliminar…").center());
+    let scene = app.settle();
+    assert_eq!(app.state.studio.library.list().len(), 2, "must ask first");
+    app.click(scene.visible_text("Eliminar").center());
+    let entries = app.state.studio.library.list();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].name, "Beta");
+    std::fs::remove_dir_all(app.state.studio.library.root()).unwrap();
+}
+
+#[test]
+fn deleting_the_open_project_does_not_let_it_be_saved_again() {
+    let mut app = Workspace::new();
+    app.state.document.title = "Descartable".into();
+    app.state.document.increment_revision();
+    crate::project_browser::open(&mut app.state);
+    let scene = app.settle();
+    app.click(scene.visible_text("•••").center());
+    let scene = app.settle();
+    app.click(scene.visible_text("Eliminar…").center());
+    let scene = app.settle();
+    app.click(scene.visible_text("Eliminar").center());
+    assert!(app.state.studio.browser.open);
+    crate::studio::preserve_current(&mut app.state).unwrap();
+    assert!(app.state.studio.library.list().is_empty());
+    std::fs::remove_dir_all(app.state.studio.library.root()).unwrap();
+}
+
+#[test]
+fn external_files_are_only_overwritten_when_the_user_chooses_to_save() {
+    let folder = std::env::temp_dir().join(format!("external-project-{}", uuid::Uuid::new_v4()));
+    let file = folder.join("externo.beatproj");
+    let original = editor_core::ProjectDocument {
+        title: "Original".into(),
+        ..Default::default()
+    };
+    crate::project_library::write_atomic(&original, &file).unwrap();
+    let title = || {
+        editor_formats::project_format::load_project_file(&file)
+            .unwrap()
+            .title
+    };
+    for (button, expected) in [
+        ("Cancelar", "Original"),
+        ("No guardar", "Original"),
+        ("Guardar y continuar", "Cambiado"),
+    ] {
+        let mut app = Workspace::new();
+        crate::studio::open_path(&mut app.state, &file);
+        app.state.document.title = "Cambiado".into();
+        app.state.document.increment_revision();
+        crate::project_browser::open(&mut app.state);
+        let scene = app.settle();
+        scene.visible_text("Abierto");
+        app.click(scene.visible_text("+ Nuevo nivel").center());
+        let scene = app.settle();
+        app.click(scene.visible_text(button).center());
+        assert_eq!(title(), expected, "{button}");
+        let kept_open = app.state.studio.project_path.is_some();
+        assert_eq!(kept_open, button == "Cancelar", "{button}");
+        std::fs::remove_dir_all(app.state.studio.library.root()).unwrap();
+    }
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn saving_keeps_the_reference_to_audio_that_is_temporarily_unavailable() {
+    let mut app = Workspace::new();
+    let missing = std::env::temp_dir().join(format!("sin-conectar-{}.mp3", uuid::Uuid::new_v4()));
+    let document = editor_core::ProjectDocument {
+        audio_stems: vec![editor_core::document::AudioStemSettings {
+            id: "song".into(),
+            path: missing.clone(),
+            volume: 0.4,
+            muted: false,
+            solo: false,
+        }],
+        ..Default::default()
+    };
+    let path = app.state.studio.library.new_project_path();
+    crate::project_library::write_atomic(&document, &path).unwrap();
+    crate::studio::open_path(&mut app.state, &path);
+    app.state.document.increment_revision();
+    crate::studio::preserve_current(&mut app.state).unwrap();
+    let saved = editor_formats::project_format::load_project_file(&path).unwrap();
+    assert_eq!(saved.audio_stems, document.audio_stems);
+    std::fs::remove_dir_all(app.state.studio.library.root()).unwrap();
 }

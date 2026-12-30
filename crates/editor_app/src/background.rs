@@ -42,7 +42,7 @@ fn read_background_source(path: &Path) -> Result<image::DynamicImage, String> {
         .map_err(|error| format!("No se pudo leer la imagen {}: {error}", path.display()))
 }
 
-fn read_image(path: &Path) -> Result<ColorImage, String> {
+pub(crate) fn read_image(path: &Path) -> Result<ColorImage, String> {
     let image = read_background_source(path)?;
     // Only the thumbnail is uploaded to egui; Unity receives the source file.
     let rgba = image.thumbnail(480, 270).to_rgba8();
